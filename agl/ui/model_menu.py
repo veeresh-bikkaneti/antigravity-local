@@ -119,7 +119,14 @@ def _gave_up(out, fallback, default_tag, default_label=None):
     out(f"       No valid pick after 3 tries, using {fallback} ({label}).")
 
 
-def _ask_hf_tag(input_fn, out, fallback, search_fn=None, validate_fn=None, default_tag=None, default_label=None):
+def _note_how(how, ended):
+    """Record how the picker ended, when the caller asked to know (choose passes its result dict)."""
+    if how is not None:
+        how["how"] = ended
+
+
+def _ask_hf_tag(input_fn, out, fallback, search_fn=None, validate_fn=None, default_tag=None, default_label=None,
+                how=None):
     """The Hugging Face row was picked: ask for a tag, or for words to search for. Blank returns the fallback.
     A tag that validate_fn rejects prints why and asks again. Three bad tries print one line and give the fallback."""
     prompt = "       hf.co tag (hf.co/user/repo:quant)" + (", or words to search for > " if search_fn else " > ")
@@ -127,8 +134,10 @@ def _ask_hf_tag(input_fn, out, fallback, search_fn=None, validate_fn=None, defau
         try:
             raw = input_fn(prompt).strip().lower()
         except EOFError:
+            _note_how(how, "eof")
             return fallback
         if not raw:
+            _note_how(how, "enter")
             return fallback
         if is_hf_tag(raw) and TAG_RE.match(raw):
             problem = validate_fn(raw) if validate_fn else None
@@ -150,6 +159,7 @@ def _ask_hf_tag(input_fn, out, fallback, search_fn=None, validate_fn=None, defau
             continue
         out("       That is not a Hugging Face tag. Use the form hf.co/user/repo:quant.")
     _gave_up(out, fallback, default_tag, default_label)
+    _note_how(how, "gave_up")
     return fallback
 
 
@@ -228,10 +238,10 @@ def _media_loop(row, menu, input_fn, out):
         out(f"       Pick 1 to {len(rows)}, or press Enter to go back.")
 
 
-def _pick_row(menu, row, input_fn, out, fallback, search_fn, validate_fn, default_tag, default_label):
+def _pick_row(menu, row, input_fn, out, fallback, search_fn, validate_fn, default_tag, default_label, how=None):
     """Act on a numbered menu row. Returns ("return", tag), ("redraw", None) or ("try", None when it cost a try)."""
     if row.get("hf"):
-        return "return", _ask_hf_tag(input_fn, out, fallback, search_fn, validate_fn, default_tag, default_label)
+        return "return", _ask_hf_tag(input_fn, out, fallback, search_fn, validate_fn, default_tag, default_label, how)
     if row.get("more"):
         picked = _more_pick(menu, input_fn, out, validate_fn)
         return ("return", picked) if picked else ("redraw", None)
@@ -245,12 +255,13 @@ def _pick_row(menu, row, input_fn, out, fallback, search_fn, validate_fn, defaul
     return "try", None
 
 
-def _number_answer(menu, raw, input_fn, out, fallback, search_fn, validate_fn, default_tag, default_label):
+def _number_answer(menu, raw, input_fn, out, fallback, search_fn, validate_fn, default_tag, default_label, how=None):
     """A typed number. Same returns as _pick_row; a number out of range prints why and costs one try."""
     rows = _visible(menu)
     n = int(raw) if len(raw) <= MAX_PICK_DIGITS else 0  # int() refuses 4300+ digits; no menu is that long
     if 1 <= n <= len(rows):
-        return _pick_row(menu, rows[n - 1], input_fn, out, fallback, search_fn, validate_fn, default_tag, default_label)
+        return _pick_row(menu, rows[n - 1], input_fn, out, fallback, search_fn, validate_fn, default_tag, default_label,
+                         how)
     out(f"       Pick 1 to {len(rows)}, or type a tag.")
     return "try", None
 
@@ -297,7 +308,7 @@ def choose(menu, default_tag, input_fn=None, out=print, backend="ollama", search
             continue
         if raw.isascii() and raw.isdigit():
             kind, tag = _number_answer(menu, raw, input_fn, out, fallback, search_fn, validate_fn,
-                                       default_tag, default_label)
+                                       default_tag, default_label, how)
             if kind == "return":
                 return tag
             if kind == "redraw":

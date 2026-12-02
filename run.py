@@ -119,7 +119,6 @@ def _dispatch_simple(args, ports):
         return True
     return False
 
-
 def _run_serve(args):
     if not args.serve:
         return False
@@ -141,7 +140,6 @@ def _run_shell(model, base_api, ports):
         banner.out("\n\n👋 Goodbye!\n")
         sys.exit(0)
 
-
 def _main(argv=None):
     raw = sys.argv[1:] if argv is None else list(argv)
     if raw and raw[0] == "handoff":
@@ -149,6 +147,7 @@ def _main(argv=None):
 
         sys.exit(handoff.main(raw[1:]))
     args, ports = parse_args(argv), build_ports()
+    banner.set_plain(args.plain)
     if _dispatch_simple(args, ports):
         return
     ports.print_header()

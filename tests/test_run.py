@@ -1014,6 +1014,24 @@ class StageWizard(unittest.TestCase):
             run.main(["--coding-apps", "qwen2.5:14b"])  # returns: no venv, no Ollama, exit 0
         self.assertIn("Use qwen2.5:14b in a coding app", buf.getvalue())
 
+    def test_plain_flag_switches_banner_plain_mode_on(self):
+        banner.set_plain(False)
+        self.addCleanup(banner.set_plain, False)
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("NO_COLOR", None)
+            with contextlib.redirect_stdout(io.StringIO()):
+                run.main(["--plain", "--coding-apps", "qwen2.5:14b"])
+        self.assertTrue(banner.is_plain())
+
+    def test_without_plain_flag_banner_plain_mode_stays_off(self):
+        banner.set_plain(False)
+        self.addCleanup(banner.set_plain, False)
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("NO_COLOR", None)
+            with contextlib.redirect_stdout(io.StringIO()):
+                run.main(["--coding-apps", "qwen2.5:14b"])
+        self.assertFalse(banner.is_plain())
+
     def test_no_colour_or_block_art_when_no_color_is_set(self):
         buf = io.StringIO()
         with mock.patch.dict(os.environ, {"NO_COLOR": "1"}), contextlib.redirect_stdout(buf):
