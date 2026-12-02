@@ -5,8 +5,16 @@ The db path is always passed in.
 """
 import contextlib
 import sqlite3
+from pathlib import Path
 
 DatabaseError = sqlite3.DatabaseError  # callers classify without importing sqlite3
+
+_NEXT_STEP = "Create the folder, or pick a folder you can write to, then run again."
+
+
+def _open_error(exc, path):
+    """Keep the original text (sqlite's own words, when it spoke), and name the index path."""
+    return type(exc)(f"{exc} ({path}). {_NEXT_STEP}")
 
 
 class MemoryDatabase:
@@ -19,16 +27,23 @@ class MemoryDatabase:
             if mem and hasattr(mem, "DB_PATH"):
                 db_path = mem.DB_PATH
             else:
-                from pathlib import Path
                 db_path = Path(__file__).resolve().parent.parent.parent / ".memory" / "index.sqlite"
-        self.db_path = db_path
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        self.db_path = Path(db_path)  # a str has no .parent; mkdir needs a Path
+        try:
+            self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            raise _open_error(exc, self.db_path) from exc
         self._init_schema()
 
     @contextlib.contextmanager
     def get_connection(self):
         """Yield a connection: commit on success, roll back on error, always close."""
-        conn = sqlite3.connect(str(self.db_path), timeout=30)
+        try:
+            conn = sqlite3.connect(str(self.db_path), timeout=30)
+        except sqlite3.OperationalError as exc:
+            if "unable to open database file" not in str(exc):
+                raise  # "database is locked" stays that sentence
+            raise _open_error(exc, self.db_path) from exc
         try:
             conn.row_factory = sqlite3.Row
             conn.execute("PRAGMA busy_timeout = 30000;")

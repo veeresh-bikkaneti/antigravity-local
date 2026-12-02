@@ -187,6 +187,7 @@ def ask_which_model(display_names, installed_models, vram_gb, ram_gb, free_vram=
             validate_fn=lambda tag: typed_tag_problem(tag, installed_models, ports=ports, out=out),
             default_label=label,
             result=ended,
+            hardware=(vram_gb, ram_gb),
         )
     else:
         chosen = default

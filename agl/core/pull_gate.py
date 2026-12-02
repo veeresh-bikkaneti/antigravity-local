@@ -27,6 +27,20 @@ def size_line(size, source):
     return f"{float(size):.1f} GB (from {SOURCE_TEXT.get(source, 'an unknown source')})"
 
 
+def _say_pull(plan, out):
+    """Three lines before the download question: size and free disk, then quant, then license."""
+    lic = plan.get("license")
+    lic = str(lic) if lic else None
+    flag = " (NON-COMMERCIAL, check before business use)" if lic and any(k in lic.lower() for k in NON_COMMERCIAL) else ""
+    size = plan.get("size_gb")
+    size_text = size_line(size, plan.get("size_source")) if size else "size: unknown"
+    free = float(plan.get("free_disk_gb") or 0)
+    free_text = f"{free:.1f}".removesuffix(".0")
+    out(f"  {plan['tag']} is a {size_text} download. You have {free_text} GB free.")
+    out(f"  quant: {plan.get('quant') or 'unknown'}")
+    out(f"  license: {lic or 'unknown'}{flag}")
+
+
 def ask_pull(plan, interactive, input_fn=None, out=None):
     input_fn = input_fn or input  # looked up now, not at import, so a terminal or a test can swap it
     out = out or print
@@ -43,16 +57,9 @@ def ask_pull(plan, interactive, input_fn=None, out=None):
         return "disk_refused"
     if not interactive:
         return "non_interactive"
-    lic = plan.get("license")
-    lic = str(lic) if lic else None
-    flag = " (NON-COMMERCIAL, check before business use)" if lic and any(k in lic.lower() for k in NON_COMMERCIAL) else ""
-    size = plan.get("size_gb")
-    size_text = size_line(size, plan.get("size_source")) if size else "unknown"
-    disk_text = f"{after:.1f} GB" if size else "unknown"
-    out(f"model: {plan['tag']}\nquant: {plan.get('quant') or 'unknown'}\nsize: {size_text}\n"
-        f"license: {lic or 'unknown'}{flag}\nfree disk after: {disk_text}")
+    _say_pull(plan, out)
     try:
-        answer = input_fn("Download? [y/N] ")
+        answer = input_fn("  Download it now? [y/N] ")
     except EOFError:
         return "no"
     return "yes" if answer.strip().lower() in ("y", "yes") else "no"

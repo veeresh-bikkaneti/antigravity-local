@@ -1,0 +1,16 @@
+
+  Your graphics card: 16 GB  ·  memory: 128 GB
+
+  ON THIS PC
+  ▸ 1  qwen2.5:14b          9.0 GB   fits GPU     edits files   current
+    2  qwen2.5-coder:7b     4.7 GB   fits GPU     chat only
+
+  WORTH DOWNLOADING
+    3  gpt-oss:20b         14.0 GB   fits GPU     edits files   best fit
+    4  qwen3-coder-next    52.0 GB   mostly CPU   edits files   slow here
+
+  MORE
+    m  More downloads (2)    i  Image and video    h  Search Hugging Face
+
+  Sizes and fit are estimates. List checked 2026-11-15; run --probe to test.
+  Enter keeps qwen2.5:14b  ·  or type 1-4, m, i, h, or any Ollama tag

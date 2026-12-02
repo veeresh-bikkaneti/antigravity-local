@@ -8,7 +8,7 @@ goes through `out`.
 
 from agl.core import window_fit
 
-INDENT = "       "
+INDENT = "  "
 FALLBACK_REASON = "the create command failed"
 
 

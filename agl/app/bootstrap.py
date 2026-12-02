@@ -12,6 +12,13 @@ def is_in_venv():
     return sys.prefix != sys.base_prefix
 
 
+def _check_mark(ports):
+    """A check when the terminal can show one, [x] when plain or NO_COLOR is set."""
+    banner = getattr(ports, "_banner", None)
+    plain = banner.is_plain() if banner is not None else bool(os.environ.get("NO_COLOR"))
+    return "[x]" if plain else "\u2713"
+
+
 def bootstrap_venv(*, ports, out=print):
     """Create virtual environment and install requirements if not inside one."""
     ports.stage(1, 5, "ENVIRONMENT", "check the Python environment, then find Ollama")
@@ -26,7 +33,7 @@ def bootstrap_venv(*, ports, out=print):
 
     if not os.path.exists(venv_dir) or not os.path.exists(venv_python):
         healthy = False
-        out(f"       Creating virtual environment at: {venv_dir}")
+        out(f"  Creating virtual environment at: {venv_dir}")
         ports.process.check_call([sys.executable, "-m", "venv", venv_dir])
 
     # Copy .env.example to .env if missing
@@ -44,18 +51,19 @@ def bootstrap_venv(*, ports, out=print):
             stdout=ports.process.DEVNULL,
             stderr=ports.process.DEVNULL,
         )
+        version = sys.version_info
         out(
-            "       Python environment ready (google-antigravity installed)"
+            f"  {_check_mark(ports)} Python {version.major}.{version.minor} venv ready"
             if healthy
-            else "       Dependencies verified: 'google-antigravity' is ready."
+            else "  Dependencies verified: 'google-antigravity' is ready."
         )
     except ports.process.CalledProcessError:
         healthy = False
-        out("       Installing dependencies from requirements.txt (first run only)...")
+        out("  Installing dependencies from requirements.txt (first run only)...")
         req_file = os.path.join(project_dir, "requirements.txt")
         ports.process.check_call([venv_python, "-m", "pip", "install", "--upgrade", "pip", "--quiet"])
         ports.process.check_call([venv_python, "-m", "pip", "install", "-r", req_file, "--quiet"])
-        out("       Dependencies successfully installed.")
+        out(f"  {_check_mark(ports)} Dependencies successfully installed.")
 
     # Relaunch script using the venv python
     if not healthy:

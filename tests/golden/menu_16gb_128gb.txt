@@ -1,11 +1,11 @@
-       Worth downloading
-         1. devstral-small-2:24b  Moderate       15.0 GB
-         2. gpt-oss:20b           Moderate       14.0 GB  tools
-         3. qwen3.6:27b           Moderate       17.8 GB  tools
 
-         4. More downloads (6 more)
-         5. A Hugging Face model (type hf.co/user/repo:quant)
+  WORTH DOWNLOADING
+    1  devstral-small-2:24b 15.0 GB   part on CPU
+    2  gpt-oss:20b         14.0 GB   part on CPU  edits files
+    3  qwen3.6:27b         17.8 GB   part on CPU  edits files
 
-       Fast = fits in your graphics card · Moderate = part on CPU · Slow = mostly CPU (estimate from size and memory)
-       tools = can edit files. Download list checked 2026-11-15, not yet run through this project's agent loop.
-       Enter picks 1. Or type a number, or any Ollama tag.
+  MORE
+    m  More downloads (6)    i  Image and video    h  Search Hugging Face
+
+  Sizes and fit are estimates. List checked 2026-11-15; run --probe to test.
+  Enter continues with the automatic pick  ·  or type 1-3, m, i, h, or any Ollama tag

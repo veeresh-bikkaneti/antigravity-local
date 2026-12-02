@@ -50,6 +50,17 @@ class AskPull(unittest.TestCase):
     def test_every_size_asks(self):
         self.assertEqual(len(run("n", plan(size_gb=1.0))[2]), 1)
 
+    def test_question_matches_the_mockup_and_keeps_quant_and_license(self):
+        got, text, calls = run("n", plan(
+            tag="gpt-oss:20b", quant="Q4_K_M", size_gb=14.0, size_source="registry",
+            license="apache-2.0", free_disk_gb=212, disk_total_gb=1000,
+        ))
+        self.assertEqual(got, "no")
+        self.assertIn("gpt-oss:20b is a 14.0 GB (from Ollama registry) download. You have 212 GB free.", text)
+        self.assertIn("quant: Q4_K_M", text)
+        self.assertIn("license: apache-2.0", text)
+        self.assertEqual(calls, ["  Download it now? [y/N] "])
+
     def test_gated_prints_repo_page(self):
         result, text, calls = run("y", plan(gated=True))
         self.assertEqual(result, "gated")

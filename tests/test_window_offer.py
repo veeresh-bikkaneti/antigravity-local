@@ -11,7 +11,7 @@ from agl.app import agent, window_offer  # noqa: E402
 from agl.core import window_fit  # noqa: E402
 from agl.platform import ollama  # noqa: E402
 
-QUESTION = "       Make a 16K copy now? It reuses your weights. No download. [y/N] "
+QUESTION = "  Make a 16K copy now? It reuses your weights. No download. [y/N] "
 
 
 def answers(*replies):
@@ -46,8 +46,8 @@ class OfferTests(unittest.TestCase):
             self.assertEqual(made, [("qwen2.5:14b", "qwen2.5:14b-ctx16k", 16384)])
             self.assertEqual(result, "qwen2.5:14b-ctx16k")
             self.assertEqual(out, [
-                "       Made qwen2.5:14b-ctx16k. It uses the weights you already have.",
-                "       This run will use qwen2.5:14b-ctx16k, with a 16,384 token window.",
+                "  Made qwen2.5:14b-ctx16k. It uses the weights you already have.",
+                "  This run will use qwen2.5:14b-ctx16k, with a 16,384 token window.",
             ])
 
     def test_no_and_end_of_input_change_nothing(self):
@@ -55,19 +55,19 @@ class OfferTests(unittest.TestCase):
             result, out, _, made = self.run_offer(reply)
             self.assertIsNone(result)
             self.assertEqual(made, [])
-            self.assertEqual(out, ["       Keeping qwen2.5:14b. I'll offer the copy again next start."])
+            self.assertEqual(out, ["  Keeping qwen2.5:14b. I'll offer the copy again next start."])
 
     def test_failed_create_keeps_the_model_and_says_why(self):
         result, out, _, _ = self.run_offer("y", create=lambda *a: "pulling manifest\nError: model not found\n")
         self.assertIsNone(result)
         self.assertEqual(out, [
-            "       Could not make qwen2.5:14b-ctx16k. Keeping qwen2.5:14b.",
-            "       Reason: Error: model not found. Nothing was downloaded.",
+            "  Could not make qwen2.5:14b-ctx16k. Keeping qwen2.5:14b.",
+            "  Reason: Error: model not found. Nothing was downloaded.",
         ])
 
     def test_empty_error_uses_the_fallback_reason(self):
         _, out, _, _ = self.run_offer("y", create=lambda *a: "")
-        self.assertEqual(out[1], "       Reason: the create command failed. Nothing was downloaded.")
+        self.assertEqual(out[1], "  Reason: the create command failed. Nothing was downloaded.")
 
     def test_long_reason_is_cut_to_one_short_line(self):
         _, out, _, _ = self.run_offer("y", create=lambda *a: "x" * 300)
@@ -79,7 +79,7 @@ class OfferTests(unittest.TestCase):
         self.assertIn("Make a 64K copy now?", asked[0])
         _, out, asked, _ = self.run_offer("y", target=8192)
         self.assertIn("Make an 8K copy now?", asked[0])
-        self.assertEqual(out[1], "       This run will use qwen2.5:14b-ctx8k, with an 8,192 token window.")
+        self.assertEqual(out[1], "  This run will use qwen2.5:14b-ctx8k, with an 8,192 token window.")
 
     def test_a_copy_of_a_copy_keeps_one_suffix(self):
         result, _, _, made = self.run_offer("y", tag="qwen2.5:14b-ctx8k")

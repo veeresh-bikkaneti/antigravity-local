@@ -135,7 +135,7 @@ class OllamaServe(unittest.TestCase):
         ok, started, text, _ = self.start(answering=True)
         self.assertTrue(ok)
         self.assertEqual(started, [])
-        self.assertIn("Connected to Ollama service", text)
+        self.assertIn("Ollama is answering on this PC", text)
 
     def test_a_users_own_ollama_host_is_replaced_for_the_child_only_and_we_say_so(self):
         ok, started, text, after = self.start(env={"OLLAMA_HOST": "0.0.0.0:11434"})
