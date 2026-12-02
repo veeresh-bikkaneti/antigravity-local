@@ -1004,9 +1004,9 @@ class StageWizard(unittest.TestCase):
         with mock.patch.dict(os.environ, {}, clear=False), contextlib.redirect_stdout(buf):
             banner.stage(2, 4, "SERVER", "make sure Ollama is answering")
         out = buf.getvalue()
-        self.assertIn("STAGE 2/4  SERVER", out)
-        self.assertIn("]  make sure Ollama is answering", out)
-        self.assertEqual(len(out.strip().splitlines()), 1)  # v1.2.4: one line per banner
+        self.assertIn("step 2 of 4", out)
+        self.assertIn("make sure Ollama is answering", out)
+        self.assertEqual(len(out.strip().splitlines()), 4)
 
     def test_coding_apps_flag_prints_the_block_with_the_model_and_exits_cleanly(self):
         buf = io.StringIO()
@@ -1037,7 +1037,7 @@ class StageWizard(unittest.TestCase):
         with mock.patch.dict(os.environ, {"NO_COLOR": "1"}), contextlib.redirect_stdout(buf):
             banner.stage(1, 4, "ENVIRONMENT", "x")
         out = buf.getvalue()
-        self.assertIn("STAGE 1/4  ENVIRONMENT", out)
+        self.assertIn("step 1 of 4", out)
         self.assertNotIn("[", out)
         self.assertNotIn("█", out)
         out.encode("ascii")  # plain output is ASCII only
@@ -1123,8 +1123,8 @@ class WizardD2(unittest.TestCase):
             result = banner.context_check(True, ask=lambda p: self.fail("stage 4 used the old ask"),
                                           model="qwen2.5:14b", out=out.append)
         self.assertEqual(out, [
-            "       qwen2.5:14b runs with Ollama's default 4,096 tokens.",
-            "       Coding agents want about 16,384 on this GPU.",
+            "  qwen2.5:14b runs with Ollama's default 4,096 tokens.",
+            "  Coding agents want about 16,384 on this GPU.",
         ])
         offer.assert_called_once_with("qwen2.5:14b", 16384, out=out.append)
         self.assertEqual(result, (4096, "default"))
@@ -1138,9 +1138,9 @@ class WizardD2(unittest.TestCase):
                 mock.patch.dict(os.environ, {}, clear=True), mock.patch.object(sys, "platform", "linux"):
             banner.context_check(False, ask=no_question, model="qwen2.5:14b", out=out.append)
         self.assertEqual(out, [
-            "       qwen2.5:14b runs with Ollama's default 4,096 tokens.",
-            "       This GPU cannot fit an 8,192 window on top of the weights.",
-            "       No copy. A long prompt can use /steps.",
+            "  qwen2.5:14b runs with Ollama's default 4,096 tokens.",
+            "  This GPU cannot fit an 8,192 window on top of the weights.",
+            "  No copy. A long prompt can use /steps.",
         ])
 
     def test_context_is_skipped_for_an_openai_compatible_server(self):
@@ -1156,13 +1156,13 @@ class WizardD2(unittest.TestCase):
                 mock.patch("agent_setup.window_target", return_value=(64000, 131072)), \
                 mock.patch.dict(os.environ, {"OLLAMA_CONTEXT_LENGTH": "65536"}, clear=True):
             banner.context_check(True, ask=lambda p: "y", model="qwen2.5:14b", out=out.append)
-        self.assertEqual(out, ["       qwen2.5:14b runs with a 65,536 token window.",
-                               "       That covers the 64,000 this GPU can give. No copy needed."])
+        self.assertEqual(out, ["  qwen2.5:14b runs with a 65,536 token window.",
+                               "  That covers the 64,000 this GPU can give. No copy needed."])
 
     def test_plain_flag_gives_hash_bars_not_block_characters(self):
         text = self.yes_run(["--plain", "--yes"])
-        self.assertIn("STAGE 5/5  LAUNCH", text)
-        self.assertIn("#", text)
+        self.assertIn("step 5 of 5", text)
+        self.assertIn("[>]", text)
         self.assertNotIn("\u2588", text)
         self.fake_agent.assert_not_called()
 

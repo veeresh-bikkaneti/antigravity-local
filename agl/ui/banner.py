@@ -10,13 +10,8 @@ from agl.core import window_fit
 
 HEADER_FLAG = "ANTIGRAVITY_HEADER_SHOWN"
 
-HEADER_TEXT = """
-=============================================================================
-    🚀 Google Antigravity Local - Plug & Play Auto-Bootstrap
-=============================================================================
-"""
-
 _PLAIN = {"on": False}
+_STEPS = ("Environment", "Server", "Model", "Context", "Launch")
 
 
 def set_plain(val: bool) -> None:
@@ -69,53 +64,153 @@ def out(*args, **kwargs) -> None:
     safe_print(text, out=print, **kwargs)
 
 
+def _title_line(n, total, *, done=False, plain=False) -> str:
+    """72-column title. The mockup puts a space before the diamond."""
+    mark = "*" if plain else "\u25c6"
+    right = "all done" if done else f"step {n} of {total or 5}"
+    left = f" {mark} Homeport setup"
+    return left + (" " * (72 - len(left) - len(right))) + right
+
+
+def _rule_line(plain) -> str:
+    """75-column rule. The mockup indents the dashes by one space."""
+    dash = "-" if plain else "\u2500"
+    return " " + dash * 74
+
+
+def _mark(kind, plain) -> str:
+    if plain:
+        return {"done": "[x]", "current": "[>]", "next": "[ ]"}[kind]
+    return {"done": "\u2713", "current": "\u25cf", "next": "\u25cb"}[kind]
+
+
+def _strip_line(n, *, done=False, plain=False) -> str:
+    parts = []
+    for index, step_name in enumerate(_STEPS, start=1):
+        if done or (n is not None and index < n):
+            kind = "done"
+        elif n is not None and index == n:
+            kind = "current"
+        else:
+            kind = "next"
+        parts.append(f"{_mark(kind, plain)} {step_name}")
+    return "  " + "   ".join(parts)
+
+
 def stage(n, total, name, next_line, *, plain=None, ports=None, out=None) -> None:
-    """One stage banner on one line: 'STAGE 2/4  SERVER  [bar]  what happens next'."""
+    """One setup frame: title, rule, strip, then next_line on its own line."""
     ascii_only = is_plain(plain, ports=ports)
-    if not ascii_only:
-        try:
-            "█░".encode(getattr(sys.stdout, "encoding", None) or "ascii")
-        except (UnicodeEncodeError, LookupError):
-            ascii_only = True
-    full, empty = ("#", "-") if ascii_only else ("█", "░")
-    filled = round(20 * n / total)
-    safe_print("", out=out, flush=True)
-    safe_print(f"STAGE {n}/{total}  {name}  [{full * filled}{empty * (20 - filled)}]  {next_line}", out=out, flush=True)
+    lines = ["", _title_line(n, total, plain=ascii_only), _rule_line(ascii_only), _strip_line(n, plain=ascii_only)]
+    if next_line:
+        lines.append(f"  {next_line}")
+    for line in lines:
+        safe_print(line, out=out, flush=True)
 
 
-def level_clear(model, agent, ready=None, *, ports=None, out=print) -> None:
-    """The short summary at the end of setup: what was picked, where it came from, and the log file."""
-    catalog = getattr(ports, "model_wizard", None) if ports else None
-    catalog_list = getattr(catalog, "CATALOG", []) if catalog else []
-    size = next((s for t, s, _ in catalog_list if t == model), None)
-    source = getattr(ports, "_FACTS", {}).get("source", "catalog") if hasattr(ports, "_FACTS") else "catalog"
-    project_dir = getattr(ports, "PROJECT_DIR", os.getcwd()) if ports else os.getcwd()
-    runlog_mod = getattr(ports, "runlog", None) if ports else None
-    logs_dir = ports.path_join(project_dir, "logs") if (ports and hasattr(ports, "path_join")) else os.path.join(project_dir, "logs")
-    log_file = runlog_mod.log_path(logs_dir) if runlog_mod and hasattr(runlog_mod, "log_path") else logs_dir
+def _catalog_size(ports, model):
+    wizard = getattr(ports, "model_wizard", None) if ports is not None else None
+    catalog = getattr(wizard, "CATALOG", ()) if wizard is not None else ()
+    for row in catalog:
+        if row and row[0] == model:
+            return row[1]
+    return None
 
-    rows = [
-        ("model", model),
-        ("size", f"{size:.1f} GB (catalog)" if size else "unknown"),
-        ("source", source),
-        ("agent", agent),
-        ("log", log_file),
+
+def _fact_source(ports):
+    facts = getattr(ports, "_FACTS", None) if ports is not None else None
+    if isinstance(facts, dict):
+        return facts.get("source")
+    return None
+
+
+def _model_phrase(model, ports, plain):
+    if not model:
+        return None
+    text = str(model)
+    size = _catalog_size(ports, model)
+    if size is not None:
+        text += f"{' - ' if plain else '  \u00b7  '}{size:.1f} GB"
+    source = _fact_source(ports)
+    if source == "pulled":
+        text += ", downloaded"
+    elif source == "installed":
+        text += ", on this PC"
+    return text
+
+
+def _context_phrase(window):
+    if isinstance(window, tuple) and window and isinstance(window[0], int) and not isinstance(window[0], bool):
+        return f"{window[0]:,} tokens"
+    return None
+
+
+def _log_path(ports):
+    if ports is None:
+        project = os.getcwd()
+        return project, os.path.join(project, "logs")
+    project = getattr(ports, "PROJECT_DIR", None) or os.getcwd()
+    if hasattr(ports, "path_join"):
+        logs_dir = ports.path_join(project, "logs")
+    else:
+        logs_dir = os.path.join(project, "logs")
+    runlog_mod = getattr(ports, "runlog", None)
+    if runlog_mod is not None and hasattr(runlog_mod, "log_path"):
+        return project, runlog_mod.log_path(logs_dir)
+    return project, logs_dir
+
+
+def _relative_to_project(path, project_dir):
+    text = str(path or "").replace("\\", "/")
+    root = str(project_dir or "").replace("\\", "/").rstrip("/")
+    if not text or not root:
+        return None
+    prefix = root + "/"
+    if text.startswith(prefix):
+        rel = text[len(prefix):]
+    elif text[:1] == "/" or (len(text) > 1 and text[1] == ":"):
+        return None
+    else:
+        rel = text
+    if not rel or rel.startswith("../") or "/../" in rel:
+        return None
+    return rel
+
+
+def _labeled(label, value) -> str:
+    return f"  {label.ljust(10)}{value}"
+
+
+def level_clear(model, agent, ready=None, *, ports=None, out=print, window=None) -> None:
+    """The all-done frame: checked strip, then the rows that have a value."""
+    plain = is_plain(ports=ports)
+    rows = []
+    phrase = _model_phrase(model, ports, plain)
+    if phrase:
+        rows.append(_labeled("Model", phrase))
+    if agent:
+        rows.append(_labeled("Agent", agent))
+    context = _context_phrase(window)
+    if context:
+        rows.append(_labeled("Context", context))
+    project, log_file = _log_path(ports)
+    relative = _relative_to_project(log_file, project)
+    if relative:
+        rows.append(_labeled("Log", relative))
+    lines = [
+        _title_line(None, None, done=True, plain=plain),
+        _rule_line(plain),
+        _strip_line(None, done=True, plain=plain),
+        "",
+        "  LEVEL CLEAR",
+        "",
+        *rows,
     ]
-    width = max(len(k) for k, _ in rows)
-    bar = "=" * 60
-    lines = ["", bar, "  LEVEL CLEAR"] + [f"  {k.ljust(width)}  {v}" for k, v in rows]
     if ready:
-        lines.append(f"  {ready}")
-    lines.append(bar)
-    safe_print("\n".join(lines), out=out)
-
-    env_get = ports.environ_get if (ports and hasattr(ports, "environ_get")) else os.environ.get
-    backend = "openai" if env_get("LOCAL_LLM_BACKEND") == "openai" else "ollama"
-    coding_apps_mod = getattr(ports, "coding_apps", None) if ports else None
-    config_mod = getattr(ports, "config", None) if ports else None
-    base_url = config_mod.llm_base_url() if config_mod and hasattr(config_mod, "llm_base_url") else ""
-    if coding_apps_mod and hasattr(coding_apps_mod, "lines"):
-        safe_print("\n" + "\n".join(coding_apps_mod.lines(model, base_url, backend)), out=out)
+        if rows:
+            lines.append("")
+        lines.append(_labeled("Next", ready))
+    for line in lines:
+        safe_print(line, out=out)
 
 
 _article = window_fit.article
@@ -165,18 +260,25 @@ def context_check(interactive, ask=None, *, model=None, base_url=None, told=Fals
     offer = getattr(agent_setup, "offer_window_copy", None) if interactive else None
     asks = offer is not None and window_fit.wants_copy(tokens, target, trained)
     for line in _context_lines(model, tokens, source, target, trained, told and not asks):
-        out(f"       {line}")
+        out(f"  {line}")
     made = offer(model, target, out=out) if asks else None
     if made:
         tokens, source = target, "model"
     if asks and told:
-        out(f"       The coding app we set up is told: {tokens:,}.")
+        out(f"  The coding app we set up is told: {tokens:,}.")
     return (tokens, source, made) if made else (tokens, source)
 
 
-def print_header(*, ports=None, out=print) -> None:
-    """Print the launch banner unless already shown by the parent process."""
+def print_header(*, ports=None, out=print, n=None, total=None, done=False) -> None:
+    """One setup frame when a step is set. No step prints nothing. The flag still gates that empty call."""
     env_get = ports.environ_get if (ports and hasattr(ports, "environ_get")) else os.environ.get
-    if env_get(HEADER_FLAG) == "1":
+    if n is None and not done:
+        env_get(HEADER_FLAG)
         return
-    out(HEADER_TEXT)
+    plain = is_plain(ports=ports)
+    for line in (
+        _title_line(n, total, done=done, plain=plain),
+        _rule_line(plain),
+        _strip_line(n, done=done, plain=plain),
+    ):
+        safe_print(line, out=out, flush=True)

@@ -44,9 +44,9 @@ def _get_sdk(ports):
 def _setup_only_path(model, base_url, *, ports, out):
     """Context check and stage reporting when terminal interaction is disabled."""
     ports.stage(4, 5, "CONTEXT", "check the context window the coding agent needs")
-    ports.context_check(interactive=False, model=model, base_url=base_url)
+    checked = ports.context_check(interactive=False, model=model, base_url=base_url)
     ports.stage(5, 5, "LAUNCH", "skipped: no terminal, so the chat does not start. Run python run.py in a terminal to chat")
-    ports.level_clear(model, "built-in shell", ready=f"Ready: {model} at {base_url}. Run python run.py in a terminal to chat.")
+    ports.level_clear(model, "built-in shell", ready=f"Ready: {model} at {base_url}. Run python run.py in a terminal to chat.", window=checked)
 
 
 async def _run_demo(agent_config, workspace_dir, *, ports, out):
@@ -173,7 +173,7 @@ async def _run_agent_session(model, base_url, leave, *, ports, out, input_fn=Non
     checked = ports.context_check(interactive=True, model=model, base_url=base_url)
     model = _switch_to_copy(checked, model, ports=ports)
     ports.stage(5, 5, "LAUNCH", "start the agent")
-    ports.level_clear(model, "built-in shell")
+    ports.level_clear(model, "built-in shell", window=checked)
 
     sdk = _get_sdk(ports)
     LocalOpenAIAgentConfig = getattr(sdk, "LocalOpenAIAgentConfig", None)
@@ -300,7 +300,7 @@ def handle_agent(args, model, base_api, interactive, *, ports, out):
     if interactive:
         _offer_vscode(agent_setup, result, model, base_api, workspace, out=out)
         _offer_checkpoint(agent_setup, workspace, args.agent, out=out)
-    ports.level_clear(model, args.agent)
+    ports.level_clear(model, args.agent, window=result)
     ports.sys.exit(
         agent_setup.run(
             args.agent,

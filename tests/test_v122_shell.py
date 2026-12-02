@@ -143,17 +143,17 @@ class CleanExit(unittest.TestCase):
 
 
 class HeaderOnce(unittest.TestCase):
-    def _header(self, env):
+    def _header(self, env, **kwargs):
         buf = io.StringIO()
         with mock.patch.dict(os.environ, env, clear=True), contextlib.redirect_stdout(buf):
-            banner.print_header(ports=run.build_ports(), out=banner.out)
+            banner.print_header(ports=run.build_ports(), out=banner.out, **kwargs)
         return buf.getvalue()
 
     def test_flag_set_prints_nothing(self):
         self.assertEqual(self._header({banner.HEADER_FLAG: "1"}), "")
 
     def test_flag_unset_prints_header(self):
-        self.assertIn("Google Antigravity Local", self._header({}))
+        self.assertIn("Homeport setup", self._header({}, n=2, total=5))
 
 
 class RealSigint(unittest.TestCase):
