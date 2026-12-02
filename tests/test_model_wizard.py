@@ -500,5 +500,50 @@ class HugeNumbers(unittest.TestCase):
         self.assertEqual(mw._search_pick(rows, lambda _="": "1", lambda l: None), "hf.co/org/r")
 
 
+class HfRowHow(unittest.TestCase):
+    """choose() reports how it ended (result["how"]) even when the Hugging Face row, or a row under it, did the answering."""
+    MEDIA = [{"tag": "x/z-image-turbo", "badges": ("image",), "note": "text to image",
+              "hint": 'Run it with: ollama run x/z-image-turbo "a red fox"'}]
+
+    def menu(self):
+        return mw.build_menu(["qwen3:8b"], 16, 128, media=self.MEDIA)
+
+    def number(self, menu, tag):
+        return [m["tag"] for m in mw._visible(menu)].index(tag) + 1
+
+    def ask(self, menu, answers):
+        feed = iter(answers)
+
+        def input_fn(_prompt=""):
+            try:
+                return next(feed)
+            except StopIteration:
+                raise EOFError
+
+        res = {}
+        mw.choose(menu, "qwen3:8b", input_fn=input_fn, out=[].append, result=res)
+        return res["how"]
+
+    def test_hf_row_then_blank_reports_enter(self):
+        menu = self.menu()
+        self.assertEqual(self.ask(menu, [str(self.number(menu, mw.HF_ROW_TAG)), ""]), "enter")
+
+    def test_hf_row_then_end_of_input_reports_eof(self):
+        menu = self.menu()
+        self.assertEqual(self.ask(menu, [str(self.number(menu, mw.HF_ROW_TAG))]), "eof")
+
+    def test_hf_row_then_three_bad_words_reports_gave_up(self):
+        menu = self.menu()
+        self.assertEqual(self.ask(menu, [str(self.number(menu, mw.HF_ROW_TAG)), "foo", "foo", "foo"]), "gave_up")
+
+    def test_more_downloads_row_then_back_then_blank_reports_enter(self):
+        menu = self.menu()
+        self.assertEqual(self.ask(menu, [str(self.number(menu, mw.MORE_ROW_TAG)), "", ""]), "enter")
+
+    def test_media_row_then_back_then_blank_reports_enter(self):
+        menu = self.menu()
+        self.assertEqual(self.ask(menu, [str(self.number(menu, mw.MEDIA_ROW_TAG)), "", ""]), "enter")
+
+
 if __name__ == "__main__":
     unittest.main()
