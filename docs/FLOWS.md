@@ -426,4 +426,67 @@ One publishing rule to remember: Vite copies `site/public/` verbatim into `site/
 
 ## Setup stages and the LEVEL CLEAR summary
 
-Setup prints five stages: ENVIRONMENT, SERVER, MODEL, CONTEXT and LAUNCH. Each stage has a banner (`STAGE 2/5  SERVER`), a progress bar and what happens next, all on one line. When setup finishes, the LEVEL CLEAR box is followed by a short "Use <model> in a coding app" block (`python run.py --coding-apps` prints it alone; steps are in `docs/coding-apps.md`). The CONTEXT stage says the window the model really runs with, in this order: the loaded model (`/api/ps`), the model's own `num_ctx` (`/api/show`), `OLLAMA_CONTEXT_LENGTH`, then Ollama's default for your graphics memory. It then picks the largest rung (8K, 16K, 32K, 64K, written as at most 64,000) whose KV cache fits in free GPU memory after the weights x 1.2, and says one of: that covers it, the model can go no higher, there is no room for 8K (use `/steps`), or coding agents want that target. In that last case it asks once (y/N) to make a copy with that window (`ollama create <tag>-ctx16k` from a two-line Modelfile, `FROM <tag>` and `PARAMETER num_ctx`). The copy reuses the weights and never pulls. A yes switches the run to the copy and saves it as `LOCAL_LLM_MODEL`; a no or end of input changes nothing and the offer comes back next start. It prints no restart command. After the banner it asks once (y/N) to add a VS Code Chat model entry with the real window, and only when Ollama reported that window. Without a yes, nothing is written. It never changes Ollama. When setup finishes, a LEVEL CLEAR box shows the model, its size, where it came from (installed or pulled), the agent and the log path. A run with no terminal (`--yes`, piped input or CI) ends the box with the `Ready:` line and never starts the agent. `--plain` or `NO_COLOR` turns off the art and the bar blocks. In the shell, a typed prompt over that window (`checkpoint.tokens`) is never cut: it prints `Over the <window> window, so the model may forget the start.` and asks `Send anyway? [Y/n] (or type /steps)`. Enter, `y` or `yes` sends it unchanged; `n`, `no` or end of input prints `Not sent. Nothing was cut, and the model was not changed.`; `/steps` runs step mode with the prompt as its task.
+Setup prints five steps: Environment, Server, Model, Context, and Launch. Each step is a frame, not one line. The title is 72 columns: `Homeport setup` on the left, `step N of 5` on the right. A 75-column rule sits under it, then a strip of the five names. A check is done, a filled dot is the current step, and an empty dot is later. There is no `STAGE 2/5` line and no progress bar.
+
+```
+ ◆ Homeport setup                                            step 2 of 5
+ ──────────────────────────────────────────────────────────────────────────
+  ✓ Environment   ● Server   ○ Model   ○ Context   ○ Launch
+  make sure Ollama is answering
+  ✓ Ollama is answering on this PC
+```
+
+Step 1 ends with a check and `Python {major}.{minor} venv ready`. Step 2 ends with a check and `Ollama is answering on this PC`.
+
+The model step's first line is `Pick the model your coding agent will use`. The list has ON THIS PC, WORTH DOWNLOADING, and MORE. The current row has an arrow. Fit words are `fits GPU`, `part on CPU`, and `mostly CPU`. The capability column says `edits files` or `chat only`. Notes are `current`, `best fit`, or `slow here`. Extras are m, i, and h. There is no legend and no star. A sample of that list is in the README, under "Reading the model menu".
+
+A download prints the size and free disk, then a quant line, then a license line, then the question. The question ends in `[y/N]`. A non-commercial license keeps `(NON-COMMERCIAL, check before business use)` on the license line.
+
+```
+  gpt-oss:20b is a 14.0 GB (from Ollama registry) download. You have 212 GB free.
+  quant: Q4_K_M
+  license: Apache-2.0
+  Download it now? [y/N]
+```
+
+The context step says the window the model really runs with, in this order: the loaded model (`/api/ps`), the model's own `num_ctx` (`/api/show`), `OLLAMA_CONTEXT_LENGTH`, then Ollama's default for your graphics memory. It then picks the largest rung (8K, 16K, 32K, 64K, written as at most 64,000) whose KV cache fits in free GPU memory after the weights x 1.2. It says one of: that covers it, the model can go no higher, there is no room for 8K (use `/steps`), or coding agents want that target. In that last case it asks once. The question ends in `[y/N]`.
+
+```
+  qwen2.5:14b runs with Ollama's default 4,096 tokens.
+  Coding agents want about 16,384 on this GPU.
+  Make a 16K copy now? It reuses your weights. No download. [y/N]
+```
+
+On a yes it runs `ollama create <tag>-ctx16k` from a two-line Modelfile (`FROM <tag>` and `PARAMETER num_ctx`). The copy reuses the weights and never pulls. A yes switches the run to the copy and saves it as `LOCAL_LLM_MODEL`. A no, or end of input, changes nothing, and the offer comes back next start. It prints no restart command. After that it asks once (`[y/N]`) to add a VS Code Chat model entry, and only when the window was read from the loaded model. The question is `Make VS Code Chat plan for the real window? Adds one model entry to your VS Code chat models file. [y/N]`. Without a yes, nothing is written. It never changes Ollama.
+
+LEVEL CLEAR is the last frame. The title says `all done`, and every name on the strip is checked. The rows are Model, Agent, Context, Log, and Next. Context is printed only when the run read a window. Next is the ready text, and only when there is no terminal (`--yes`, piped input, or CI). That run never starts the agent. The box does not print `unknown` or `catalog`. Place words are `downloaded` after a pull and `on this PC` when the model was already installed.
+
+```
+ ◆ Homeport setup                                               all done
+ ──────────────────────────────────────────────────────────────────────────
+  ✓ Environment   ✓ Server   ✓ Model   ✓ Context   ✓ Launch
+
+  LEVEL CLEAR
+
+  Model     qwen2.5:14b  ·  9.0 GB, on this PC
+  Agent     built-in shell
+  Context   16,384 tokens
+  Log       logs/run-2026-11-28.log
+
+  Next      Ready: qwen2.5:14b at http://localhost:11434. Run python run.py in a terminal to chat.
+```
+
+LEVEL CLEAR does not print the coding-apps block. `python run.py --coding-apps` still prints that block on its own. The steps are in `docs/coding-apps.md`.
+
+`--plain` or `NO_COLOR` turns the frames into ASCII: `*`, `[x]`, `[>]`, `[ ]`, `>` on the current row, and hyphens for the rule and the dot between facts.
+
+```
+ * Homeport setup                                            step 2 of 5
+ --------------------------------------------------------------------------
+  [x] Environment   [>] Server   [ ] Model   [ ] Context   [ ] Launch
+  make sure Ollama is answering
+  [x] Ollama is answering on this PC
+```
+
+In the shell, a typed prompt over that window (`checkpoint.tokens`) is never cut. It prints `Over the <window> window, so the model may forget the start.` and asks `Send anyway? [Y/n] (or type /steps)`. Enter, `y`, or `yes` sends it unchanged. `n`, `no`, or end of input prints `Not sent. Nothing was cut, and the model was not changed.` `/steps` runs step mode with the prompt as its task.
+

@@ -64,30 +64,95 @@ With `--yes`, piped input or CI, setup stops after the five stages and prints a 
 
 The demo in step 5 checks whether the file was actually written. If the agent answers without writing anything, it prints a warning instead of claiming success. The same check runs for one-shot tasks in `code_agent.py`.
 
-If a better model fits your PC, it shows up as a row marked **recommended upgrade** inside the same numbered model list. Your current model has a `*` next to it, and Enter keeps it. If you keep your current model while an upgrade is on the list, that upgrade stays hidden for 7 days. `python run.py --check-upgrades` only reports: it lists the better models that fit, with real sizes, and never pulls anything.
+If a better model fits your PC, that row says **best fit**. Your current model has an arrow on its row, and Enter keeps it. Keep your current model while an upgrade is on the list, and that upgrade stays hidden for 7 days. `python run.py --check-upgrades` only reports. It lists the better models that fit, with real sizes, and it never pulls anything.
 
-**Reading the model menu.** Every row carries one speed word, so you can see at a glance what will feel quick on your PC:
+**Reading the model menu.** This sample is what the picker prints for a 16 GB graphics card, 128 GB of memory, and `qwen2.5:14b` as the current model. Your list will differ. Sections are ON THIS PC, WORTH DOWNLOADING, and MORE. m, i, and h are extras, not numbers. The current row uses an arrow. There is no legend line and no star. The hardware line names the graphics card and the memory when both were read. If only one was read, only that half is printed.
 
 ```
-On this PC, no download
-   1. gemma2:27b          Moderate    15.6 GB  chat only
- * 2. qwen2.5:14b         Fast         9.0 GB  tools      current
-Worth downloading
-   3. qwen3-coder:30b     Moderate    19.0 GB  tools
+  Your graphics card: 16 GB  ·  memory: 128 GB
 
-Fast = fits in your graphics card · Moderate = part on CPU · Slow = mostly CPU (estimate from size and memory)
+  ON THIS PC
+  ▸ 1  qwen2.5:14b          9.0 GB   fits GPU     edits files   current
+    2  qwen2.5-coder:7b     4.7 GB   fits GPU     chat only
+
+  WORTH DOWNLOADING
+    3  gpt-oss:20b         14.0 GB   fits GPU     edits files   best fit
+    4  qwen3-coder-next    52.0 GB   mostly CPU   edits files   slow here
+
+  MORE
+    m  More downloads (2)    i  Image and video    h  Search Hugging Face
+
+  Sizes and fit are estimates. List checked 2026-11-15; run --probe to test.
+  Enter keeps qwen2.5:14b  ·  or type 1-4, m, i, h, or any Ollama tag
 ```
 
-Fast, Moderate and Slow are estimates from the model's size and your free memory, not a stopwatch. `tools` means the model can edit files; `chat only` means it can talk but not touch your files. If we can't read a model's size, its row skips the speed word instead of guessing. Same model installed under two names (a Hugging Face one, say)? One row if Ollama says it is the same file, two rows with a note if it says otherwise.
+`fits GPU`, `part on CPU`, and `mostly CPU` are estimates from the model's size and your free memory, not a stopwatch. `edits files` means the model can change files. `chat only` means it can talk, but it cannot touch your files. A row can end with `current`, `best fit`, or `slow here`. If we can't read a model's size, the row skips the fit word instead of guessing. Same model under two names, including a Hugging Face one? One row when Ollama says it is the same file. Two rows, with a note, when it does not.
 
 ---
 
 ### What you see while it sets up
 
-Setup runs in five stages: ENVIRONMENT, SERVER, MODEL, CONTEXT and LAUNCH. Each one prints a banner such as `STAGE 2/5  SERVER`, a short progress bar and a `next:` line, then the facts it found. The CONTEXT stage says the window this model really runs with: the loaded model first, then the model's own `num_ctx`, then `OLLAMA_CONTEXT_LENGTH`, then Ollama's default for your graphics memory. It then works out the largest window (8K, 16K, 32K or 64K) this GPU can hold on top of the weights, and says whether you already have it, whether the model can go no higher, or whether there is no room for 8K (then a long prompt can use `/steps`). When the window is under that target, it asks once (y/N) whether to make a copy of the model with the bigger window, for example `qwen2.5:14b-ctx16k`. The copy reuses the weights you have, so nothing downloads. On a yes the run switches to the copy and saves it in `.env`. It prints no restart command. After the banner it asks once (y/N) whether to add a VS Code Chat model entry with the real window. It only asks when Ollama reported that window, and nothing is written without a yes. It never changes your Ollama settings. When it finishes, a `LEVEL CLEAR` box shows the model, where it came from, the agent, and the log file under `logs/`.
+Setup runs five steps: Environment, Server, Model, Context, and Launch. Each step is its own frame. The title is 72 columns, `Homeport setup`, with `step N of 5` on the right. LEVEL CLEAR puts `all done` there instead. Under the title is a 75-column rule, then the five names. A check is a finished step. A filled dot is the step you are on. An empty dot is still ahead. The line under the strip says what this step is doing.
 
-- `--plain` (or `NO_COLOR=1`) turns off the art and the bar blocks, and keeps the output to plain ASCII.
-- A run with no terminal (`--yes`, piped input or CI) stops after setup. The box ends with a `Ready:` line, and it never starts the chat or the demo.
+```
+ ◆ Homeport setup                                            step 2 of 5
+ ──────────────────────────────────────────────────────────────────────────
+  ✓ Environment   ● Server   ○ Model   ○ Context   ○ Launch
+  make sure Ollama is answering
+  ✓ Ollama is answering on this PC
+```
+
+Step 1 ends with a check and `Python {major}.{minor} venv ready` (the interpreter's major and minor). Step 2 ends with a check and `Ollama is answering on this PC`.
+
+The model step opens with `Pick the model your coding agent will use`, then the list above. Pick a download and you get the size, how much disk is free, a quant line, and a license line. Then it asks. The question ends in `[y/N]`.
+
+```
+  gpt-oss:20b is a 14.0 GB (from Ollama registry) download. You have 212 GB free.
+  quant: Q4_K_M
+  license: Apache-2.0
+  Download it now? [y/N]
+```
+
+A non-commercial license still adds `(NON-COMMERCIAL, check before business use)` on that license line.
+
+The context step says the window this model really runs with. It checks the loaded model first, then the model's own `num_ctx`, then `OLLAMA_CONTEXT_LENGTH`, then Ollama's default for your graphics memory. It works out the largest window (8K, 16K, 32K, or 64K) this GPU can hold on top of the weights. It says whether you already have it, whether the model can go no higher, or whether there is no room for 8K. In that last case a long prompt can use `/steps`. When the window is under that target, it asks once. The copy question ends in `[y/N]`.
+
+```
+  qwen2.5:14b runs with Ollama's default 4,096 tokens.
+  Coding agents want about 16,384 on this GPU.
+  Make a 16K copy now? It reuses your weights. No download. [y/N]
+```
+
+Say yes and the run makes a copy such as `qwen2.5:14b-ctx16k`. The copy reuses the weights you have, so nothing downloads. The run switches to the copy and saves it in `.env`. It prints no restart command. Say no, or close the input, and nothing changes. It will ask again next start. After the context lines it can ask once, still `[y/N]`, to give VS Code Chat the real window: `Make VS Code Chat plan for the real window? Adds one model entry to your VS Code chat models file. [y/N]`. It asks only when the window was read from the loaded model. Nothing is written without a yes. It never changes your Ollama settings.
+
+When setup finishes, LEVEL CLEAR lists Model, Agent, Context, Log, and Next. Context is there only when a window was read. Next is there only on a run with no terminal. The box does not print `unknown` or `catalog`. It does not print the coding-apps block. `python run.py --coding-apps` still prints that block on its own.
+
+```
+ ◆ Homeport setup                                               all done
+ ──────────────────────────────────────────────────────────────────────────
+  ✓ Environment   ✓ Server   ✓ Model   ✓ Context   ✓ Launch
+
+  LEVEL CLEAR
+
+  Model     qwen2.5:14b  ·  9.0 GB, on this PC
+  Agent     built-in shell
+  Context   16,384 tokens
+  Log       logs/run-2026-11-28.log
+
+  Next      Ready: qwen2.5:14b at http://localhost:11434. Run python run.py in a terminal to chat.
+```
+
+- `--plain`, or `NO_COLOR=1`, makes those screens ASCII. The title mark is `*`. The strip uses `[x]`, `[>]`, and `[ ]`. The current model row uses `>`. The rule and the mid-dot become hyphens.
+
+```
+ * Homeport setup                                            step 2 of 5
+ --------------------------------------------------------------------------
+  [x] Environment   [>] Server   [ ] Model   [ ] Context   [ ] Launch
+  make sure Ollama is answering
+  [x] Ollama is answering on this PC
+```
+
+- A run with no terminal (`--yes`, piped input, or CI) stops after setup. The Next row is the `Ready:` line. The chat and the demo do not start.
 
 ## Play the setup as a game
 
