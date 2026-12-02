@@ -14,6 +14,7 @@ import types
 from agl.app import homeport
 from agl.core import homeport_settings, homeport_view, relay_trim
 from agl.platform import gpu, homeport_server, homeport_store, ollama, ollama_live
+from agl.ui import homeport_deck
 
 DEFAULT_PORT = 11436
 PORT_SCAN = 19  # try this many ports after the first one
@@ -49,14 +50,31 @@ def _print_once(ports, out):
     return 0
 
 
-def main(argv=None, out=print, wait=None):
+def _deck(ports, args, out, sleep, plain):
+    """Draw the terminal deck once per refresh until Ctrl+C: one out() call per frame, no key reading."""
+    clear = "" if plain else "\x1b[H\x1b[2J"
+    try:
+        while True:
+            view = homeport_view.build(homeport.snapshot(ports))
+            out(clear + "\n".join(homeport_deck.render(view, drawer=args.drawer, plain=plain)))
+            sleep(view["refresh_s"])
+    except KeyboardInterrupt:
+        return 0
+
+
+def main(argv=None, out=print, wait=None, sleep=None):
     ap = argparse.ArgumentParser(prog="homeport.py", description="Homeport: a live page for your local model service.")
     ap.add_argument("--port", type=int, default=None, help="the first port to try (default: the saved port, else 11436)")
     ap.add_argument("--once", action="store_true", help="print the verdict and the readings once, then exit")
+    ap.add_argument("--deck", action="store_true", help="draw the terminal deck and refresh it until Ctrl+C")
+    ap.add_argument("--plain", action="store_true", help="no colour, ASCII only (NO_COLOR also sets this)")
+    ap.add_argument("--drawer", type=int, choices=range(6), default=0, metavar="N", help="deck drawer 0-5 (default 0)")
     args = ap.parse_args(argv)
     ports = _ports()
     if args.once:
         return _print_once(ports, out)
+    if args.deck:
+        return _deck(ports, args, out, sleep or time.sleep, args.plain or bool(os.environ.get("NO_COLOR")))
     start = _start_port(args, ports)
     snap = homeport_server.cached(lambda: homeport.snapshot(ports))
     handlers = {"snapshot": snap, "view": lambda: homeport_view.build(snap())}
