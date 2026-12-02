@@ -1,0 +1,12 @@
+/* path.css: the request path as a row of station cards. */
+.path{min-width:0}
+.stations{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.station{min-width:0;border:1px solid var(--line);padding:8px 10px}
+.station-head{display:flex;align-items:center;gap:8px;min-width:0}
+.station-title{overflow-wrap:anywhere}
+.station-value{margin:6px 0 0;font-size:1.05rem}
+.station-sub{margin:2px 0 0;font-size:.85rem;overflow-wrap:anywhere}
+.dot{flex:0 0 auto;display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ghost)}
+.dot[data-dot="ok"]{background:var(--teal)}
+.dot[data-dot="warn"]{background:var(--amber)}
+.dot[data-dot="bad"]{background:var(--red)}
