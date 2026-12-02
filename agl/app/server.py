@@ -11,11 +11,21 @@ from agl.core.vscode_models import DEFAULT_ENDPOINTS
 DEFAULT_OLLAMA_HOSTS = DEFAULT_ENDPOINTS
 
 
+def _plain_output(ports):
+    """Plain when the banner says so, otherwise when NO_COLOR is set."""
+    banner = getattr(ports, "_banner", None)
+    return banner.is_plain() if banner is not None else bool(os.environ.get("NO_COLOR"))
+
+
 def _check_mark(ports):
     """A check when the terminal can show one, [x] when plain or NO_COLOR is set."""
-    banner = getattr(ports, "_banner", None)
-    plain = banner.is_plain() if banner is not None else bool(os.environ.get("NO_COLOR"))
-    return "[x]" if plain else "\u2713"
+    return "[x]" if _plain_output(ports) else "\u2713"
+
+
+def _ollama_down_line(ports, base_url):
+    """The not-running line. ASCII when plain or NO_COLOR is set; the warning sign otherwise."""
+    warn = "[!]" if _plain_output(ports) else "\u26a0\ufe0f"
+    return f"\n{warn}  Please ensure Ollama is running (`ollama serve`) at {base_url} and re-run.\n"
 
 
 def _is_tty(stream):
@@ -176,5 +186,5 @@ def check_ollama_service(base_url, *, ports, out):
     except Exception as exc:
         out(f"  Warning: Auto-start attempted but got: {exc}")
 
-    out(f"\n⚠️  Please ensure Ollama is running (`ollama serve`) at {base_url} and re-run.\n")
+    out(_ollama_down_line(ports, base_url))
     return False

@@ -118,7 +118,7 @@ def _row_line(i, m, default_tag, width, num_w=1, plain=None):
     tag = str(m.get("tag") or "")
     shown = tag if len(tag) > width else f"{tag:<{width}}"
     size = _size_text(m)
-    size_field = size if len(size) > 7 else f"{size:>7}"
+    size_field = (f" {size}" if len(tag) >= width else size) if len(size) >= 7 else f"{size:>7}"
     fit = _SPEED_FIT.get(m.get("speed") or "", "")
     cap = _cap_text(m)
     tail = _tail_text(m, current)
@@ -413,7 +413,7 @@ def choose(menu, default_tag, input_fn=None, out=print, backend="ollama", search
             how["how"] = "enter"
             return fallback
         if raw.lower() in YES_NO:  # "y" is a valid-looking tag, but nobody means it as one
-            out(f"       That looks like a yes/no answer. Type a number, a model tag, or press Enter for {fallback}.")
+            out(f"  That looks like a yes/no answer. Type a number, a model tag, or press Enter for {fallback}.")
             tries += 1
             continue
         if (raw.isascii() and raw.isdigit()) or raw.lower() in ("m", "i", "h"):

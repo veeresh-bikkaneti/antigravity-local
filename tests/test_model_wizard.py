@@ -56,7 +56,7 @@ class Choose(unittest.TestCase):
     def test_a_yes_or_no_is_not_a_model_name_and_asks_again(self):
         tag, out = self.pick("y", "")
         self.assertEqual(tag, "qwen2.5:14b")
-        self.assertIn("       That looks like a yes/no answer. Type a number, a model tag, or press Enter for qwen2.5:14b.", out)
+        self.assertIn("  That looks like a yes/no answer. Type a number, a model tag, or press Enter for qwen2.5:14b.", out)
 
     def test_yes_no_in_any_case_with_spaces_then_a_number_picks_that_row(self):
         for answer in ("NO", " Yes ", "n", "y"):

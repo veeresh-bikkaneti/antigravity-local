@@ -47,6 +47,43 @@ class TestServer(unittest.TestCase):
         calls = [c[0][0] for c in out.call_args_list]
         self.assertTrue(any("Ollama is not installed" in msg for msg in calls))
 
+    def test_ollama_not_running_line_is_ascii_when_plain_and_keeps_the_sign_when_rich(self):
+        base = "http://127.0.0.1:11434"
+        saved = os.environ.pop("NO_COLOR", None)
+        try:
+            ports = FakePorts(responds=False, has_bin=True)
+            line = self._not_running_line(ports, base)
+            self.assertIn("\u26a0", line)
+            self.assertIn("ollama serve", line)
+            self.assertIn(base, line)
+
+            plain = mock.Mock()
+            plain.is_plain.return_value = True
+            ports = FakePorts(responds=False, has_bin=True)
+            ports._banner = plain
+            line = self._not_running_line(ports, base)
+            self.assertTrue(line.isascii())
+            self.assertIn("ollama serve", line)
+            self.assertIn(base, line)
+
+            os.environ["NO_COLOR"] = "1"
+            ports = FakePorts(responds=False, has_bin=True)
+            line = self._not_running_line(ports, base)
+            self.assertTrue(line.isascii())
+            self.assertIn("ollama serve", line)
+            self.assertIn(base, line)
+        finally:
+            os.environ.pop("NO_COLOR", None)
+            if saved is not None:
+                os.environ["NO_COLOR"] = saved
+
+    def _not_running_line(self, ports, base):
+        out = mock.Mock()
+        self.assertFalse(agl.app.server.check_ollama_service(base, ports=ports, out=out))
+        hits = [c.args[0] for c in out.call_args_list if "Please ensure" in c.args[0]]
+        self.assertEqual(len(hits), 1)
+        return hits[0]
+
 
 class TestBootstrapFact(unittest.TestCase):
     def test_a_healthy_environment_is_one_check_line_for_this_python(self):

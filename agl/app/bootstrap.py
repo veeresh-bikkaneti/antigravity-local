@@ -55,7 +55,7 @@ def bootstrap_venv(*, ports, out=print):
         out(
             f"  {_check_mark(ports)} Python {version.major}.{version.minor} venv ready"
             if healthy
-            else "       Dependencies verified: 'google-antigravity' is ready."
+            else "  Dependencies verified: 'google-antigravity' is ready."
         )
     except ports.process.CalledProcessError:
         healthy = False
