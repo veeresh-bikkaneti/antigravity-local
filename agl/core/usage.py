@@ -3,7 +3,7 @@
 No I/O and no platform imports: everything here is a plain function of its arguments.
 """
 
-GEN = "GEN"  # reserved for slice 15b (pass-through while an answer is being written); never returned yet
+GEN = "GEN"  # returned only when the pass-through reports at least one request in flight
 
 
 def vram_split(size, size_vram) -> dict:
@@ -22,8 +22,9 @@ def context_fill(used_tokens, context_length) -> int:
     return max(0, min(100, round(100 * (used_tokens or 0) / context_length)))
 
 
-def state(service_up, loaded) -> str:
-    """One of STOPPED / UNLOADED / LOADING / IDLE for the service and the first loaded model."""
+def state(service_up, loaded, in_flight=0) -> str:
+    """STOPPED / UNLOADED / LOADING / GEN / IDLE for the service, the first loaded model and the
+    count of requests in flight. GEN needs in_flight >= 1; without a pass-through it never appears."""
     if not service_up:
         return "STOPPED"
     if not loaded:
@@ -31,6 +32,8 @@ def state(service_up, loaded) -> str:
     if loaded.get("size_vram") == 0 and (loaded.get("size") or 0) > 0:
         # INFERRED state - Ollama lists the model with size_vram 0 while weights are still moving into VRAM
         return "LOADING"
+    if (in_flight or 0) >= 1:
+        return GEN
     return "IDLE"
 
 
