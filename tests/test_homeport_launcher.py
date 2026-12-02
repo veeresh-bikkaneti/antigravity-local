@@ -17,6 +17,7 @@ def _fake_ports(saved=None, up=False, rows=()):
             "util_pct": None, "vram_used_mb": None, "vram_total_mb": None,
             "temp_c": None, "power_w": None, "source": "none"}),
         store=types.SimpleNamespace(load=lambda *a, **k: dict(saved or {}), save=lambda *a, **k: None),
+        begin=lambda: None,
     )
 
 

@@ -9,11 +9,10 @@ import argparse
 import os
 import sys
 import time
-import types
 
 from agl.app import homeport
 from agl.core import homeport_settings, homeport_view, relay_trim
-from agl.platform import gpu, homeport_server, homeport_store, ollama, ollama_live
+from agl.platform import homeport_server, homeport_wiring
 from agl.ui import homeport_deck
 
 DEFAULT_PORT = 11436
@@ -23,13 +22,13 @@ WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "agl", "ui", 
 
 def _ports():
     """The platform facts the snapshot reads, wired here and nowhere else."""
-    return types.SimpleNamespace(
-        ollama=types.SimpleNamespace(check_service=ollama.check_service,
-                                     installed_details=ollama.installed_details,
-                                     loaded_models=ollama_live.loaded_models),
-        gpu=types.SimpleNamespace(read_gpu=gpu.read_gpu),
-        store=types.SimpleNamespace(load=homeport_store.load, save=homeport_store.save),
-    )
+    return homeport_wiring.wire()
+
+
+def _snapshot(ports):
+    """Start this refresh's platform reads, then build the snapshot from them."""
+    ports.begin()
+    return homeport.snapshot(ports)
 
 
 def _start_port(args, ports):
@@ -41,7 +40,7 @@ def _start_port(args, ports):
 
 
 def _print_once(ports, out):
-    view = homeport_view.build(homeport.snapshot(ports))
+    view = homeport_view.build(_snapshot(ports))
     out(f"{view['word']}. {view['verdict']}")
     for line in view["lines"]:
         out(f"- {line['plain']}")
@@ -55,7 +54,7 @@ def _deck(ports, args, out, sleep, plain):
     clear = "" if plain else "\x1b[H\x1b[2J"
     try:
         while True:
-            view = homeport_view.build(homeport.snapshot(ports))
+            view = homeport_view.build(_snapshot(ports))
             out(clear + "\n".join(homeport_deck.render(view, drawer=args.drawer, plain=plain)))
             sleep(view["refresh_s"])
     except KeyboardInterrupt:
@@ -76,7 +75,7 @@ def main(argv=None, out=print, wait=None, sleep=None):
     if args.deck:
         return _deck(ports, args, out, sleep or time.sleep, args.plain or bool(os.environ.get("NO_COLOR")))
     start = _start_port(args, ports)
-    snap = homeport_server.cached(lambda: homeport.snapshot(ports))
+    snap = homeport_server.cached(lambda: _snapshot(ports))
     handlers = {"snapshot": snap, "view": lambda: homeport_view.build(snap())}
     handler = homeport_server.make_handler(handlers=handlers, assets=homeport_server.load_assets(WEB_DIR),
                                            token=homeport_server.new_token(),
