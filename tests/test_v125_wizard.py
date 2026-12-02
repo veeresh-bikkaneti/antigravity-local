@@ -1,4 +1,4 @@
-"""v1.2.5: one speed badge per model row (Fast / Moderate / Slow), sizes on installed rows, one word, a legend."""
+"""v1.2.5: one fit phrase per model row (fits GPU / part on CPU / mostly CPU), sizes on installed rows, one capability, no legend."""
 import re
 import unittest
 
@@ -28,21 +28,21 @@ class Menu(unittest.TestCase):
 
     def test_every_pick_row_has_exactly_one_speed_word_and_the_legend_is_there(self):
         lines = mw.render(self.menu(), "qwen2.5:14b")
-        rows = [l for l in lines if re.match(r"\s+\*?\s*\d+\. ", l) and "More downloads" not in l and "Hugging Face" not in l]
+        rows = [l for l in lines if re.match(r"^\s+(?:[▸>]\s+)?\d+\s+\S", l) and "More downloads" not in l and "Hugging Face" not in l]
         self.assertGreaterEqual(len(rows), 3)
         for l in rows:
-            self.assertEqual(len(re.findall(r"\b(Fast|Moderate|Slow)\b", l)), 1, l)
-        self.assertTrue(any(mw.LEGEND in l for l in lines))
+            self.assertEqual(len(re.findall(r"fits GPU|part on CPU|mostly CPU", l)), 1, l)
+        self.assertFalse(any(mw.LEGEND in l for l in lines))
         self.assertNotIn("?", "".join(l for l in rows))  # no guessed badges on the main menu
 
     def test_row_shape_name_speed_size_word_current(self):
         line = next(l for l in mw.render(self.menu(), "qwen2.5:14b") if "qwen2.5:14b" in l)
-        self.assertRegex(line.strip(), r"^\*\s*\d+\. qwen2\.5:14b\s+Fast\s+9\.0 GB\s+tools\s+current$")
+        self.assertRegex(line.strip(), r"^▸\s*\d+\s+qwen2\.5:14b\s+9\.0 GB\s+fits GPU\s+edits files\s+current$")
 
     def test_installed_model_with_no_tool_badge_says_chat_only(self):
         line = next(l for l in mw.render(self.menu(), "qwen2.5:14b") if "gemma2:27b" in l)
         self.assertIn("chat only", line)
-        self.assertIn("Moderate", line)
+        self.assertIn("part on CPU", line)
 
     def test_unknown_installed_size_gets_no_speed_badge_and_no_guess(self):
         row = self.menu(info={})[0]
@@ -65,7 +65,7 @@ class Menu(unittest.TestCase):
     def test_recommended_rows_keep_a_short_suffix_and_long_notes_are_gone(self):
         menu = mw.build_menu([], 16, 100, recommended="qwen3:8b", size_of=lambda tag, gb: {"gb": 5.2, "source": "list"})
         text = "\n".join(mw.render(menu, None))
-        self.assertIn("recommended for this PC", text)
+        self.assertIn("best fit", text)
         self.assertNotIn("the established pick", text)
         self.assertNotIn("Built for agentic coding", text)
 

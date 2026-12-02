@@ -164,7 +164,7 @@ class ModelWizardInRun(unittest.TestCase):
         self.gate_asked = []
 
         def interactive_ask(prompt=""):
-            if prompt.startswith("Download?"):
+            if "Download it now?" in prompt:
                 self.gate_asked.append(prompt)
                 if isinstance(gate, BaseException):
                     raise gate
@@ -284,8 +284,8 @@ class ModelWizardInRun(unittest.TestCase):
 
     def test_the_ollama_menu_offers_the_hf_row_and_nanbeige(self):
         # 2 installed + 3 top downloads, so row 6 is "More downloads" (nanbeige sits behind it); Enter goes back
-        self.sel(self.INSTALLED, ["6", "", ""], env="qwen2.5:14b")
-        self.assertIn("Hugging Face model (type hf.co/user/repo:quant)", self.printed)
+        self.sel(self.INSTALLED, ["m", "", ""], env="qwen2.5:14b")
+        self.assertIn("Search Hugging Face", self.printed)
         self.assertIn(self.HF, self.printed)
 
     def test_typed_tag_missing_from_registry_falls_back_without_pulling(self):
@@ -398,7 +398,7 @@ class ModelWizardInRun(unittest.TestCase):
             model_wizard.choose(menu, tier, input_fn=lambda _="": "")
         text = out.getvalue()
         self.assertIn("qwen2.5-coder:7b", text)
-        self.assertIn("recommended for this PC", text)
+        self.assertIn("current", text)
         self.assertIn("size unknown", text)
 
     def test_empty_machine_menu_printed_by_run_marks_the_tier_pick(self):
@@ -412,10 +412,10 @@ class ModelWizardInRun(unittest.TestCase):
         lines = self.printed.splitlines()
         rows = [ln for ln in lines if "qwen2.5-coder:7b" in ln]
         self.assertTrue(rows, self.printed)
-        self.assertIn("recommended for this PC", rows[0])
+        self.assertIn("current", rows[0])
         self.assertIn("~3.9 GB est.", rows[0])  # 7b x 4.5 bits: sized, and labelled as an estimate
-        self.assertIn("*", rows[0])
-        self.assertRegex(rows[0].strip(), r"^\* 1\. qwen2\.5-coder:7b")  # row 1, and it carries the default mark
+        self.assertIn("\u25b8", rows[0])
+        self.assertRegex(rows[0].strip(), r"^\u25b8 1  qwen2\.5-coder:7b")  # row 1, and it carries the default mark
 
     def test_hardware_tier_helper_matches_the_old_inline_thresholds(self):
         edge = [(15.0, 0.0, "qwen2.5-coder:14b"), (8.0, 31.9, "qwen2.5-coder:7b"),

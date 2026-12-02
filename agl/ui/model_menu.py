@@ -24,58 +24,153 @@ TAG_RE = re.compile(r"^[a-z0-9][a-z0-9._/-]*(:[a-z0-9._-]+)?$")
 
 FIT_TEXT = {"gpu": "fits in GPU", "split": "part on CPU", "too big": "too big"}
 LEGEND = "Fast = fits in your graphics card · Moderate = part on CPU · Slow = mostly CPU (estimate from size and memory)"
+_SPEED_FIT = {"Fast": "fits GPU", "Moderate": "part on CPU", "Slow": "mostly CPU"}
+_TAG_COL = 20
 
 
-def _row_line(i, m, default_tag, width):
-    """One numbered row: number, name, speed, size, one word, then `current` or a short recommendation."""
-    current = _norm(m["tag"]) == _norm(default_tag or "")
-    star = "*" if current else " "
+def _plain():
+    from agl.ui.banner import is_plain
+    return bool(is_plain())
+
+
+def _sep(plain):
+    return "  -  " if plain else "  \u00b7  "
+
+
+def _gb_text(value):
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if number == 0:
+        return None
+    if number == int(number):
+        return str(int(number))
+    return f"{number:.1f}".rstrip("0").rstrip(".")
+
+
+def _hardware_line(hardware, plain):
+    if not hardware:
+        return None
+    try:
+        vram, ram = hardware
+    except (TypeError, ValueError):
+        return None
+    parts = []
+    vram_txt = _gb_text(vram)
+    ram_txt = _gb_text(ram)
+    if vram_txt:
+        parts.append(f"Your graphics card: {vram_txt} GB")
+    if ram_txt:
+        parts.append(f"memory: {ram_txt} GB")
+    if not parts:
+        return None
+    return "  " + _sep(plain).join(parts)
+
+
+def _pick_rows(menu):
+    return [m for m in _visible(menu) if _is_pick(m)]
+
+
+def _size_text(m):
     if m.get("size_gb") is None:
-        size = "size unknown" if not m.get("installed") else ""
-    else:
-        size = f"~{m['size_gb']:.1f} GB est." if m.get("size_source") == "estimate" else f"{m['size_gb']:.1f} GB"
+        return "" if m.get("installed") else "size unknown"
+    gb = float(m["size_gb"])
+    if m.get("size_source") == "estimate":
+        return f"~{gb:.1f} GB est."
+    return f"{gb:.1f} GB"
+
+
+def _cap_text(m):
+    word = _word(m)
+    if word == "tools":
+        return "edits files"
+    if word == "chat only":
+        return "chat only"
+    return ""
+
+
+def _tail_text(m, current):
     note = m.get("note") or ""
-    suffix = "  ".join(x for x in ("current" if current else "", note if note.startswith("recommended") else "") if x)
-    if m.get("twin"):
-        suffix = (suffix + "  " if suffix else "") + m["twin"]
-    cols = f"{m.get('speed') or '':<8}  {size:>12}  {_word(m):<9}  {suffix}"
-    return f"       {star}{i:>2}. {m['tag']:<{width}}  {cols}".rstrip()
+    if current:
+        word = "current"
+    elif note.startswith("recommended"):
+        word = "best fit"
+    elif m.get("speed") == "Slow":
+        word = "slow here"
+    else:
+        word = ""
+    twin = m.get("twin") or ""
+    if word and twin:
+        return f"{word}   {twin}"
+    return word or twin
 
 
-def render(menu, default_tag, backend="ollama"):
-    rows = _visible(menu)
-    width = min(50, max([len(m["tag"]) for m in rows if _is_pick(m)] or [0]))
-    lines = []
-    section = None
-    for i, m in enumerate(rows, 1):
-        if not _is_pick(m):
-            if section != "special":
-                section = "special"
-                lines.append("")
-            if m.get("more"):
-                n = sum(1 for r in menu if r.get("hidden") and not r.get("media"))
-                lines.append(f"        {i:>2}. {MORE_ROW_TAG} ({n} more)")
-            elif m.get("media_row"):
-                lines.append(f"        {i:>2}. {MEDIA_ROW_TAG} (not for coding)")
-            else:
-                lines.append(f"        {i:>2}. {m['note']}")
-            continue
-        want = "installed" if m["installed"] else "download"
-        if want != section:
-            if section:
-                lines.append("")
-            section = want
-            lines.append("       " + (("Loaded on your server" if backend == "openai" else "On this PC, no download")
-                                       if want == "installed" else "Worth downloading"))
-        lines.append(_row_line(i, m, default_tag, width))
-    if lines:
-        lines.append("")
-    lines.append(f"       {LEGEND}")
-    lines.append(f"       tools = can edit files. Download list checked {CATALOG_VERIFIED}, not yet run through this project's agent loop.")
-    keep = (f"Enter keeps {default_tag}" if default_tag
-            else "Enter picks 1" if rows else "Enter continues with the automatic pick")
+def _row_line(i, m, default_tag, width, num_w=1, plain=None):
+    """One row: number, tag, size, fit, capability, then current, best fit, or slow here."""
+    if plain is None:
+        plain = _plain()
+    current = _norm(m.get("tag") or "") == _norm(default_tag or "")
+    mark = ">" if plain else "\u25b8"
+    prefix = f"  {mark} " if current else "    "
+    tag = str(m.get("tag") or "")
+    shown = tag if len(tag) > width else f"{tag:<{width}}"
+    size = _size_text(m)
+    size_field = size if len(size) > 7 else f"{size:>7}"
+    fit = _SPEED_FIT.get(m.get("speed") or "", "")
+    cap = _cap_text(m)
+    tail = _tail_text(m, current)
+    line = f"{prefix}{int(i):>{num_w}}  {shown}{size_field}"
+    if fit or cap or tail:
+        line += "   " + f"{fit:<13}" + f"{cap:<14}" + tail
+    return line.rstrip()
+
+
+def _footer(default_tag, count, backend, plain):
     what = "a model id your server lists" if backend == "openai" else "any Ollama tag"
-    lines.append(f"       {keep}. Or type a number, or {what}.")
+    letters = "" if backend == "openai" else ", m, i, h"
+    lines = [f"  Sizes and fit are estimates. List checked {CATALOG_VERIFIED}; run --probe to test."]
+    if default_tag:
+        lines.append(f"  Enter keeps {default_tag}{_sep(plain)}or type 1-{count}{letters}, or {what}")
+    elif count:
+        lines.append(f"  Enter continues with the automatic pick{_sep(plain)}or type 1-{count}{letters}, or {what}")
+    else:
+        lines.append("  Enter continues with the automatic pick")
+    return lines
+
+
+def render(menu, default_tag, backend="ollama", hardware=None):
+    plain = _plain()
+    picks = _pick_rows(menu)
+    num_w = max(1, len(str(len(picks))))
+    order = {id(row): index for index, row in enumerate(picks, 1)}
+    lines = []
+    hardware_line = _hardware_line(hardware, plain)
+    if hardware_line:
+        lines.append("")
+        lines.append(hardware_line)
+    installed = [row for row in picks if row.get("installed")]
+    downloads = [row for row in picks if not row.get("installed")]
+    blocks = []
+    if installed:
+        title = "Loaded on your server" if backend == "openai" else "ON THIS PC"
+        blocks.append((title, installed))
+    if downloads:
+        blocks.append(("WORTH DOWNLOADING", downloads))
+    for title, rows in blocks:
+        lines.append("")
+        lines.append("  " + title)
+        for row in rows:
+            lines.append(_row_line(order[id(row)], row, default_tag, _TAG_COL, num_w, plain))
+    if backend != "openai":
+        hidden = sum(1 for row in menu if row.get("hidden") and not row.get("media"))
+        lines.append("")
+        lines.append("  MORE")
+        lines.append(f"    m  More downloads ({hidden})    i  Image and video    h  Search Hugging Face")
+    lines.append("")
+    lines.extend(_footer(default_tag, len(picks), backend, plain))
     return lines
 
 
@@ -256,8 +351,8 @@ def _pick_row(menu, row, input_fn, out, fallback, search_fn, validate_fn, defaul
 
 
 def _number_answer(menu, raw, input_fn, out, fallback, search_fn, validate_fn, default_tag, default_label, how=None):
-    """A typed number. Same returns as _pick_row; a number out of range prints why and costs one try."""
-    rows = _visible(menu)
+    """A typed number. Only real model rows count. A number past those prints why and costs one try."""
+    rows = _pick_rows(menu)
     n = int(raw) if len(raw) <= MAX_PICK_DIGITS else 0  # int() refuses 4300+ digits; no menu is that long
     if 1 <= n <= len(rows):
         return _pick_row(menu, rows[n - 1], input_fn, out, fallback, search_fn, validate_fn, default_tag, default_label,
@@ -275,13 +370,28 @@ def _tag_answer(raw, out, validate_fn):
     return "try", None
 
 
+def _letter_answer(menu, raw, input_fn, out, fallback, search_fn, validate_fn, default_tag, default_label, how=None):
+    """m, i and h open more downloads, image and video, and Hugging Face. None for any other text. Not a bad try."""
+    key = raw.lower()
+    if key == "m":
+        picked = _more_pick(menu, input_fn, out, validate_fn)
+        return ("return", picked) if picked else ("redraw", None)
+    if key == "i":
+        row = next((item for item in menu if item.get("media_row")), {"media_row": True})
+        _media_loop(row, menu, input_fn, out)
+        return "redraw", None
+    if key == "h":
+        return "return", _ask_hf_tag(input_fn, out, fallback, search_fn, validate_fn, default_tag, default_label, how)
+    return None
+
+
 def choose(menu, default_tag, input_fn=None, out=print, backend="ollama", search_fn=None, validate_fn=None,
-           default_label=None, result=None):
+           default_label=None, result=None, hardware=None):
     """Return the chosen tag. Bad input re-asks, up to 3 tries. After 3 bad tries the default is used and one line
     says so, naming it with `default_label`. `validate_fn(tag)` vets a typed tag or a numbered pick: None when it is
     fine, else the line to print that says why not (for example "not on the registry"). Without it every tag passes.
-    The main list shows only the rows not marked hidden. "More downloads" and "Image and video models" open side
-    lists; looking at those is never a bad try, and Enter in them goes back to the main list.
+    The main list numbers only real model rows. m, i and h open more downloads, image and video, and Hugging Face.
+    Looking at those is never a bad try, and Enter in them goes back to the main list.
     Pass a dict as `result` to learn how it ended: result["how"] is "enter", "pick", "gave_up" or "eof"."""
     input_fn = input_fn or input  # looked up now, not at import, so a terminal or a test can swap it
     how = result if isinstance(result, dict) else {}
@@ -291,11 +401,11 @@ def choose(menu, default_tag, input_fn=None, out=print, backend="ollama", search
     show = True
     while tries < 3:
         if show:
-            for line in render(menu, default_tag, backend):
+            for line in render(menu, default_tag, backend, hardware=hardware):
                 out(line)
             show = False
         try:
-            raw = input_fn("       > ").strip()
+            raw = input_fn("  > ").strip()
         except EOFError:  # input closed (piped, CI): same as Enter. Ctrl+C is NOT caught: the caller must stop.
             how["how"] = "eof"
             return fallback
@@ -306,9 +416,11 @@ def choose(menu, default_tag, input_fn=None, out=print, backend="ollama", search
             out(f"       That looks like a yes/no answer. Type a number, a model tag, or press Enter for {fallback}.")
             tries += 1
             continue
-        if raw.isascii() and raw.isdigit():
-            kind, tag = _number_answer(menu, raw, input_fn, out, fallback, search_fn, validate_fn,
-                                       default_tag, default_label, how)
+        if (raw.isascii() and raw.isdigit()) or raw.lower() in ("m", "i", "h"):
+            letter = _letter_answer(menu, raw, input_fn, out, fallback, search_fn, validate_fn,
+                                    default_tag, default_label, how)
+            kind, tag = letter if letter is not None else _number_answer(
+                menu, raw, input_fn, out, fallback, search_fn, validate_fn, default_tag, default_label, how)
             if kind == "return":
                 return tag
             if kind == "redraw":

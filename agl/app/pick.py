@@ -495,7 +495,7 @@ def select_and_pull_model(base_url, requested_model=None, interactive=False, sca
     4. Only if the machine has ZERO models installed, evaluate the PC build (RAM, GPU, VRAM)
        and recommend/pull the optimal cutting-edge model tailored to the hardware.
     """
-    stage(3, 5, "MODEL", "match a model to this machine's memory")
+    stage(3, 5, "MODEL", "Pick the model your coding agent will use")
 
     # Load .env if present
     ports._load_env()
@@ -505,14 +505,16 @@ def select_and_pull_model(base_url, requested_model=None, interactive=False, sca
     ram_gb = hw["ram_gb"]
     vram_gb = hw["vram_gb"]
     free_vram, free_ram = getattr(ports, "_free_for_fit", _free_for_fit)(hw, res)
-    _print_vitals(hw, res, free_vram, free_ram, out=out)
+    if not interactive:
+        _print_vitals(hw, res, free_vram, free_ram, out=out)
     # Check existing models locally FIRST
     installed_models = ports.get_installed_ollama_models(base_url)
     display_names = sorted(list(set(m for m in installed_models if ":" in m or "/" in m)))
-    if display_names:
-        out(f"       Found {len(display_names)} local model(s) in machine inventory: {', '.join(display_names)}")
-    else:
-        out("       No local models found in machine inventory.")
+    if not interactive:
+        if display_names:
+            out(f"  Found {len(display_names)} local model(s) in machine inventory: {', '.join(display_names)}")
+        else:
+            out("  No local models found in machine inventory.")
     details = ports.get_installed_details(base_url)
     entries = ports.get_ledger_entries()
     pool = _installed_candidates(display_names, details, hw, entries, ports=ports)

@@ -1,8 +1,9 @@
-       Worth downloading
-         1. hf.co/mradermacher/nanbeige4.1-3b-gguf:q4_k_m  Slow            2.4 GB
 
-         2. A Hugging Face model (type hf.co/user/repo:quant)
+  WORTH DOWNLOADING
+    1  hf.co/mradermacher/nanbeige4.1-3b-gguf:q4_k_m 2.4 GB   mostly CPU                 slow here
 
-       Fast = fits in your graphics card · Moderate = part on CPU · Slow = mostly CPU (estimate from size and memory)
-       tools = can edit files. Download list checked 2026-11-15, not yet run through this project's agent loop.
-       Enter picks 1. Or type a number, or any Ollama tag.
+  MORE
+    m  More downloads (0)    i  Image and video    h  Search Hugging Face
+
+  Sizes and fit are estimates. List checked 2026-11-15; run --probe to test.
+  Enter continues with the automatic pick  ·  or type 1-1, m, i, h, or any Ollama tag

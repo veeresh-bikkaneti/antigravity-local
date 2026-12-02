@@ -160,10 +160,10 @@ class PullQuestion(unittest.TestCase):
         return "\n".join(lines)
 
     def test_pull_question_shows_registry_source(self):  # pass/fail 4
-        self.assertIn("size: 12.3 GB (from Ollama registry)", self._ask(self._plan("registry")))
+        self.assertIn("12.3 GB (from Ollama registry)", self._ask(self._plan("registry")))
 
     def test_pull_question_marks_estimates(self):
-        self.assertIn("size: ~12.3 GB (estimate)", self._ask(self._plan("estimate")))
+        self.assertIn("~12.3 GB (estimate)", self._ask(self._plan("estimate")))
 
     def test_pull_question_defaults_to_no(self):  # a blank answer never pulls
         decision = pull_gate.ask_pull(self._plan("registry"), True, input_fn=lambda _: "", out=lambda _: None)

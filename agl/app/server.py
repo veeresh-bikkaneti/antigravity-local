@@ -4,10 +4,18 @@ Nothing here writes directly to stdout or accesses the OS by itself: output goes
 and all system collaborators (process, platform, stage, sleep) are injected through `ports`.
 """
 import json
+import os
 
 from agl.core.vscode_models import DEFAULT_ENDPOINTS
 
 DEFAULT_OLLAMA_HOSTS = DEFAULT_ENDPOINTS
+
+
+def _check_mark(ports):
+    """A check when the terminal can show one, [x] when plain or NO_COLOR is set."""
+    banner = getattr(ports, "_banner", None)
+    plain = banner.is_plain() if banner is not None else bool(os.environ.get("NO_COLOR"))
+    return "[x]" if plain else "\u2713"
 
 
 def _is_tty(stream):
@@ -93,7 +101,7 @@ def setup_backend(args, *, ports, out):
         ports._SETUP_ONLY = not interactive
     if backend == "openai":
         ports.stage(2, 5, "SERVER", "use the OpenAI-compatible server you already run")
-        out(f"       Found an OpenAI-compatible server at {base_api} (not Ollama). Nothing will be downloaded.")
+        out(f"  {_check_mark(ports)} Found an OpenAI-compatible server at {base_api} (not Ollama). Nothing will be downloaded.")
         if hasattr(ports, "os"):
             ports.os.environ["LOCAL_LLM_BACKEND"] = "openai"
         elif hasattr(ports, "environ_set"):
@@ -118,7 +126,7 @@ def check_ollama_service(base_url, *, ports, out):
 
     # 1. Test if already responsive
     if ports.ollama.check_service(base_url=base_url, timeout=3):  # the HTTP ask lives in agl.platform.ollama
-        out(f"       Connected to Ollama service at: {base_url}")
+        out(f"  {_check_mark(ports)} Ollama is answering on this PC")
         return True
 
     # 2. Ollama is not responding, check if ollama binary exists to auto-start
@@ -135,7 +143,7 @@ def check_ollama_service(base_url, *, ports, out):
         out("\n   Once installed, run this command again!\n")
         ports.sys.exit(1)
 
-    out("       Ollama service is not running. Launching 'ollama serve' in background (this PC only)...")
+    out("  Ollama service is not running. Launching 'ollama serve' in background (this PC only)...")
     env_copy = ports.environ_copy() if hasattr(ports, "environ_copy") else {}
     child_env = dict(env_copy, OLLAMA_HOST=ports.LOOPBACK_OLLAMA_HOST)  # child only: our own environment stays as it was
     host = ports.environ_get("OLLAMA_HOST") if hasattr(ports, "environ_get") else child_env.get("OLLAMA_HOST")
@@ -163,10 +171,10 @@ def check_ollama_service(base_url, *, ports, out):
         for _ in range(12):
             ports.time.sleep(1)
             if ports.ollama.check_service(base_url=base_url, timeout=1):  # the HTTP ask lives in agl.platform.ollama
-                out("       Ollama service successfully started.")
+                out(f"  {_check_mark(ports)} Ollama service successfully started.")
                 return True
     except Exception as exc:
-        out(f"       Warning: Auto-start attempted but got: {exc}")
+        out(f"  Warning: Auto-start attempted but got: {exc}")
 
     out(f"\n⚠️  Please ensure Ollama is running (`ollama serve`) at {base_url} and re-run.\n")
     return False

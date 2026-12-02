@@ -1,4 +1,5 @@
 """Tests for agl/app/server.py (Phase 5b)."""
+import os
 import unittest
 from unittest import mock
 
@@ -35,7 +36,7 @@ class TestServer(unittest.TestCase):
         out = mock.Mock()
         result = agl.app.server.check_ollama_service("http://127.0.0.1:11434", ports=fake_ports, out=out)
         self.assertTrue(result)
-        out.assert_called_with("       Connected to Ollama service at: http://127.0.0.1:11434")
+        out.assert_called_with("  \u2713 Ollama is answering on this PC")
 
     def test_check_ollama_service_not_installed_calls_out_error(self):
         fake_ports = FakePorts(responds=False, has_bin=False)
@@ -45,6 +46,32 @@ class TestServer(unittest.TestCase):
         fake_ports.sys.exit.assert_called_with(1)
         calls = [c[0][0] for c in out.call_args_list]
         self.assertTrue(any("Ollama is not installed" in msg for msg in calls))
+
+
+class TestBootstrapFact(unittest.TestCase):
+    def test_a_healthy_environment_is_one_check_line_for_this_python(self):
+        import agl.app.bootstrap as bootstrap
+        ports = mock.Mock()
+        ports.IS_WIN = False
+        ports.PROJECT_DIR = "proj"
+        ports.VENV_DIR = "proj/venv"
+        ports.VENV_PYTHON = "proj/venv/bin/python"
+        ports.HEADER_FLAG = "ANTIGRAVITY_HEADER_SHOWN"
+        ports.script_path = "run.py"
+        ports._banner = None
+        saved = os.environ.pop("NO_COLOR", None)
+        out = mock.Mock()
+        try:
+            with mock.patch.object(bootstrap.os.path, "exists", return_value=True), \
+                    mock.patch.object(bootstrap.os, "execv", side_effect=SystemExit(0)):
+                with self.assertRaises(SystemExit):
+                    bootstrap.bootstrap_venv(ports=ports, out=out)
+        finally:
+            if saved is not None:
+                os.environ["NO_COLOR"] = saved
+        text = out.call_args_list[0][0][0]
+        version = bootstrap.sys.version_info
+        self.assertEqual(text, f"  \u2713 Python {version.major}.{version.minor} venv ready")
 
 
 if __name__ == "__main__":

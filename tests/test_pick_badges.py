@@ -135,8 +135,8 @@ class MenuRows(PickBase):
     def test_installed_rows_show_badges_after_the_bracket(self):
         det = details(d("qwen2.5:14b", ["completion", "tools", "thinking"]))
         got, _, _ = self.sel({"qwen2.5:14b"}, [""], details=det)
-        row = next(l for l in self.printed.splitlines() if "qwen2.5:14b" in l and "tools" in l)
-        self.assertIn("tools", row)  # v1.2.5: one word per row; the thinking badge no longer clutters the main list
+        row = next(l for l in self.printed.splitlines() if "qwen2.5:14b" in l and "edits files" in l)
+        self.assertIn("edits files", row)  # v1.2.5: one word per row; the thinking badge no longer clutters the main list
         self.assertNotIn("thinking", row)
 
     def test_media_models_are_listed_in_their_own_section_and_never_picked(self):
@@ -147,8 +147,8 @@ class MenuRows(PickBase):
         # find the media row number from a first dry render, then pick it and press Enter
         with contextlib.redirect_stdout(io.StringIO()):
             rows = model_wizard.build_menu(["qwen2.5:14b"], 16, 128, media=media)
-        n = [m["tag"] for m in model_wizard._visible(rows)].index(model_wizard.MEDIA_ROW_TAG) + 1
-        got, pulls, _ = self.sel({"qwen2.5:14b"}, [str(n), "1", "", ""], details=det, media=media)
+        n = "i"
+        got, pulls, _ = self.sel({"qwen2.5:14b"}, [n, "1", "", ""], details=det, media=media)
         self.assertEqual((got, pulls), ("qwen2.5:14b", []))
         self.assertIn("Image and video models", self.printed)
         self.assertIn('ollama run x/z-image-turbo "your prompt"', self.printed)
@@ -156,9 +156,9 @@ class MenuRows(PickBase):
     def test_typing_words_at_the_hf_row_searches_and_a_pick_goes_through_the_download_gate(self):
         rows = [{"repo": "Org/Fast-GGUF", "badges": ("tools?",), "downloads": 5000}]
         menu = model_wizard.build_menu([], 16, 128, recommended=ranking.hardware_tier_model(16.0, 128.0), media=lambda: [])  # run.py passes the lazy loader
-        n = len(model_wizard._visible(menu))  # the HF row is last on the main list (an empty machine also shows the "recommended for this PC" row)
+        n = "h"  # the Hugging Face path is the letter h
         with mock.patch("agl.app.pick.hf_menu_search", return_value=rows):
-            got, pulls, _ = self.sel(set(), [str(n), "fast coder", "1"], gate="y")
+            got, pulls, _ = self.sel(set(), [n, "fast coder", "1"], gate="y")
         self.assertEqual((got, pulls), ("hf.co/org/fast-gguf", [["ollama", "pull", "hf.co/org/fast-gguf"]]))
         self.assertIn("Org/Fast-GGUF  (tools?)", self.printed)
         self.assertEqual(len(self.gate_asked), 1)  # a searched model still asks before downloading

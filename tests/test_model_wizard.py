@@ -98,7 +98,7 @@ class Choose(unittest.TestCase):
 
     def test_menu_text_says_it_is_untested_and_shows_sizes(self):
         text = "\n".join(mw.render(self.MENU, "qwen2.5:14b"))
-        self.assertIn("not yet run through this project", text)
+        self.assertIn(f"List checked {mw.CATALOG_VERIFIED}", text)
         self.assertIn(" GB ", text)
 
 
@@ -198,7 +198,7 @@ class HuggingFaceMenu(unittest.TestCase):
     def test_ollama_menu_ends_with_the_hugging_face_row_and_lists_nanbeige(self):
         menu = mw.build_menu(["qwen2.5:14b"], 16, 128)
         self.assertTrue(menu[-1].get("hf"))
-        self.assertIn("Hugging Face model (type hf.co/user/repo:quant)", "\n".join(mw.render(menu, "qwen2.5:14b")))
+        self.assertIn("Search Hugging Face", "\n".join(mw.render(menu, "qwen2.5:14b")))
         nb = [m for m in menu if m["tag"].startswith("hf.co/mradermacher/nanbeige4.1-3b-gguf")]
         self.assertEqual(len(nb), 1)
         self.assertTrue(mw.is_hf_tag(nb[0]["tag"]) and mw.parse_hf_tag(nb[0]["tag"])[2] == "q4_k_m")
@@ -214,14 +214,14 @@ class HuggingFaceMenu(unittest.TestCase):
 
     def test_picking_the_hf_row_asks_for_a_tag_and_returns_it_lowercased(self):
         menu = mw.build_menu(["qwen2.5:14b"], 16, 128)
-        row = str(len(menu))
+        row = "h"
         answers = iter([row, "HF.co/User/Repo:Q4_K_M"])
         got = mw.choose(menu, "qwen2.5:14b", input_fn=lambda _="": next(answers), out=lambda *_: None)
         self.assertEqual(got, "hf.co/user/repo:q4_k_m")
 
     def test_hf_row_with_a_blank_or_wrong_answer_keeps_the_default(self):
         menu = mw.build_menu(["qwen2.5:14b"], 16, 128)
-        row = str(len(mw._visible(menu)))  # the HF row is last on the main list
+        row = "h"  # the Hugging Face path is the letter h, not a row number
         for typed in ("", "not-a-hf-tag", "qwen3.6:27b"):
             answers = iter([row, typed, typed, typed])
             got = mw.choose(menu, "qwen2.5:14b", input_fn=lambda _="": next(answers), out=lambda *_: None)
@@ -262,7 +262,7 @@ class MenuBadges(unittest.TestCase):
         self.assertEqual(menu[0]["badges"], ("tools", "thinking"))
         line = next(l for l in self.rows(menu) if "qwen3:8b" in l)
         # v1.2.5: one word per row (tools or chat only); the model keeps all its badges, the menu shows one.
-        self.assertRegex(line.strip(), r"^1\. qwen3:8b\s+tools$")
+        self.assertRegex(line.strip(), r"^1\s+qwen3:8b\b.*\bedits files\s*$")
 
     def test_unknown_badges_show_nothing_rather_than_a_guess(self):
         menu = mw.build_menu(["old:1b"], 16, 128, badges={})
@@ -301,7 +301,7 @@ class MediaSection(unittest.TestCase):
         return mw.build_menu(["qwen3:8b"], 16, 128, media=self.MEDIA)
 
     def media_n(self, menu):
-        return str([m["tag"] for m in mw._visible(menu)].index(mw.MEDIA_ROW_TAG) + 1)
+        return "i"
 
     def test_media_row_comes_before_the_hf_row_which_stays_last(self):
         menu = mw._visible(self.menu())
@@ -312,7 +312,7 @@ class MediaSection(unittest.TestCase):
         lines = mw.render(mw.build_menu([], 16, 128, media=self.MEDIA * 2), None)
         text = "\n".join(lines)
         self.assertNotIn("x/z-image-turbo", text)
-        self.assertEqual(sum(mw.MEDIA_ROW_TAG in l for l in lines), 1)
+        self.assertEqual(sum("Image and video" in l for l in lines), 1)
 
     def test_media_pick_then_a_number_then_enter_keeps_the_default_with_no_bad_try(self):
         menu = self.menu()
@@ -323,7 +323,7 @@ class MediaSection(unittest.TestCase):
         self.assertEqual((got, res["how"]), ("qwen3:8b", "enter"))
         self.assertTrue(any('ollama run x/z-image-turbo "a red fox"' in l for l in out))
         self.assertFalse(any("Pick 1 to" in l or "No valid pick" in l for l in out))
-        self.assertGreaterEqual(sum("On this PC, no download" in l for l in out), 2)  # the main list was reprinted
+        self.assertGreaterEqual(sum("ON THIS PC" in l for l in out), 2)  # the main list was reprinted
 
     def test_loader_is_not_called_until_the_media_row_is_picked(self):
         calls = []
@@ -351,7 +351,7 @@ class MediaSection(unittest.TestCase):
     def test_installed_rows_do_not_repeat_already_on_this_machine(self):
         text = "\n".join(mw.render(mw.build_menu(["a:1", "b:2", "c:3"], 16, 128), "a:1"))
         self.assertNotIn("already on this machine", text)
-        self.assertEqual(text.count("no download"), 1)
+        self.assertEqual(text.count("ON THIS PC"), 1)
 
     def test_more_downloads_hides_catalog_rows_past_three_and_lists_them_on_request(self):
         menu = mw.build_menu([], 24, 128)
@@ -360,9 +360,9 @@ class MediaSection(unittest.TestCase):
         hidden = [m["tag"] for m in menu if m.get("hidden")]
         self.assertTrue(hidden)
         main = "\n".join(mw.render(menu, None))
-        self.assertIn(f"More downloads ({len(hidden)} more)", main)
+        self.assertIn(f"More downloads ({len(hidden)})", main)
         self.assertNotIn(hidden[0], main)
-        more_n = str([m.get("more") for m in mw._visible(menu)].index(True) + 1)
+        more_n = "m"
         out = []
         feed = iter([more_n, "1"])
         got = mw.choose(menu, None, input_fn=lambda _="": next(feed), out=out.append)
@@ -509,6 +509,12 @@ class HfRowHow(unittest.TestCase):
         return mw.build_menu(["qwen3:8b"], 16, 128, media=self.MEDIA)
 
     def number(self, menu, tag):
+        if tag == mw.HF_ROW_TAG:
+            return "h"
+        if tag == mw.MORE_ROW_TAG:
+            return "m"
+        if tag == mw.MEDIA_ROW_TAG:
+            return "i"
         return [m["tag"] for m in mw._visible(menu)].index(tag) + 1
 
     def ask(self, menu, answers):
@@ -543,6 +549,132 @@ class HfRowHow(unittest.TestCase):
     def test_media_row_then_back_then_blank_reports_enter(self):
         menu = self.menu()
         self.assertEqual(self.ask(menu, [str(self.number(menu, mw.MEDIA_ROW_TAG)), "", ""]), "enter")
+
+
+def _sample_menu():
+    """The mockup's four rows, plus two hidden downloads and the three extra paths."""
+    return [
+        {"tag": "qwen2.5:14b", "installed": True, "size_gb": 9.0, "speed": "Fast",
+         "badges": ("tools",), "note": "already on this machine"},
+        {"tag": "qwen2.5-coder:7b", "installed": True, "size_gb": 4.7, "speed": "Fast",
+         "badges": ("completion",), "note": "already on this machine"},
+        {"tag": "gpt-oss:20b", "installed": False, "size_gb": 14.0, "speed": "Fast",
+         "badges": ("tools",), "note": "recommended for this PC"},
+        {"tag": "qwen3-coder-next", "installed": False, "size_gb": 52.0, "speed": "Slow",
+         "badges": ("tools",), "note": "large"},
+        {"tag": "hidden-a:7b", "installed": False, "hidden": True, "size_gb": 1.0, "badges": ()},
+        {"tag": "hidden-b:7b", "installed": False, "hidden": True, "size_gb": 1.0, "badges": ()},
+        {"tag": mw.MORE_ROW_TAG, "more": True, "installed": False},
+        {"tag": mw.MEDIA_ROW_TAG, "media_row": True, "installed": False},
+        {"tag": mw.HF_ROW_TAG, "hf": True, "installed": False},
+    ]
+
+
+class PickerScreen(unittest.TestCase):
+    """The approved picker. The catalog date is 2026-11-15, not the mockup's 'Nov 15'."""
+
+    def setUp(self):
+        import agl.ui.banner as banner
+        self.banner = banner
+        banner.set_plain(False)
+        self.addCleanup(banner.set_plain, False)
+        self._saved = os.environ.pop("NO_COLOR", None)
+        if self._saved is not None:
+            self.addCleanup(os.environ.__setitem__, "NO_COLOR", self._saved)
+
+    def test_sample_rows_match_the_mockup_with_the_real_catalog_date(self):
+        from pathlib import Path
+        golden = Path(__file__).resolve().parent / "golden" / "menu_picker_sample.txt"
+        lines = mw.render(_sample_menu(), "qwen2.5:14b", hardware=(16, 128))
+        self.assertEqual("\n".join(lines) + "\n", golden.read_text(encoding="utf-8").replace("\r\n", "\n"))
+        self.assertIn(mw.CATALOG_VERIFIED, "\n".join(lines))
+        self.assertNotIn("Nov 15", "\n".join(lines))
+
+    def test_plain_picker_uses_ascii(self):
+        from pathlib import Path
+        self.banner.set_plain(True)
+        golden = Path(__file__).resolve().parent / "golden" / "menu_picker_plain.txt"
+        lines = mw.render(_sample_menu(), "qwen2.5:14b", hardware=(16, 128))
+        self.assertEqual("\n".join(lines) + "\n", golden.read_text(encoding="utf-8").replace("\r\n", "\n"))
+        text = "\n".join(lines)
+        self.assertNotIn("\u25b8", text)
+        self.assertNotIn("\u00b7", text)
+
+    def test_prompt_is_two_spaces_then_a_mark(self):
+        prompts = []
+
+        def inp(prompt=""):
+            prompts.append(prompt)
+            return ""
+
+        mw.choose(_sample_menu(), "qwen2.5:14b", input_fn=inp, out=lambda *_: None, hardware=(16, 128))
+        self.assertEqual(prompts, ["  > "])
+
+    def test_hardware_halves_drop_out_when_missing_or_zero(self):
+        menu = _sample_menu()
+        neither = "\n".join(mw.render(menu, "qwen2.5:14b", hardware=(0, None)))
+        self.assertNotIn("graphics card", neither)
+        self.assertNotIn("memory:", neither)
+        self.assertNotIn("unknown", neither.lower())
+        vram_only = "\n".join(mw.render(menu, "qwen2.5:14b", hardware=(16.5, 0)))
+        self.assertIn("Your graphics card: 16.5 GB", vram_only)
+        self.assertNotIn("memory:", vram_only)
+        ram_only = "\n".join(mw.render(menu, "qwen2.5:14b", hardware=(None, 128)))
+        self.assertIn("memory: 128 GB", ram_only)
+        self.assertNotIn("graphics card", ram_only)
+
+    def test_no_line_over_78_unless_its_tag_is_longer_than_the_sample(self):
+        sample_longest = len("qwen2.5-coder:7b")
+        menus = [_sample_menu(), mw.build_menu([], 16, 128), mw.build_menu(["qwen2.5:14b"], 0, 8)]
+        for menu in menus:
+            for line in mw.render(menu, "qwen2.5:14b", hardware=(16, 128)):
+                if len(line) <= 78:
+                    continue
+                self.assertTrue(
+                    any(len(m.get("tag") or "") > sample_longest and m["tag"] in line for m in menu),
+                    line,
+                )
+
+    def test_m_i_and_h_open_their_paths_and_are_not_bad_tries(self):
+        media = [{"tag": "x/z-image-turbo", "badges": ("image",), "note": "n", "hint": "HINT-MEDIA"}]
+        menu = mw.build_menu(["qwen2.5:14b"], 16, 128, media=media)
+        hidden = [m["tag"] for m in menu if m.get("hidden") and not m.get("media")]
+        feed = iter(["m", "1"])
+        self.assertEqual(
+            mw.choose(menu, "qwen2.5:14b", input_fn=lambda _="": next(feed), out=lambda *_: None),
+            hidden[0],
+        )
+        out, res = [], {}
+        feed = iter(["i", "1", "", ""])
+        got = mw.choose(menu, "qwen2.5:14b", input_fn=lambda _="": next(feed), out=out.append, result=res)
+        self.assertEqual((got, res["how"]), ("qwen2.5:14b", "enter"))
+        self.assertIn("HINT-MEDIA", "\n".join(out))
+        feed = iter(["h", "HF.co/User/Repo:Q4_K_M"])
+        self.assertEqual(
+            mw.choose(menu, "qwen2.5:14b", input_fn=lambda _="": next(feed), out=lambda *_: None),
+            "hf.co/user/repo:q4_k_m",
+        )
+
+    def test_an_old_extra_number_is_not_a_choice(self):
+        media = [{"tag": "x/z", "badges": ("image",), "note": "n", "hint": "HINT-MEDIA"}]
+        menu = mw.build_menu(["qwen2.5:14b"], 16, 128, media=media)
+        visible = mw._visible(menu)
+        hidden = next(m["tag"] for m in menu if m.get("hidden") and not m.get("media"))
+        banned = {"more": hidden, "media_row": "HINT-MEDIA", "hf": "hf.co tag"}
+        for flag, needle in banned.items():
+            number = str(next(i for i, row in enumerate(visible) if row.get(flag)) + 1)
+            feed, out, prompts = iter([number, ""]), [], []
+
+            def inp(prompt="", _feed=feed, _prompts=prompts):
+                _prompts.append(prompt)
+                return next(_feed)
+
+            got = mw.choose(menu, "qwen2.5:14b", input_fn=inp, out=out.append)
+            text = "\n".join(out)
+            self.assertEqual(got, "qwen2.5:14b", flag)
+            self.assertIn("Pick 1 to", text, flag)
+            self.assertNotIn(needle, text, flag)
+            self.assertFalse(any(needle in prompt for prompt in prompts), flag)
 
 
 if __name__ == "__main__":
