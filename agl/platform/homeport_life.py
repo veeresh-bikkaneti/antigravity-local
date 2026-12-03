@@ -6,6 +6,7 @@ through a port (`AppPorts.homeport`) and the root launcher wires it, so tests pa
 import contextlib
 import json
 import os
+import shutil
 import signal
 import sys
 import webbrowser
@@ -26,6 +27,7 @@ STARTUP_PARTS = ("Microsoft", "Windows", "Start Menu", "Programs", "Startup")
 LOGIN_FILE = "homeport.cmd"
 NOT_WINDOWS = "Start at login works on Windows only for now."
 NO_APPDATA = "Windows did not say where this user's Startup folder is."
+REINDEX_TIMEOUT_S = 600  # the reindex command gives a big project this long
 SAVE_TIMEOUT_S = 60  # the stop path gives the memory index this long, then closes without it
 
 
@@ -137,6 +139,31 @@ def start_ollama(context=None, popen=None, environ=None):
     if context:
         env["OLLAMA_CONTEXT_LENGTH"] = str(context)
     return _detached(popen or process.popen, ["ollama", "serve"], env=env).pid
+
+
+def start_pull(tag, popen=None):
+    """`ollama pull <tag>`, detached and windowless. A download can run for hours, so nothing waits for it."""
+    return _detached(popen or process.popen, ["ollama", "pull", tag]).pid
+
+
+def disk_gb(env=None, usage=None):
+    """(free, total) GB on the disk Ollama keeps models on, or (None, None) when it cannot be read."""
+    folder = Path((os.environ if env is None else env).get("OLLAMA_MODELS") or Path.home() / ".ollama" / "models")
+    while not folder.exists() and folder != folder.parent:
+        folder = folder.parent
+    try:
+        found = (usage or shutil.disk_usage)(folder)
+    except OSError:
+        return None, None
+    return found.free / 1024 ** 3, found.total / 1024 ** 3
+
+
+def read_text(path):
+    """A file's text, or None when it cannot be read."""
+    try:
+        return Path(path).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
 
 
 def stop_pid(pid, run=None, killpg=None, is_windows=None):

@@ -11,17 +11,22 @@ import collections
 import contextlib
 import functools
 import os
+import pathlib
 import signal
 import sys
 import threading
 import time
 import types
 
+import agent_setup
+import download_size
 import probe
 import relay
+import runlog
 from agl.app import homeport, homeport_actions
 from agl.app import homeport_life as life_app
-from agl.core import homeport_commands, homeport_settings, homeport_view, relay_trim, requests, usage, window_fit
+from agl.core import agent_config, homeport_commands, homeport_settings, homeport_tiles, homeport_view, pull_gate
+from agl.core import relay_trim, requests, usage, window_fit
 from agl.platform import config, homeport_log, homeport_server, homeport_wiring, ollama, relay_server
 from agl.platform import homeport_life as life
 from agl.platform import state as ledger
@@ -125,14 +130,59 @@ def _facts(ports, live, state=None):
     loaded = rows[0] if rows else None
     in_flight = live.tracker.in_flight if live else 0
     total_mb = ports.gpu.read_gpu().get("vram_total_mb")
-    vram_gb = total_mb / 1024 if isinstance(total_mb, (int, float)) and not isinstance(total_mb, bool) else None
-    installed = [{"name": d["name"], "fit": homeport_commands.fit_of(d.get("size_gb"), vram_gb)}
-                 for d in ports.ollama.installed_details().values()]
+    installed = _installed(ports, _vram_gb(total_mb))
     owns = bool(state.get("owns_ollama"))
     return {"state": usage.state(ports.ollama.check_service(), loaded, in_flight), "in_flight": in_flight,
             "loaded": loaded.get("name") if loaded else None, "owns_ollama": owns,
             "ollama_pid": state.get("ollama_pid") if owns else None, "installed": installed,
-            "vram_after": functools.partial(_vram_after, loaded, total_mb)}
+            "vram_after": functools.partial(_vram_after, loaded, total_mb),
+            "pass_port": live.port if live else None, "plan": _pull_plan}
+
+
+def _installed(ports, vram_gb):
+    return [{"name": d["name"], "fit": homeport_commands.fit_of(d.get("size_gb"), vram_gb)}
+            for d in ports.ollama.installed_details().values()]
+
+
+def _vram_gb(total_mb):
+    return total_mb / 1024 if isinstance(total_mb, (int, float)) and not isinstance(total_mb, bool) else None
+
+
+def _pull_plan(tag, resolve=None, disk=None):
+    """Size and free disk for the question `get` asks, through the same disk rule the download gate uses."""
+    found = (resolve or download_size.resolve)(tag, None)
+    free, total = (disk or life.disk_gb)()
+    if free is None:
+        return {"ok": False, "why": "The free disk space could not be read, so nothing is downloaded.", "raw": ""}
+    ok, _after = pull_gate.check_disk({"free_disk_gb": free, "disk_total_gb": total, "size_gb": found and found["gb"]})
+    size = pull_gate.size_line(found["gb"], found["source"]) if found else "not reported"
+    return {"ok": ok, "why": "There isn't enough free disk space for that model, so nothing is downloaded.",
+            "raw": f"size: {size}; free disk: {free:.0f} GB"}
+
+
+def _rewire(write, name, model, port):
+    """Point one agent's config at the pass-through's actual port. True when a file changed."""
+    return bool(write(name, model, f"http://{homeport_server.HOST}:{port}/v1").changed)
+
+
+def _read_log():
+    path = runlog.log_path(str(life.ROOT / "logs"))
+    return homeport_tiles.log_tail(path, life.read_text(path), os.path.expanduser("~"))
+
+
+def _agent_texts():
+    home = pathlib.Path.home()
+    return {name: [life.read_text(path) for path, _merge in agent_config.targets(
+        name, home, None, agent_setup.OPENCODE_SCHEMA, None)] for name in homeport_commands.REWIRABLE}
+
+
+def _extras(ports, snap, project, pass_port):
+    """What the tiles, the completion lists and the log tab draw, read fresh for each snapshot. Read-only."""
+    saved = life.read_text(os.path.join(project, ".agl", "checkpoint.md")) if project else None
+    return dict(snap, installed=_installed(ports, _vram_gb((snap.get("gpu") or {}).get("vram_total_mb"))),
+                window=(snap.get("model") or {}).get("context_length"), log=_read_log(),
+                checkpoint=homeport_tiles.progress(saved) if saved else None,
+                agents=homeport_tiles.agent_rows(_agent_texts(), pass_port))
 
 
 def _test_model(base, name):
@@ -193,14 +243,17 @@ def _action_ports(ports, live, control=None):
         control.loaded = name
 
     return types.SimpleNamespace(
-        facts=lambda: _facts(ports, live, _state()), unload=functools.partial(ollama.unload, base_url=base),
+        facts=lambda: dict(_facts(ports, live, _state()), project=control.project), unload=functools.partial(ollama.unload, base_url=base),
         preload=functools.partial(ollama.preload, base_url=base),
         keep=lambda: homeport_settings.merge(ports.store.load())["keep"],
         test_model=functools.partial(_test_model, base),
         restart=lambda context: _restart_ollama(ports, control, base, context),
         request_stop=control.stopping.set, cut_now=functools.partial(setattr, control, "cut", True),
         start=_start_ollama, login=lambda on: _set_login(ports, on),
-        mark_loaded=mark_loaded)
+        mark_loaded=mark_loaded, pull=lambda tag: life.start_pull(tag), read_log=_read_log,
+        reindex=lambda: life.index_memory(control.project, timeout=life.REINDEX_TIMEOUT_S),
+        rewire=lambda name: _rewire(agent_setup.write_config, name, ports.ollama.loaded_models()[0]["name"], live.port),
+        choices=lambda: homeport_commands.choices(_facts(ports, live)["installed"], homeport_commands.REWIRABLE))
 
 
 def _window(ports):
@@ -265,6 +318,9 @@ def _stdin_lines():
 
 def _deck_command(line, pending, actions):
     """(message, pending line) after one typed line. A question waits for y or yes; anything else cancels it."""
+    if pending is None and line.endswith(chr(9)):
+        found = homeport_commands.complete(line.rstrip(chr(9)), actions.choices())
+        return ("  |  ".join(found) if found else "Nothing completes that."), None
     if pending is not None:
         word = line.strip().lower()
         if word == "now" and pending.strip().lower() == "stop":
@@ -280,6 +336,8 @@ def _deck_command(line, pending, actions):
         more = " Type now to cut it off." if "alt" in reply else ""
         question = f"{reply['ask']} Type y to go ahead, anything else cancels.{more}"
         return ([question, reply["raw"]] if reply.get("raw") else question), line
+    if reply.get("log", {}).get("lines"):
+        return [reply.get("msg", ""), *reply["log"]["lines"]], None
     return reply.get("msg", ""), None
 
 
@@ -297,7 +355,7 @@ def _deck(ports, args, out, sleep, plain, commands=None):
                 life_app.stop(_stop_steps(control, None, {}, _base(), False), _state())
                 out("Homeport stopped.")
                 return 0
-            view = homeport_view.build(_snapshot(ports))
+            view = homeport_view.build(_extras(ports, _snapshot(ports), args.project, None))
             out(clear + "\n".join(homeport_deck.render(view, drawer=args.drawer, plain=plain, message=message)))
             sleep(view["refresh_s"])
     except KeyboardInterrupt:
@@ -429,7 +487,7 @@ def _serve(args, ports, out, wait):
     start = _start_port(args, ports)
     tracker = homeport_log.Tracker()
     live, control = Live(tracker, _history(ports)), Control(args.project)
-    snap = homeport_server.cached(lambda: _snapshot(ports, live))
+    snap = homeport_server.cached(lambda: _extras(ports, _snapshot(ports, live), control.project, live.port))
     actions = _action_ports(ports, live, control)
     handlers = {"snapshot": snap, "view": lambda: {**homeport_view.build(snap()), "login": _login_view()},
                 "run": lambda line, confirm: homeport_actions.run(line, confirm, ports=actions)}

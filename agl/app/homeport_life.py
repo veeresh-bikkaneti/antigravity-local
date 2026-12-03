@@ -24,7 +24,7 @@ def _wait_for_state(life, sleep):
     return None
 
 
-def ensure(life, *, owned_pid=None, open_browser, sleep, out):
+def ensure(life, *, owned_pid=None, project=None, open_browser, sleep, out):
     """Reuse a healthy Homeport or start one. Prints one line, opens the browser once, returns the page URL
     (None when a new Homeport never came up). `owned_pid` is the `ollama serve` pid run.py started, if any."""
     state = life.read_state()
@@ -32,7 +32,8 @@ def ensure(life, *, owned_pid=None, open_browser, sleep, out):
         life.delete_state()
         state = None
     if state is None:
-        life.spawn(["--background"] + (["--ollama-pid", str(owned_pid)] if owned_pid else []))
+        life.spawn(["--background"] + (["--ollama-pid", str(owned_pid)] if owned_pid else [])
+                   + (["--project", project] if project else []))
         state = _wait_for_state(life, sleep)
         if state is None:
             out(LATE_LINE)
@@ -53,8 +54,9 @@ def after_step_2(args, backend, *, ports, out):
     life = getattr(ports, "homeport", None)
     if life is None or backend == "openai" or getattr(args, "monitor", False) or getattr(args, "no_monitor", False):
         return None
+    find = getattr(ports, "homeport_project", None)
     return ensure(life, owned_pid=getattr(ports, "owned_ollama_pid", None), open_browser=ports.open_browser,
-                  sleep=ports.time.sleep, out=out)
+                  project=find(getattr(args, "workspace", None)) if find else None, sleep=ports.time.sleep, out=out)
 
 
 def stop(steps, facts):

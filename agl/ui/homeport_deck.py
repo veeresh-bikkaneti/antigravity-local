@@ -121,6 +121,9 @@ def _body(deck, view, drawer):
             out += [deck.line(_t(need.get("text")), "amber") for need in needs]
         else:
             out.append(deck.line(NOTHING_NEEDED))
+        for m in view.get("models") or []:
+            out.append(deck.line(f"  {_t(m.get('line'))}"))
+        out += [deck.line(f"{_t(t['title'])}: {_t(t['raw'])}") for t in (view.get("tiles") or {}).values()]
         return out
     if name == "Budget":
         return _budget(deck, budget)
@@ -131,9 +134,13 @@ def _body(deck, view, drawer):
             out.append(deck.line("  " + _t(vram["raw"]), "muted"))
         return out
     events = view.get("events") or []
+    log = view.get("log") or {}
+    tail = [deck.line(_t(line), "muted") for line in log.get("lines") or []]
+    if log.get("path"):
+        tail.insert(0, deck.line(f"Log file: {_t(log['path'])}"))
     if not events:
-        return [deck.line(NO_EVENTS)]
-    return [deck.line(f"{_t(e.get('t'))} {_t(e.get('level'))} {_t(e.get('text'))}",
+        return [deck.line(NO_EVENTS), *tail]
+    return tail + [deck.line(f"{_t(e.get('t'))} {_t(e.get('level'))} {_t(e.get('text'))}",
                       LEVEL_TONES.get(_t(e.get("level")).upper())) for e in events]
 
 

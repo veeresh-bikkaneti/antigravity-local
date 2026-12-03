@@ -9,6 +9,7 @@ import re
 from datetime import datetime, timezone
 
 from agl.core import homeport_commands, requests as request_math
+from agl.core import homeport_tiles
 
 SLOW_TOKENS_PER_S = 5  # under this many answer tokens a second, answers are called slow (same line as agl/app/probe.py:51)
 EVENT_LIMIT = 20
@@ -294,6 +295,11 @@ def build(snapshot, now=None) -> dict:
         "events": _events(rows),
         "requests": _requests(rows),
         "commands": list(homeport_commands.COMMANDS),
-        "tiles": {},
+        "tiles": homeport_tiles.build(snapshot),
+        "choices": homeport_commands.choices(snapshot.get("installed") or [],
+                                             [r["name"] for r in snapshot.get("agents") or []]
+                                             or homeport_commands.REWIRABLE),
+        "models": homeport_tiles.model_rows(snapshot.get("installed") or []),
+        "log": snapshot.get("log"),
         "refresh_s": settings.get("refresh_s", 1),
     }
