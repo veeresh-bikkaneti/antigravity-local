@@ -35,7 +35,7 @@ from agl.ui import homeport_deck
 DEFAULT_PORT = 11436
 PORT_SCAN = 19  # try this many ports after the first one
 HISTORY_KEEP = 50  # request rows the page and the deck read on each refresh
-STOP_LOOKS = 80  # `homeport.py stop` looks every half second for this many looks (forty seconds) before it gives up
+STOP_LOOKS = 200  # `homeport.py stop` looks every half second for 100 s: answers in flight (30) plus the index save (60)
 WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "agl", "ui", "homeport_web")
 
 

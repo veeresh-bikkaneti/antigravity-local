@@ -107,6 +107,12 @@ class StopFromTheTerminal(unittest.TestCase):
         self.assertIn(b'"stop now"', seen[0])
 
 
+class StopWaitsLongEnough(unittest.TestCase):
+    def test_the_terminal_waits_for_answers_and_the_index_save(self):
+        slowest = homeport.life_app.STOP_WAIT_S + plat.SAVE_TIMEOUT_S
+        self.assertGreater(homeport.STOP_LOOKS * 0.5, slowest)
+
+
 class SavingTheIndex(unittest.TestCase):
     def _saved(self, project):
         control, seen = homeport.Control(), []
