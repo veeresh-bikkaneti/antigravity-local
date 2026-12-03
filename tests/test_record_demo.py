@@ -2,7 +2,9 @@
 import importlib.util
 import pathlib
 import re
+import tempfile
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("record_demo", ROOT / "scripts" / "record_demo.py")
@@ -94,6 +96,46 @@ class Video(unittest.TestCase):
     def test_the_music_credit_leaves_with_the_old_video(self):
         page = 'a\n      <p class="credit">Music: "x" (<a href="y">z</a>), CC BY 4.0.</p>\n    </section>\n'
         self.assertEqual(demo.drop_credit(page), "a\n    </section>\n")
+
+
+class Recording(unittest.TestCase):
+    """record() with Homeport, Ollama and the browser faked out."""
+
+    def test_a_homeport_that_comes_up_late_is_stopped(self):
+        saved = {"pid": 4242, "page_port": 1}
+        states = iter([None, None, None, saved])  # nothing there at first, then it arrives
+        stopped = []
+        with mock.patch.object(demo.life, "read_state", lambda: next(states, saved)), \
+                mock.patch.object(demo.life, "request_stop", lambda s: stopped.append(s) or True), \
+                mock.patch.object(demo.life_app, "ensure", lambda *_a, **_k: None), \
+                mock.patch.object(demo.time, "sleep", lambda _s: None):
+            self.assertEqual(demo.record("m", lambda _line: None), 1)
+        self.assertEqual(stopped, [saved])
+
+    def test_a_homeport_that_never_shows_up_gets_one_line(self):
+        said = []
+        with mock.patch.object(demo.life, "read_state", lambda: None), \
+                mock.patch.object(demo.life, "request_stop", boom), \
+                mock.patch.object(demo.life_app, "ensure", lambda *_a, **_k: None), \
+                mock.patch.object(demo.time, "sleep", lambda _s: None):
+            self.assertEqual(demo.record("m", said.append), 1)
+        self.assertEqual(said, [demo.STILL_COMING])
+
+    def test_a_test_still_running_blocks_publishing(self):
+        page = mock.MagicMock()
+        page.get_by_text.return_value.first.wait_for.side_effect = TimeoutError("still going")
+        said, published = [], []
+        with tempfile.TemporaryDirectory(dir=ROOT) as work, \
+                mock.patch.object(demo, "WORK", pathlib.Path(work)), \
+                mock.patch.object(demo, "_running", lambda: True), \
+                mock.patch.object(demo.life_app, "ensure", lambda *_a, **_k: "http://127.0.0.1:1"), \
+                mock.patch.object(demo.life, "read_state", lambda: {"pass_port": 2}), \
+                mock.patch.object(demo.ollama, "preload", lambda *_a: None), \
+                mock.patch.object(demo.ollama, "chat_json", lambda *_a, **_k: None), \
+                mock.patch.object(demo, "_film", lambda _url, send, say: demo._drive(page, send, say)), \
+                mock.patch.object(demo, "_publish", lambda *_a: published.append(1) or 0):
+            code = demo.record("m", said.append)
+        self.assertEqual((code, published, said[-1]), (1, [], demo.TEST_RUNNING))
 
 
 class WatchSection(unittest.TestCase):

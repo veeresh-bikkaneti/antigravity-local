@@ -30,8 +30,12 @@ SIZE = {"width": 1280, "height": 720}
 CRFS = (26, 30, 34, 38)  # H.264 quality, best first: a bigger number is a smaller file
 CHAT_TIMEOUT_S = 180
 TEST_WAIT_MS = 25_000
+LATE_TRIES = 100  # looks for a Homeport that is slow to arrive ...
+LATE_STEP = 0.6  # ... and the sleep between them: a minute in all
 MEDIA = ROOT / "site" / "public" / "media"
 WORK = ROOT / ".ai-context" / "demo"  # ignored by git: raw video, drafts and the frames to look at
+TEST_RUNNING = "The agent test was still running when the recording ended, so the site's video is unchanged."
+STILL_COMING = "Homeport still hasn't shown up. If it appears later, run python homeport.py stop."
 NO_OLLAMA = "Ollama isn't answering on 127.0.0.1:11434, so nothing was recorded. Start Ollama and run this again."
 NO_MODEL = "No model is installed in Ollama, so nothing was recorded. This script never downloads one."
 NO_PICK = "No current model is saved yet, so nothing was recorded. Run python run.py once to pick one."
@@ -146,6 +150,10 @@ def drop_credit(page):
     return re.sub(r' *<p class="credit">Music:.*?</p>\n', "", page)
 
 
+class StillRunning(Exception):
+    """The scene ended before the agent test did, so the film has no ending."""
+
+
 def _type(page, words):
     box = page.locator("form[data-cmd-form] input[name=line]")
     box.click()
@@ -166,8 +174,8 @@ def _drive(page, send_chat, say):
     try:
         page.get_by_text(re.compile("the agent test")).first.wait_for(timeout=TEST_WAIT_MS)
         page.wait_for_timeout(3000)
-    except Exception:
-        say("The agent test was still running when the recording ended.")
+    except Exception as err:
+        raise StillRunning from err
 
 
 def _film(url, send_chat, say):
@@ -216,11 +224,23 @@ def _stop_ours():
         life.signal_stop(saved["pid"])
 
 
+def _stop_late(say):
+    """A Homeport that missed ensure()'s deadline is still ours: wait for it, then stop it."""
+    for _ in range(LATE_TRIES):
+        if life.read_state():
+            _stop_ours()
+            return
+        time.sleep(LATE_STEP)
+    say(STILL_COMING)
+
+
 def record(model, say):
     """Start (or borrow) Homeport, film the scene, and stop only a Homeport this run started."""
     ours = not _running()
     url = life_app.ensure(life, open_browser=lambda _url: None, sleep=time.sleep, out=say)
     if url is None:
+        if ours:
+            _stop_late(say)
         return 1
     try:
         port = (life.read_state() or {}).get("pass_port")
@@ -233,6 +253,9 @@ def record(model, say):
         chat = f"http://127.0.0.1:{port}/v1/chat/completions"
         raw = _film(url, lambda: ollama.chat_json(chat, chat_body(model), timeout=CHAT_TIMEOUT_S), say)
         return _publish(raw, say)
+    except StillRunning:
+        say(TEST_RUNNING)
+        return 1
     except Exception as err:  # one plain line beats a stack trace; the site's video is untouched
         say(f"The recording stopped: {type(err).__name__}: {str(err).splitlines()[0] if str(err) else 'no details'}")
         return 1
@@ -254,7 +277,8 @@ def _wanted():
     return os.environ.get("LOCAL_LLM_MODEL", "").strip()
 
 
-def main(say=_say, ask=input, answers=_answers, installed=_installed, wanted=_wanted, tools=ready_tools, shoot=record):
+def main(say=_say, ask=None, answers=_answers, installed=_installed, wanted=_wanted, tools=ready_tools, shoot=record):
+    ask = ask or input
     if not answers():
         say(NO_OLLAMA)
         return 1
