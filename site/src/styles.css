@@ -333,6 +333,7 @@ html.motion-off .tag, html.motion-off .btn, html.motion-off .step, html.motion-o
    only a faint backdrop. On wide screens it steps aside once the 3D starts. */
 .hero-art { margin: 0; display: flex; justify-content: center; align-items: center; transition: opacity var(--t-med), visibility var(--t-med); }
 .hero-art-svg { width: 100%; max-width: 520px; height: auto; overflow: visible; }
+.hero-art-img { width: 100%; max-width: 520px; height: auto; border-radius: 18px; }
 .ha-face { fill: var(--sheet); stroke: var(--line); stroke-width: 1.5; stroke-linejoin: round; }
 .ha-left { fill: color-mix(in srgb, var(--line) 24%, var(--sheet)); stroke: var(--line); stroke-width: 1.5; stroke-linejoin: round; }
 .ha-right { fill: color-mix(in srgb, var(--line) 10%, var(--sheet)); stroke: var(--line); stroke-width: 1.5; stroke-linejoin: round; }
@@ -372,6 +373,7 @@ html.no-3d .hero-controls, html.no-3d .stack-note, html.no-3d .stack-readout { d
   body.dim-stage #stage { opacity: 0.45; }
   .hero-art { order: -1; margin-bottom: 0.5rem; }
   .hero-art-svg { max-width: 340px; }
+  .hero-art-img { max-width: 340px; }
 }
 
 /* The guide rail: a dashed line joins the step numbers, and a maple line
