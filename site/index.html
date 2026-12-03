@@ -175,21 +175,18 @@
 
     <section class="watch" id="watch" aria-labelledby="watch-title">
       <h2 id="watch-title">Watch it in one minute</h2>
-      <p>The whole setup in under a minute, narrated: clone, run one command, and land in a coding agent that runs on your own machine.</p>
+      <p>Homeport on a real PC, in a minute or less: one chat goes to the local model, and you watch it arrive.</p>
       <video controls preload="metadata" poster="media/brag.jpg" aria-describedby="watch-transcript">
         <source src="media/brag.mp4" type="video/mp4">
         Your browser cannot play this video. <a href="media/brag.mp4">Download the MP4</a> or read the transcript below.
       </video>
       <details id="watch-transcript">
         <summary>Read the transcript</summary>
-        <p>Want a coding agent that runs on your own machine, with no API fees?</p>
-        <p>Clone the repo and run <code>run.bat</code>.</p>
-        <p>It checks your hardware, then picks a model that fits. Already have one? It reuses it, with no second download.</p>
-        <p>If Ollama isn't already running, it starts it for you, and sets up a virtual environment, so your Python stays tidy.</p>
-        <p>In a real terminal, the agent then proves itself. It writes a <code>workspace/index.html</code> file with its own tool calling. Small models sometimes skip the write. If so, run it again.</p>
-        <p>Finally, you land at a chat prompt. Ask for code, or ask it to read your files. With <code>--yes</code>, piped input or CI, setup stops before the demo and prints a <code>Ready:</code> line instead.</p>
-        <p>Prefer a browser? Run <code>python run.py --serve</code>. You get a search page and an API, on a free port.</p>
-        <p>Your code and prompts go only to a model on your own hardware. Install Ollama first if you don't have it. Then setup downloads the Python packages, and a model if you need one. Give it a few minutes.</p>
+        <p>The video has no narration. The Homeport page opens in a browser.</p>
+        <p>One chat goes through Homeport's pass-through to the model installed on this PC: "Write a Python function that reverses a string."</p>
+        <p>When the answer is done, the request shows up in the timeline.</p>
+        <p>Next, <code>help</code> goes into the command bar, and Homeport lists the commands you can type.</p>
+        <p>Last, <code>test</code> asks the loaded model to pass a small agent test. A slower PC may still be working on it when the video ends.</p>
       </details>
       <p class="credit">Music: "Happy Beats / Business Moves Vol. 1" by Sascha Ende (<a href="https://ende.app/en">ende.app</a>), CC BY 4.0.</p>
     </section>
