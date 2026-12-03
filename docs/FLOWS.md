@@ -1,6 +1,6 @@
 # System Execution Flows & Lifecycles
 
-This document walks through the lifecycle and execution flows of Antigravity Local, step by step. The standalone diagram HTML files are generated and can lag behind this text. The Mermaid blocks here follow the current code.
+This document walks through the lifecycle and execution flows of Homeport, step by step. The standalone diagram HTML files are generated and can lag behind this text. The Mermaid blocks here follow the current code.
 
 > Interactive Archify visualizations. Open the standalone HTML files in your browser to zoom, toggle dark/light themes, and trace signals live:
 > - [1-Command Bootstrap Workflow (HTML)](diagrams/bootstrap-workflow.html)

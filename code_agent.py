@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 =============================================================================
- Google Antigravity Local - Developer Coding Agent CLI & Interactive Shell
+ Homeport - Developer Coding Agent CLI & Interactive Shell
 =============================================================================
 An autonomous, local pair-programmer powered by google-antigravity and Ollama.
 Equipped with the 3-Tier Memory Fabric:
@@ -145,7 +145,7 @@ async def run_interactive_session(base_url: str, model: str, workspace_dir: str,
     )
 
     print("\n" + "=" * 76)
-    print(" 🚀 Google Antigravity - Local Developer Coding Shell")
+    print(" 🚀 Homeport - Local Developer Coding Shell")
     print("=" * 76)
     print(f" • Server Endpoint : {base_url}")
     print(f" • Active Model    : {model}")
@@ -273,7 +273,7 @@ async def run_one_shot(base_url: str, model: str, workspace_dir: str, task: str,
     )
 
     print("\n" + "=" * 76)
-    print(" 🎯 Google Antigravity - Autonomous Task Execution")
+    print(" 🎯 Homeport - Autonomous Task Execution")
     print("=" * 76)
     print(f" • Endpoint : {base_url}")
     print(f" • Model    : {model}")
@@ -301,7 +301,7 @@ def main():
             return (cli_model or environ.get("LOCAL_LLM_MODEL") or None,
                     environ.get("LOCAL_LLM_BASE_URL", default_base_url))
     parser = argparse.ArgumentParser(
-        description="Google Antigravity Local Developer Coding Agent",
+        description="Homeport Developer Coding Agent",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(

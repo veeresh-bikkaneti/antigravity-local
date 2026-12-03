@@ -18,7 +18,7 @@ const el = (type, style, children) => ({ type, props: { style: { display: "flex"
 const card = el("div", { width: 1200, height: 630, background: SAND, position: "relative", padding: 80, flexDirection: "column", justifyContent: "space-between", fontFamily: "Atkinson" }, [
   el("div", { alignItems: "center", gap: 16, color: CHARCOAL, fontSize: 30, fontFamily: "Shippori" }, [
     el("div", { width: 18, height: 18, background: MAPLE }, ""),
-    "Local Antigravity",
+    "Homeport",
   ]),
   el("div", { flexDirection: "column", gap: 28 }, [
     el("div", { color: CHARCOAL, fontSize: 88, lineHeight: 1.1, maxWidth: 900, fontFamily: "Shippori" }, "Your coding agent, on your own machine"),

@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Local Antigravity: a coding agent that runs on your own machine</title>
-  <meta name="description" content="Local Antigravity runs the Google Antigravity SDK against a model on your own computer, served by Ollama. One command to set up, or one Docker image. Includes a step-by-step guide, the architecture diagrams, and a side-scrolling game that plays the same setup from zero to coding.">
+  <title>Homeport: a coding agent that runs on your own machine</title>
+  <meta name="description" content="Homeport runs the Google Antigravity SDK against a model on your own computer, served by Ollama. One command to set up, or one Docker image. Includes a step-by-step guide, the architecture diagrams, and a side-scrolling game that plays the same setup from zero to coding.">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#e4ddcf" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#1d1d20" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Local Antigravity: a coding agent that runs on your own machine">
+  <meta property="og:title" content="Homeport: a coding agent that runs on your own machine">
   <meta property="og:description" content="Run the Google Antigravity SDK against a local model with Ollama. Step-by-step guide, Docker image, and architecture diagrams.">
   <meta property="og:image" content="https://veeresh-bikkaneti.github.io/antigravity-local/og.png">
-  <meta property="og:image:alt" content="Local Antigravity: your coding agent, on your own machine">
+  <meta property="og:image:alt" content="Homeport: your coding agent, on your own machine">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e4ddcf'/%3E%3Crect x='9' y='9' width='14' height='14' fill='%23a8281e'/%3E%3C/svg%3E">
+  <link rel="icon" href="brand/homeport-mark.svg" type="image/svg+xml">
 </head>
 <body>
   <a class="skip" href="#guide">Skip to the guide</a>
@@ -36,7 +36,7 @@
   </div>
 
   <header class="bar">
-    <a class="mark" href="#top"><span class="seal" aria-hidden="true"></span>Local Antigravity</a>
+    <a class="mark" href="#top"><img class="logo" src="brand/homeport-mark.svg" alt="" width="28" height="28">Homeport</a>
     <nav aria-label="Page sections">
       <a href="game/">Game</a>
       <a href="#watch">Watch</a>
@@ -60,7 +60,7 @@
           <li>MIT license</li>
         </ul>
         <h1 id="hero-title">Your coding agent, on your own machine</h1>
-        <p class="lede">Local Antigravity runs the Google Antigravity SDK against a model on your computer, served by Ollama. Setup needs no cloud account and no API key.</p>
+        <p class="lede">Homeport runs the Google Antigravity SDK against a model on your computer, served by Ollama. Setup needs no cloud account and no API key.</p>
         <p class="actions">
           <a class="btn btn-primary" href="#guide">Start the guide</a>
           <a class="btn" href="docs/zero-to-coding.html">Zero to coding guide</a>
@@ -233,7 +233,7 @@
 
         <li class="step" id="step-2" data-step="2" data-focus="model">
           <h3>Choose a model (optional)</h3>
-          <p>Step 3 picks a model that fits your machine, so you can skip this. On a normal terminal it shows a short menu where every row says Fast, Moderate or Slow (an estimate from the model's size and your memory) and Enter takes the pick for your machine; <code>--yes</code> skips the menu and never downloads. Not on Ollama? LM Studio, llama.cpp and vLLM work too: point <code>LOCAL_LLM_BASE_URL</code> at them and nothing gets downloaded. Want a model from Hugging Face? Type <code>hf.co/user/repo:quant</code> in the menu. To choose one yourself, pull the model <code>run.py</code> would pick: <code>qwen2.5-coder:14b</code> with 15 GB or more of VRAM (your graphics card's own memory), <code>qwen2.5-coder:7b</code> with 8 GB of VRAM or 16 GB of RAM, and <code>llama3.2:3b</code> otherwise. If you pick a Gemma model, tool calling is off, so it can chat but not edit files.</p>
+          <p>Step 3 picks a model that fits your machine, so you can skip this. On a normal terminal it shows a short menu where every row says fits GPU, part on CPU or mostly CPU (an estimate from the model's size and your memory) and Enter takes the pick for your machine; <code>--yes</code> skips the menu and never downloads. Not on Ollama? LM Studio, llama.cpp and vLLM work too: point <code>LOCAL_LLM_BASE_URL</code> at them and nothing gets downloaded. Want a model from Hugging Face? Type <code>hf.co/user/repo:quant</code> in the menu. To choose one yourself, pull the model <code>run.py</code> would pick: <code>qwen2.5-coder:14b</code> with 15 GB or more of VRAM (your graphics card's own memory), <code>qwen2.5-coder:7b</code> with 8 GB of VRAM or 16 GB of RAM, and <code>llama3.2:3b</code> otherwise. If you pick a Gemma model, tool calling is off, so it can chat but not edit files.</p>
           <div class="code"><pre><code>ollama pull qwen2.5-coder:7b</code></pre><button class="copy" type="button" aria-label="Copy command: ollama pull qwen2.5-coder:7b">Copy</button></div>
           <p class="check">You should see the model in <code>ollama list</code>.</p>
           <p class="time">Depends on your connection</p>
@@ -245,7 +245,7 @@
           <div class="code"><pre><code>git clone https://github.com/veeresh-bikkaneti/antigravity-local.git
 cd antigravity-local
 python run.py</code></pre><button class="copy" type="button" aria-label="Copy the three setup commands">Copy</button></div>
-          <p>After stage 2, <code>run.py</code> also starts Homeport, a live page about your local model, and prints <code>Homeport is running at http://127.0.0.1:11436.</code> with how to stop it. The port is whichever was free. Add <code>--no-monitor</code> to skip it, or <code>--monitor</code> to watch a terminal deck instead.</p>
+          <p>After stage 2, <code>run.py</code> also starts Homeport, a live page about your local model, and prints <code>Homeport is running at http://127.0.0.1:11436.</code> with how to stop it. The port is whichever was free. Add <code>--no-monitor</code> to skip it, or <code>--monitor</code> to watch a terminal deck instead. <a href="docs/homeport.html">Read the Homeport guide</a>.</p>
           <p class="check">You should see a Homeport setup frame on each step (<code>step 1 of 5</code> through <code>step 5 of 5</code>), then a LEVEL CLEAR box, and then a <code>You&nbsp;&gt;</code> prompt. The box lists Model, Agent, Context when a window was read, Log, and Next. Type <code>exit</code> for now. On macOS and Linux, use <code>python3</code>. On Windows you can also run <code>.\run.ps1</code> or <code>run.bat</code>.</p>
           <p class="time">About 3 minutes the first time, not counting a model download. It goes quiet in the middle while packages install, and that is normal.</p>
           <p class="time">Prefer to do it by hand? <a href="docs/#step-by-step-manual-setup-optional-alternative">Manual setup</a>. Script blocked on Windows? See <a href="docs/#common-gotchas--troubleshooting">Set-ExecutionPolicy</a>.</p>
@@ -518,7 +518,7 @@ python run.py</code></pre><button class="copy" type="button" aria-label="Copy th
   </main>
 
   <footer>
-    <p>Local Antigravity 1.2.4, MIT license. Built on <a href="https://ollama.com">Ollama</a> and the <a href="https://github.com/google-antigravity/antigravity-sdk-python">Google Antigravity SDK</a>. Diagrams by <a href="https://github.com/tt-a1i/archify">Archify</a>. This page uses <a href="https://threejs.org">Three.js</a> and <a href="https://gsap.com">GSAP</a>. <a href="game/">Play the zero-to-coding game</a>.</p>
+    <p>Homeport 1.2.4, MIT license. Built on <a href="https://ollama.com">Ollama</a> and the <a href="https://github.com/google-antigravity/antigravity-sdk-python">Google Antigravity SDK</a>. Diagrams by <a href="https://github.com/tt-a1i/archify">Archify</a>. This page uses <a href="https://threejs.org">Three.js</a> and <a href="https://gsap.com">GSAP</a>. <a href="game/">Play the zero-to-coding game</a>.</p>
   </footer>
 
   <div id="status" class="sr" role="status" aria-live="polite"></div>

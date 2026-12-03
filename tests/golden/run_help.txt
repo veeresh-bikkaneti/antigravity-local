@@ -7,7 +7,7 @@ usage: run.py [-h] [--model TAG] [--serve] [--host HOST] [--port PORT]
               [--no-monitor]
               [model]
 
-Plug-and-play bootstrap for Antigravity with a local Ollama model.
+Plug-and-play bootstrap for Homeport with a local Ollama model.
 
 positional arguments:
   model                 Ollama model to use (pulled if missing)

@@ -1,6 +1,6 @@
 # System Architecture & Technical Specifications
 
-This document explains how Antigravity Local (`antigravity-local`) is built. It covers the component boundaries and the hardware offload strategy, then shows how we cut the SDK loose from Google Cloud.
+This document explains how Homeport (`antigravity-local`) is built. It covers the component boundaries and the hardware offload strategy, then shows how we cut the SDK loose from Google Cloud.
 
 > Interactive visualization. Open the standalone Archify diagram in your browser:
 > [Interactive System Topology Diagram (HTML)](diagrams/system-topology.html) *(dark/light themes, live motion, pan/zoom, and a component inspector)*
@@ -15,7 +15,7 @@ This document explains how Antigravity Local (`antigravity-local`) is built. It 
 
 ## 1. High-level system architecture
 
-Antigravity Local runs Google Antigravity SDK agents (`google.antigravity`) against local LLMs, with no cloud traffic during inference. Ollama serves the models, though any OpenAI-compatible server such as vLLM, LM Studio, or llama.cpp works too.
+Homeport runs Google Antigravity SDK agents (`google.antigravity`) against local LLMs, with no cloud traffic during inference. Ollama serves the models, though any OpenAI-compatible server such as vLLM, LM Studio, or llama.cpp works too.
 
 ```mermaid
 graph TB
@@ -129,7 +129,7 @@ graph TB
 
 Inference never leaves the machine. Here is how that compares with a standard cloud agent:
 
-| Dimension | Standard Cloud Agent | Antigravity Local |
+| Dimension | Standard Cloud Agent | Homeport |
 |---|---|---|
 | **API Endpoint** | `https://generativelanguage.googleapis.com` | `http://localhost:11434/v1` |
 | **Authentication** | Google Cloud Service Account / API Key | None (no authentication required) |
@@ -141,9 +141,9 @@ Inference never leaves the machine. Here is how that compares with a standard cl
 
 ## 4. Model compatibility and tool calling matrix
 
-Antigravity Local checks open-source models at runtime instead of defaulting to a narrow set. Here is the capability matrix. The ranking of installed models comes from `get_model_capability_score` (see the [product spec](PRODUCT_SPEC.md#module-2-hardware-aware-model-selection)), not from the order of this table:
+Homeport checks open-source models at runtime instead of defaulting to a narrow set. Here is the capability matrix. The ranking of installed models comes from `get_model_capability_score` (see the [product spec](PRODUCT_SPEC.md#module-2-hardware-aware-model-selection)), not from the order of this table:
 
-| Model Family | Key Variants | Function Calling Support | Antigravity Mode | Architecture Notes & PC Build Fit |
+| Model Family | Key Variants | Function Calling Support | Homeport Mode | Architecture Notes & PC Build Fit |
 |---|---|---|---|---|
 | **Nanbeige** | `hf.co/mradermacher/nanbeige4.1-3b-gguf:q4_k_m` (a GGUF Ollama pulls from Hugging Face, 2.4 GB; the Nanbeige tags are not on Ollama's own library) | Native (Top Agentic Rank) | `policy.allow_all()` | Runs sequential multi-step tool calls. Small enough for almost any GPU or a CPU-only box. |
 | **DeepSeek Coder / R1** | `deepseek-coder-v2:16b`, `deepseek-r1:14b`, `deepseek-r1:32b` | Native (Top Code Synthesis) | `policy.allow_all()` | Strong coding accuracy, fill-in-the-middle support, and good competitive programming benchmark results. |

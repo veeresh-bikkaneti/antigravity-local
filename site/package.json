@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "GitHub Pages front page for Local Antigravity",
+  "description": "GitHub Pages front page for Homeport",
   "scripts": {
     "dev": "vite",
     "og": "node scripts/og-image.mjs",

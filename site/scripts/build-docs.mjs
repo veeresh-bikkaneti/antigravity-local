@@ -14,6 +14,7 @@ const REPO = "https://github.com/veeresh-bikkaneti/antigravity-local";
 export const PAGES = [
   { src: "README.md", out: "index.html", title: "Full guide", blurb: "Everything in the README, rendered from the markdown at build time." },
   { src: "ZERO_TO_CODING.md", out: "zero-to-coding.html", title: "Zero to coding", blurb: "From nothing installed to your first real coding recipes." },
+  { src: "docs/HOMEPORT.md", out: "homeport.html", title: "Homeport", blurb: "The command center: panels, tiles, commands, ports and what is never stored." },
   { src: "docs/coding-apps.md", out: "coding-apps.html", title: "Connect your coding app", blurb: "VS Code, Continue, terminal agents, Antigravity, Gemini CLI and your own code." },
 ];
 
@@ -21,6 +22,8 @@ export const PAGES = [
 const PAGE_OF = new Map([
   ["README.md", "index.html"],
   ["ZERO_TO_CODING.md", "zero-to-coding.html"],
+  ["docs/HOMEPORT.md", "homeport.html"],
+  ["HOMEPORT.md", "homeport.html"],
   ["docs/coding-apps.md", "coding-apps.html"],
   ["coding-apps.md", "coding-apps.html"],
 ]);
@@ -107,8 +110,8 @@ function template(page, { html, toc }) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e4ddcf'/%3E%3Crect x='9' y='9' width='14' height='14' fill='%23a8281e'/%3E%3C/svg%3E">
-  <title>${page.title} | Local Antigravity</title>
+  <link rel="icon" href="../brand/homeport-mark.svg" type="image/svg+xml">
+  <title>${page.title} | Homeport</title>
   <meta name="description" content="${escapeHtml(page.blurb)}">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#e4ddcf" media="(prefers-color-scheme: light)">
@@ -117,7 +120,7 @@ function template(page, { html, toc }) {
 <body class="docs-page">
   <a class="skip" href="#doc">Skip to the guide</a>
   <header class="bar">
-    <a class="mark" href="../index.html"><span class="seal" aria-hidden="true"></span>Local Antigravity</a>
+    <a class="mark" href="../index.html"><img class="logo" src="../brand/homeport-mark.svg" alt="" width="28" height="28">Homeport</a>
     <nav aria-label="Guides">${nav(page.out)}</nav>
   </header>
   <main class="doc-wrap">

@@ -2,7 +2,7 @@
 set -e
 
 echo "==================================================="
-echo " Google Antigravity Local Setup (macOS / Linux)"
+echo " Homeport Setup (macOS / Linux)"
 echo "==================================================="
 
 # Check Python installation

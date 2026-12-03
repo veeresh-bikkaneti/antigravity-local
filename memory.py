@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-memory.py - Embedded Hybrid Memory Engine for Local Antigravity Agent
+memory.py - Embedded Hybrid Memory Engine for Homeport
 Combines SQLite FTS5 (BM25 exact match) with dense semantic embeddings (Ollama or pure Python).
 Part of the 3-Tier Memory Fabric: Graphify (AST) + LLMWiki (Canonical) + SQLite Hybrid (RAG).
 
@@ -383,7 +383,7 @@ def cmd_sync(args):
 # ==============================================================================
 
 def main():
-    parser = argparse.ArgumentParser(description="Antigravity Embedded Hybrid Memory Engine")
+    parser = argparse.ArgumentParser(description="Homeport Embedded Hybrid Memory Engine")
     parser.add_argument("--project", metavar="PATH",
                         help="index this project into <PATH>/.agl/memory instead of this repo")
     subparsers = parser.add_subparsers(dest="command", required=True)

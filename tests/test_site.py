@@ -262,9 +262,9 @@ class StepLinksToGuide(unittest.TestCase):
 
 
 class WizardCopy(unittest.TestCase):
-    def test_step_2_says_rows_show_fast_moderate_slow(self):
+    def test_step_2_says_what_the_rows_show(self):
         step = HTML[HTML.index('id="step-2"'):HTML.index('id="step-3"')]
-        self.assertIn("Fast, Moderate or Slow", step)
+        self.assertIn("fits GPU, part on CPU or mostly CPU", step)
 
 
 class SiteFacts(unittest.TestCase):
@@ -296,7 +296,7 @@ class SiteFacts(unittest.TestCase):
         if not tag:
             self.skipTest("no git tags in this checkout (shallow clone?); fetch tags to run this check")
         version = tag.lstrip("v")
-        labels = re.findall(r"Version (\d+\.\d+\.\d+)\.|Local Antigravity (\d+\.\d+\.\d+),|releases/tag/v(\d+\.\d+\.\d+)", HTML)
+        labels = re.findall(r"Version (\d+\.\d+\.\d+)\.|Homeport (\d+\.\d+\.\d+),|releases/tag/v(\d+\.\d+\.\d+)", HTML)
         flat = [v for row in labels for v in row if v]
         self.assertGreaterEqual(len(flat), 3, "version label, release link and footer should all be found")
         for v in flat:

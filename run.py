@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Google Antigravity Local: 1-Command Plug & Play Bootstrap (write_to_file)."""
+"""Homeport: 1-Command Plug & Play Bootstrap (write_to_file)."""
 
 import argparse
 import os
@@ -43,7 +43,7 @@ def build_ports():
 
 def parse_args(argv=None):
     ap = argparse.ArgumentParser(
-        description="Plug-and-play bootstrap for Antigravity with a local Ollama model."
+        description="Plug-and-play bootstrap for Homeport with a local Ollama model."
     )
     for names, kwargs in FLAGS:
         ap.add_argument(*names, **kwargs)

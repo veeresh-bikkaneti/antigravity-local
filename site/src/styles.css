@@ -1,4 +1,4 @@
-/* Local Antigravity front page. A quiet palette: stone sand, charcoal, one maple red.
+/* Homeport front page. A quiet palette: stone sand, charcoal, one maple red.
    Motion is plentiful in the drawing and slow everywhere else. */
 
 :root {
@@ -98,7 +98,7 @@ body.dim-stage #labels { opacity: 0; }
   padding: 0.35rem var(--gutter); background: var(--solid); border-bottom: 1px solid var(--rule);
 }
 .mark { display: inline-flex; align-items: center; gap: 0.7rem; font: 500 1.2rem / 1 var(--font-display); color: var(--chalk); text-decoration: none; min-height: 44px; }
-.seal { width: 0.8rem; height: 0.8rem; background: var(--signal); display: inline-block; }
+.logo { width: 1.75rem; height: 1.75rem; display: block; }
 .bar nav { display: flex; gap: 0.25rem 1.5rem; flex-wrap: wrap; }
 .bar nav a { color: var(--text); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
 .bar nav a:hover { color: var(--signal); }

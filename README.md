@@ -1,4 +1,4 @@
-# Local Google Antigravity agent (open-source edition)
+# Homeport (open-source edition)
 
 Read this guide on the website: https://veeresh-bikkaneti.github.io/antigravity-local/docs/
 
@@ -448,7 +448,7 @@ Want a fact checked before you quote it? The shell asks a local SearXNG at `AGL_
 2. [Use your model in a coding app](#use-your-model-in-a-coding-app)
 2a. [Web check (optional)](#web-check-optional)
 3. [Run it with one command](#run-it-with-one-command)
-4. [What is Antigravity Local?](#what-is-this)
+4. [What is Homeport?](#what-is-this)
 5. [Prerequisites & model selection](#prerequisites-checklist)
 6. [Developer coding agent (`code_agent.py`)](#mode-3-developer-pair-programming-shell-code_agentpy)
 7. [3-tier zero-token memory fabric](#3-tier-zero-token-memory-fabric-graphify--llmwiki--sqlite-hybrid)
@@ -593,7 +593,7 @@ python test_local.py
 ```
 
 #### Test 2: autonomous workspace agent (`agent_with_workspace.py`)
-Watch the local Antigravity agent inspect its workspace, invoke its built-in `write_to_file` tool, and write a dark-mode `index.html` to disk:
+Watch the Homeport agent inspect its workspace, invoke its built-in `write_to_file` tool, and write a dark-mode `index.html` to disk:
 ```bash
 python agent_with_workspace.py
 ```
@@ -650,7 +650,7 @@ antigravity-local/
 
 ## System architecture & design diagrams
 
-Antigravity Local runs the Google Antigravity SDK's agent loop on your machine and sends model calls to a local inference server, so nothing goes to the cloud.
+Homeport runs the Google Antigravity SDK's agent loop on your machine and sends model calls to a local inference server, so nothing goes to the cloud.
 
 ### 1. System topology architecture
 
