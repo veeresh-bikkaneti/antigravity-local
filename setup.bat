@@ -3,7 +3,7 @@ setlocal enabledelayedexpansion
 cd /d "%~dp0"
 
 echo ===================================================
-echo  Google Antigravity Local Setup (Windows)
+echo  Homeport Setup (Windows)
 echo ===================================================
 
 REM Check Python installation

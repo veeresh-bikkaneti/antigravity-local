@@ -56,7 +56,7 @@ async def main():
     )
     
     print("==================================================")
-    print(" Google Antigravity Local - Streaming Test")
+    print(" Homeport - Streaming Test")
     print("==================================================")
     print(f"Endpoint : {base_url}")
     print(f"Model    : {model}")

@@ -3,7 +3,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);overflow-wrap:break-word}
 .wrap{max-width:1280px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:20px;min-width:0}
 .top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-end;justify-content:space-between;border-bottom:2px solid var(--rule);padding-bottom:12px}
-h1{margin:0;font-size:1.7rem;letter-spacing:-.01em}
+h1{margin:0;font-size:1.7rem;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
 h2{margin:0 0 8px;font:600 .78rem var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
 .muted{color:var(--muted)}
 .num{font-family:var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}

@@ -1,4 +1,4 @@
-# Local Google Antigravity agent (open-source edition)
+# Homeport (open-source edition)
 
 Read this guide on the website: https://veeresh-bikkaneti.github.io/antigravity-local/docs/
 
@@ -12,9 +12,9 @@ Read this guide on the website: https://veeresh-bikkaneti.github.io/antigravity-
 >
 > Prefer a guided tour? The [project site](https://veeresh-bikkaneti.github.io/antigravity-local/) walks through each step beside a drawing of your machine, with the architecture diagrams.
 >
-> Prefer to play it? [Play the zero-to-coding game](https://veeresh-bikkaneti.github.io/antigravity-local/game/) - a side-scroller that walks the same nine setup steps, from `run.bat` to Hello World in the editor. It is a walkthrough, not a substitute for running the setup yourself.
+> Prefer to play it? [Play the zero-to-coding game](https://veeresh-bikkaneti.github.io/antigravity-local/game/) - a side-scroller that walks the same eight setup steps, from `run.bat` to Hello World in the editor. It is a walkthrough, not a substitute for running the setup yourself.
 >
-> Prefer to watch? [Watch the one-minute demo](https://veeresh-bikkaneti.github.io/antigravity-local/#watch) - narrated, from `git clone` to a coding agent on your own machine.
+> Prefer to watch? [Watch the one-minute demo](https://veeresh-bikkaneti.github.io/antigravity-local/#watch) on the site, or [open the MP4](site/public/media/brag.mp4): a real Homeport run, one chat to the local model, then `help` and `test`.
 >
 > For an end-to-end developer guide with real-world project recipes and the Python SDK handbook, read [ZERO_TO_CODING.md](ZERO_TO_CODING.md).
 
@@ -104,6 +104,14 @@ Setup runs five steps: Environment, Server, Model, Context, and Launch. Each ste
 
 Step 1 ends with a check and `Python {major}.{minor} venv ready` (the interpreter's major and minor). Step 2 ends with a check and `Ollama is answering on this PC`.
 
+Once Ollama answers, `run.py` also starts [Homeport](docs/HOMEPORT.md), a live page about your local model, and prints one line:
+
+```
+Homeport is running at http://127.0.0.1:11436. Type stop there, or run python homeport.py stop, to end it.
+```
+
+The browser opens once per Homeport start, and a second run reuses the same Homeport. `--no-monitor` skips it for one run. `--monitor` draws the terminal deck in this window until Ctrl+C instead, and skips the model picker. The port is whichever was free, so trust the line over the example.
+
 The model step opens with `Pick the model your coding agent will use`, then the list above. Pick a download and you get the size, how much disk is free, a quant line, and a license line. Then it asks. The question ends in `[y/N]`.
 
 ```
@@ -156,17 +164,16 @@ When setup finishes, LEVEL CLEAR lists Model, Agent, Context, Log, and Next. Con
 
 ## Play the setup as a game
 
-[Play the zero-to-coding game](https://veeresh-bikkaneti.github.io/antigravity-local/game/) on the project site. It is a side-scrolling walkthrough of the same setup, in nine stations in order:
+[Play the zero-to-coding game](https://veeresh-bikkaneti.github.io/antigravity-local/game/) on the project site. It is a side-scrolling walkthrough of the same setup, in eight stations in order:
 
-1. Run the launcher (`run.bat`, `run.sh`, or `run.ps1`)
-2. Pull Ollama
-3. Pull the model (`qwen2.5-coder:14b`, about 9 GB)
-4. Serve it on `:11434`
-5. Wire the endpoint for the Antigravity Harness
-6. Start the Agent
-7. Watch the Agent call Ollama and get a `tool_call` back
-8. Write a file in the workspace, through the Policy Gate
-9. Memory + Editor: it ends with the local model saying Hello World in the IDE
+1. Install Python, Git and Ollama
+2. Choose a model (optional; the guide pulls `qwen2.5-coder:14b`, about 9 GB)
+3. Clone the repo and run setup
+4. Use your model in a coding app
+5. Activate the virtual environment
+6. Chat with your agent
+7. Give it one job: the agent calls Ollama, gets a `tool_call` back and writes a file through the Policy Gate
+8. Use it from your editor or the browser: it ends with the local model saying Hello World
 
 Each station is guarded by the system it sets up, and clearing it drops that system's tool into a pocket that fills up to POCKET FULL. The game is a documentation walkthrough: it shows the real commands and the real flow, but it does not run Ollama, pull a model, or write a file for you. To actually set up, run the one command above.
 
@@ -440,7 +447,7 @@ Want a fact checked before you quote it? The shell asks a local SearXNG at `AGL_
 2. [Use your model in a coding app](#use-your-model-in-a-coding-app)
 2a. [Web check (optional)](#web-check-optional)
 3. [Run it with one command](#run-it-with-one-command)
-4. [What is Antigravity Local?](#what-is-this)
+4. [What is Homeport?](#what-is-this)
 5. [Prerequisites & model selection](#prerequisites-checklist)
 6. [Developer coding agent (`code_agent.py`)](#mode-3-developer-pair-programming-shell-code_agentpy)
 7. [3-tier zero-token memory fabric](#3-tier-zero-token-memory-fabric-graphify--llmwiki--sqlite-hybrid)
@@ -585,7 +592,7 @@ python test_local.py
 ```
 
 #### Test 2: autonomous workspace agent (`agent_with_workspace.py`)
-Watch the local Antigravity agent inspect its workspace, invoke its built-in `write_to_file` tool, and write a dark-mode `index.html` to disk:
+Watch the Homeport agent inspect its workspace, invoke its built-in `write_to_file` tool, and write a dark-mode `index.html` to disk:
 ```bash
 python agent_with_workspace.py
 ```
@@ -642,7 +649,7 @@ antigravity-local/
 
 ## System architecture & design diagrams
 
-Antigravity Local runs the Google Antigravity SDK's agent loop on your machine and sends model calls to a local inference server, so nothing goes to the cloud.
+Homeport runs the Google Antigravity SDK's agent loop on your machine and sends model calls to a local inference server, so nothing goes to the cloud.
 
 ### 1. System topology architecture
 

@@ -69,9 +69,13 @@ class TestDecide(unittest.TestCase):
         self.assertIn("ask", hc.decide("stop", "", BUSY))
         self.assertEqual(hc.decide("stop", "", IDLE)["run"], "stop")
 
-    def test_box_four_and_five_commands_say_not_built(self):
+    def test_box_four_and_five_commands_now_answer_for_themselves(self):
+        expected = {"reindex": "Homeport has no project folder. Start it with python homeport.py --project and your folder.",
+                    "rewire": "Homeport can rewire pi and opencode. Type rewire and press Tab.",
+                    "log": "log", "get": "Downloads aren't available right now."}
         for name in ("reindex", "rewire", "log", "get"):
-            self.assertEqual(hc.decide(name, "x", _facts(state="IDLE"))["msg"], hc.NOT_BUILT_MSG, name)
+            out = hc.decide(name, "x", _facts(state="IDLE"))
+            self.assertEqual(out.get("msg", out.get("run")), expected[name], name)
 
     def test_switch_lists_nothing_it_does_not_have(self):
         out = hc.decide("switch", "wizard", IDLE)

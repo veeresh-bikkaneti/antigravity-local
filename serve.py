@@ -31,10 +31,10 @@ MAX_QUERY_CHARS = 500
 MAX_LIMIT = memory.MAX_LIMIT
 DIAGRAM_NAME = re.compile(r"^[\w.-]+\.html$")
 
-PAGE = """<!doctype html><meta charset="utf-8"><title>Local Antigravity Memory</title>
+PAGE = """<!doctype html><meta charset="utf-8"><title>Homeport Memory</title>
 <style>body{font:16px system-ui;max-width:46rem;margin:2rem auto;padding:0 1rem}
 input{width:75%%;padding:.5rem}pre{white-space:pre-wrap;background:#f4f4f4;padding:.6rem;border-radius:6px}</style>
-<h1>Local Antigravity Memory</h1>
+<h1>Homeport Memory</h1>
 <p>Ask the memory fabric a question. Backend: <b>%(backend)s</b>.</p>
 <form id=f><input id=q placeholder="how does hardware offloading work?" autofocus> <button>Search</button></form>
 <div id=out></div>

@@ -6,6 +6,7 @@ through a port (`AppPorts.homeport`) and the root launcher wires it, so tests pa
 import contextlib
 import json
 import os
+import shutil
 import signal
 import sys
 import webbrowser
@@ -26,6 +27,8 @@ STARTUP_PARTS = ("Microsoft", "Windows", "Start Menu", "Programs", "Startup")
 LOGIN_FILE = "homeport.cmd"
 NOT_WINDOWS = "Start at login works on Windows only for now."
 NO_APPDATA = "Windows did not say where this user's Startup folder is."
+REINDEX_TIMEOUT_S = 600  # the reindex command gives a big project this long
+SAVE_TIMEOUT_S = 60  # the stop path gives the memory index this long, then closes without it
 
 
 def state_path(env=None, home=None):
@@ -138,6 +141,31 @@ def start_ollama(context=None, popen=None, environ=None):
     return _detached(popen or process.popen, ["ollama", "serve"], env=env).pid
 
 
+def start_pull(tag, popen=None):
+    """`ollama pull <tag>`, detached and windowless. A download can run for hours, so nothing waits for it."""
+    return _detached(popen or process.popen, ["ollama", "pull", tag]).pid
+
+
+def disk_gb(env=None, usage=None):
+    """(free, total) GB on the disk Ollama keeps models on, or (None, None) when it cannot be read."""
+    folder = Path((os.environ if env is None else env).get("OLLAMA_MODELS") or Path.home() / ".ollama" / "models")
+    while not folder.exists() and folder != folder.parent:
+        folder = folder.parent
+    try:
+        found = (usage or shutil.disk_usage)(folder)
+    except OSError:
+        return None, None
+    return found.free / 1024 ** 3, found.total / 1024 ** 3
+
+
+def read_text(path):
+    """A file's text, or None when it cannot be read."""
+    try:
+        return Path(path).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+
+
 def stop_pid(pid, run=None, killpg=None, is_windows=None):
     """Stop one process and its children. Windows: taskkill /T /F. Elsewhere: SIGTERM to its process group
     (the group id is the pid because it started in its own session)."""
@@ -150,19 +178,42 @@ def stop_pid(pid, run=None, killpg=None, is_windows=None):
     (killpg or os.killpg)(pid, signal.SIGTERM)
 
 
-def request_stop(saved, get_json=None):
-    """Ask the running Homeport to stop through its own loopback API: the same `stop` command the page sends,
-    with the state file's token, the page's own Origin and the JSON type. True when it answered."""
+def post_run(saved, line, confirm, get_json=None):
+    """One command sent to the running Homeport through its own loopback API, the same way the page sends it:
+    the state file's token, the page's own Origin and the JSON type. The reply, or None when there is none."""
     port, token = saved.get("page_port"), saved.get("token")
     if not isinstance(port, int) or not isinstance(token, str):
-        return False
+        return None
     headers = {"Content-Type": "application/json", "Origin": f"http://{HOST}:{port}", "X-Homeport-Token": token}
-    body = json.dumps({"line": "stop", "confirm": True}).encode("utf-8")
+    body = json.dumps({"line": line, "confirm": confirm}).encode("utf-8")
     try:
         reply = (get_json or http.get_json)(f"http://{HOST}:{port}/api/run", timeout=5, headers=headers, data=body)
     except Exception:
-        return False
-    return isinstance(reply, dict) and "msg" in reply
+        return None
+    return reply if isinstance(reply, dict) else None
+
+
+def request_stop(saved, get_json=None, line="stop"):
+    """Ask the running Homeport to stop. True when it answered."""
+    return "msg" in (post_run(saved, line, True, get_json) or {})
+
+
+def request_cut(saved, get_json=None):
+    """The same request, without waiting for an answer being written."""
+    return request_stop(saved, get_json, "stop now")
+
+
+def index_memory(project, *, timeout, keep_vectors=False, run=None, python=None, is_windows=None):
+    """`memory.py [--project P] index` as a quiet child. True when it ends cleanly; a child still running after
+    `timeout` seconds is killed by the runner, which raises. `keep_vectors` leaves unchanged files alone."""
+    is_windows = os.name == "nt" if is_windows is None else is_windows
+    exe = python or sys.executable
+    cmd = [_windowless(exe) if is_windows else exe, str(ROOT / "memory.py")]
+    cmd += (["--project", str(project)] if project else []) + ["index"] + (["--keep-vectors"] if keep_vectors else [])
+    kw = {"stdin": process.DEVNULL, "stdout": process.DEVNULL, "stderr": process.DEVNULL, "timeout": timeout}
+    if is_windows:
+        kw["creationflags"] = process.CREATE_NO_WINDOW
+    return (run or process.run)(cmd, **kw).returncode == 0
 
 
 def signal_stop(pid, kill=None):

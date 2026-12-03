@@ -1,5 +1,5 @@
 # Council of experts consensus manifest and execution record
-## Project: Google Antigravity Local autonomous agent platform
+## Project: Homeport autonomous agent platform
 
 > **Read this first**: this is a historical record from the first release, written by agent roles. It is not an independent audit. Where a claim below names something the repo does not contain, the text says so.
 

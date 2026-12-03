@@ -1,4 +1,4 @@
-# Google Antigravity Local - 1-Command PowerShell Bootstrap
+# Homeport - 1-Command PowerShell Bootstrap
 $ErrorActionPreference = "Stop"
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path

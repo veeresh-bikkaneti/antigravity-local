@@ -61,7 +61,7 @@ async def main():
     )
     
     print("==================================================")
-    print(" Google Antigravity - Local Autonomous Agent")
+    print(" Homeport - Local Autonomous Agent")
     print("==================================================")
     print(f"Server Endpoint : {base_url}")
     print(f"Inference Model : {model}")

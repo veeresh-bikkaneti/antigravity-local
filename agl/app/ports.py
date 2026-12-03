@@ -206,6 +206,14 @@ class AppPorts:
             return fn
         return lambda current, now=None: self._state.remember_upgrade_stay(current, now=now, path=self._upgrade_state_file)
 
+    def homeport_project(self, workspace):
+        """The folder the Homeport that run.py starts looks after: --workspace, else the folder run.py was started
+        from (this repo's workspace/ folder when that is the repo). None when that folder cannot be used."""
+        try:
+            return agent_setup.resolve_workspace(workspace, os.getcwd(), self.PROJECT_DIR, out=lambda *_: None)
+        except Exception:
+            return None
+
     # -- os wrappers, read at call time ----------------------------------------
     @property
     def environ_get(self):

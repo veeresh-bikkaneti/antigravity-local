@@ -59,7 +59,11 @@ def _restart(arg, ports, facts):
 
 
 def _stop(arg, ports, facts):
+    if arg == "now":
+        ports.cut_now()
     ports.request_stop()
+    if arg == "now":
+        return {"msg": "Stopping now. An answer being written is cut off, then Homeport closes and frees its ports."}
     return {"msg": "Stopping. Answers in progress get half a minute, then Homeport closes and frees its ports."}
 
 
@@ -76,12 +80,36 @@ def _login(arg, ports, facts):
             else "Homeport won't start at login. run.py still starts it."}
 
 
-def _not_built(arg, ports, facts):
-    return {"msg": commands.NOT_BUILT_MSG}
+def _reindex(arg, ports, facts):
+    try:
+        done = ports.reindex()
+    except Exception:  # a child that ran past its time limit, or could not start
+        done = False
+    return {"msg": "The memory index is rebuilt." if done
+            else "The memory index didn't rebuild. Run python memory.py with your project to see why."}
+
+
+def _rewire(arg, ports, facts):
+    changed = ports.rewire(arg)
+    return {"msg": f"{arg} now uses the pass-through. Restart it to pick that up." if changed
+            else f"{arg} already used the pass-through."}
+
+
+def _log(arg, ports, facts):
+    found = ports.read_log()
+    if not found["lines"]:
+        return {"msg": f"No log yet today. It would be at {found['path']}", "log": found}
+    return {"msg": f"Log file: {found['path']}", "log": found}
+
+
+def _get(arg, ports, facts):
+    ports.pull(arg)
+    return {"msg": f"Downloading {arg} in the background. It shows up under switch when it is done."}
 
 
 ACTIONS = {"unload": _unload, "switch": _switch, "keep": _keep, "test": _test, "context": _context,
-           "restart": _restart, "stop": _stop, "start": _start, "login": _login}
+           "restart": _restart, "stop": _stop, "start": _start, "login": _login, "reindex": _reindex,
+           "rewire": _rewire, "log": _log, "get": _get}
 
 
 def _decide_and_act(name, arg, confirm, ports):
@@ -90,7 +118,7 @@ def _decide_and_act(name, arg, confirm, ports):
     if "msg" in decision:
         return {"msg": decision["msg"]}
     if "ask" in decision and not confirm:
-        return {key: decision[key] for key in ("ask", "raw") if key in decision}
+        return {key: decision[key] for key in ("ask", "raw", "alt") if key in decision}
     try:
         return ACTIONS[decision["run"]](decision["arg"], ports, facts)
     except Exception as exc:  # a dead Ollama or a refused call must come back as words, not as a crash

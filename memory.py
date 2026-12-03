@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-memory.py - Embedded Hybrid Memory Engine for Local Antigravity Agent
+memory.py - Embedded Hybrid Memory Engine for Homeport
 Combines SQLite FTS5 (BM25 exact match) with dense semantic embeddings (Ollama or pure Python).
 Part of the 3-Tier Memory Fabric: Graphify (AST) + LLMWiki (Canonical) + SQLite Hybrid (RAG).
 
@@ -161,10 +161,11 @@ class MemoryIndexer:
 
         return chunks
 
-    def index_all(self, force: bool = False) -> dict:
+    def index_all(self, force: bool = False, keep_vectors: bool = False) -> dict:
         """Scan, chunk, and index all repository memory files."""
         return app_memory.index_all(
             force,
+            keep_vectors=keep_vectors,
             store=self.db,
             embedder=self.embedder,
             targets=self.collect_target_files(),
@@ -236,10 +237,10 @@ class MemorySearcher:
 REINDEX_HINT = memory_cli.REINDEX_HINT  # the text itself lives in agl.ui.memory_cli
 
 
-def _run_index(force: bool, embedder) -> dict:
+def _run_index(force: bool, embedder, keep_vectors: bool = False) -> dict:
     """Index; if the DB file is corrupt, move it aside to .bak and rebuild from scratch."""
     try:
-        return MemoryIndexer(memory_store.MemoryDatabase(DB_PATH), embedder).index_all(force=force)
+        return MemoryIndexer(memory_store.MemoryDatabase(DB_PATH), embedder).index_all(force=force, keep_vectors=keep_vectors)
     except memory_store.DatabaseError as e:
         msg = str(e).lower()
         if "malformed" not in msg and "not a database" not in msg:
@@ -264,7 +265,7 @@ def cmd_index(args):
     memory_cli.render_index_header()
     embedder = embeddings.EmbeddingProvider(OLLAMA_API_BASE)
     memory_cli.render_index_backend(embedder.mode)
-    stats = _run_index(args.force, embedder)
+    stats = _run_index(args.force, embedder, getattr(args, "keep_vectors", False))
     memory_cli.render_index_done(stats, DB_PATH)
 
 
@@ -382,7 +383,7 @@ def cmd_sync(args):
 # ==============================================================================
 
 def main():
-    parser = argparse.ArgumentParser(description="Antigravity Embedded Hybrid Memory Engine")
+    parser = argparse.ArgumentParser(description="Homeport Embedded Hybrid Memory Engine")
     parser.add_argument("--project", metavar="PATH",
                         help="index this project into <PATH>/.agl/memory instead of this repo")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -390,6 +391,8 @@ def main():
     # index
     p_index = subparsers.add_parser("index", help="Index or re-index repository memory")
     p_index.add_argument("--force", action="store_true", help="Force re-indexing of all files")
+    p_index.add_argument("--keep-vectors", action="store_true",
+                         help="Leave unchanged files as they are, even when another embedding backend is in use")
     p_index.set_defaults(func=cmd_index)
 
     # search

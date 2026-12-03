@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Local Antigravity: a coding agent that runs on your own machine</title>
-  <meta name="description" content="Local Antigravity runs the Google Antigravity SDK against a model on your own computer, served by Ollama. One command to set up, or one Docker image. Includes a step-by-step guide, the architecture diagrams, and a side-scrolling game that plays the same setup from zero to coding.">
+  <title>Homeport: a coding agent that runs on your own machine</title>
+  <meta name="description" content="Homeport runs the Google Antigravity SDK against a model on your own computer, served by Ollama. One command to set up, or one Docker image. Includes a step-by-step guide, the architecture diagrams, and a side-scrolling game that plays the same setup from zero to coding.">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#e4ddcf" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#1d1d20" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Local Antigravity: a coding agent that runs on your own machine">
+  <meta property="og:title" content="Homeport: a coding agent that runs on your own machine">
   <meta property="og:description" content="Run the Google Antigravity SDK against a local model with Ollama. Step-by-step guide, Docker image, and architecture diagrams.">
   <meta property="og:image" content="https://veeresh-bikkaneti.github.io/antigravity-local/og.png">
-  <meta property="og:image:alt" content="Local Antigravity: your coding agent, on your own machine">
+  <meta property="og:image:alt" content="Homeport: your coding agent, on your own machine">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e4ddcf'/%3E%3Crect x='9' y='9' width='14' height='14' fill='%23a8281e'/%3E%3C/svg%3E">
+  <link rel="icon" href="brand/homeport-mark.svg" type="image/svg+xml">
 </head>
 <body>
   <a class="skip" href="#guide">Skip to the guide</a>
@@ -27,7 +27,7 @@
     <span class="tag" data-anchor="model">Qwen model</span>
     <span class="tag" data-anchor="repo">Repo · run.bat</span>
     <span class="tag" data-anchor="app">Coding app</span>
-    <span class="tag" data-anchor="venv">.venv terminal</span>
+    <span class="tag" data-anchor="venv">venv terminal</span>
     <span class="tag" data-anchor="agent">Agent</span>
     <span class="tag" data-anchor="job">One job · Gate</span>
     <span class="tag" data-anchor="workspace">Your files</span>
@@ -36,7 +36,7 @@
   </div>
 
   <header class="bar">
-    <a class="mark" href="#top"><span class="seal" aria-hidden="true"></span>Local Antigravity</a>
+    <a class="mark" href="#top"><img class="logo" src="brand/homeport-mark.svg" alt="" width="28" height="28">Homeport</a>
     <nav aria-label="Page sections">
       <a href="game/">Game</a>
       <a href="#watch">Watch</a>
@@ -60,7 +60,7 @@
           <li>MIT license</li>
         </ul>
         <h1 id="hero-title">Your coding agent, on your own machine</h1>
-        <p class="lede">Local Antigravity runs the Google Antigravity SDK against a model on your computer, served by Ollama. Setup needs no cloud account and no API key.</p>
+        <p class="lede">Homeport runs the Google Antigravity SDK against a model on your computer, served by Ollama. Setup needs no cloud account and no API key.</p>
         <p class="actions">
           <a class="btn btn-primary" href="#guide">Start the guide</a>
           <a class="btn" href="docs/zero-to-coding.html">Zero to coding guide</a>
@@ -92,7 +92,7 @@
             <li class="stack-item" data-layer="8"><span class="lnum">8</span><span class="lname">Editor</span><span class="lstate"></span></li>
             <li class="stack-item" data-layer="7"><span class="lnum">7</span><span class="lname">One job · Gate</span><span class="lstate"></span></li>
             <li class="stack-item" data-layer="6"><span class="lnum">6</span><span class="lname">Agent</span><span class="lstate"></span></li>
-            <li class="stack-item" data-layer="5"><span class="lnum">5</span><span class="lname">.venv terminal</span><span class="lstate"></span></li>
+            <li class="stack-item" data-layer="5"><span class="lnum">5</span><span class="lname">venv terminal</span><span class="lstate"></span></li>
             <li class="stack-item" data-layer="4"><span class="lnum">4</span><span class="lname">Coding app</span><span class="lstate"></span></li>
             <li class="stack-item" data-layer="3"><span class="lnum">3</span><span class="lname">Repo · run.bat</span><span class="lstate"></span></li>
             <li class="stack-item" data-layer="2"><span class="lnum">2</span><span class="lname">Qwen model</span><span class="lstate"></span></li>
@@ -104,7 +104,7 @@
       <figure class="hero-art" aria-hidden="true">
         <svg class="hero-art-svg" viewBox="0 0 520 560" xmlns="http://www.w3.org/2000/svg" focusable="false">
         <ellipse class="ha-shadow" cx="200" cy="510" rx="160" ry="25"/>
-        <text class="ha-caption" x="200" y="570" text-anchor="middle">your machine</text>
+        <text class="ha-caption" x="200" y="552" text-anchor="middle">your machine</text>
         <g class="ha-layer" style="--i:0">
         <polygon class="ha-left" points="80,470 200,516 200,530 80,484"/><polygon class="ha-right" points="200,516 320,470 320,484 200,530"/><polygon class="ha-face" points="80,470 200,424 320,470 200,516"/>
         <text class="ha-num" x="200" y="475" text-anchor="middle">1</text>
@@ -134,7 +134,7 @@
         <polygon class="ha-left" points="80,332 200,378 200,392 80,346"/><polygon class="ha-right" points="200,378 320,332 320,346 200,392"/><polygon class="ha-face" points="80,332 200,286 320,332 200,378"/>
         <text class="ha-num" x="200" y="337" text-anchor="middle">5</text>
         <path class="ha-lead" d="M314 339 H340"/>
-        <text class="ha-label" x="348" y="344">.venv terminal</text>
+        <text class="ha-label" x="348" y="344">venv terminal</text>
         </g>
         <g class="ha-layer" style="--i:5">
         <polygon class="ha-left" points="80,286 200,332 200,346 80,300"/><polygon class="ha-right" points="200,332 320,286 320,300 200,346"/><polygon class="ha-face" points="80,286 200,240 320,286 200,332"/>
@@ -158,7 +158,7 @@
         <g class="ha-cloud">
         <path d="M402 92c-4-22 18-38 38-30 8-18 36-20 46 0 20-2 30 18 22 32 10 10 2 28-14 28h-86c-20 0-26-24-6-30z"/>
         <path class="ha-cut" d="M392 140 L506 52"/>
-        <text class="ha-cloud-label" x="452" y="158" text-anchor="middle">cloud: not used</text>
+        <text class="ha-cloud-label" x="452" y="32" text-anchor="middle">cloud: not used</text>
         </g>
         <path class="ha-signal" d="M62 154 V478"/>
         <circle class="ha-dot" cx="62" cy="154" r="5"/>
@@ -175,21 +175,18 @@
 
     <section class="watch" id="watch" aria-labelledby="watch-title">
       <h2 id="watch-title">Watch it in one minute</h2>
-      <p>The whole setup in under a minute, narrated: clone, run one command, and land in a coding agent that runs on your own machine.</p>
+      <p>Homeport on a real PC, in a minute or less: one chat goes to the local model, and you watch it arrive.</p>
       <video controls preload="metadata" poster="media/brag.jpg" aria-describedby="watch-transcript">
         <source src="media/brag.mp4" type="video/mp4">
         Your browser cannot play this video. <a href="media/brag.mp4">Download the MP4</a> or read the transcript below.
       </video>
       <details id="watch-transcript">
         <summary>Read the transcript</summary>
-        <p>Want a coding agent that runs on your own machine, with no API fees?</p>
-        <p>Clone the repo and run <code>run.bat</code>.</p>
-        <p>It checks your hardware, then picks a model that fits. Already have one? It reuses it, with no second download.</p>
-        <p>If Ollama isn't already running, it starts it for you, and sets up a virtual environment, so your Python stays tidy.</p>
-        <p>In a real terminal, the agent then proves itself. It writes a <code>workspace/index.html</code> file with its own tool calling. Small models sometimes skip the write. If so, run it again.</p>
-        <p>Finally, you land at a chat prompt. Ask for code, or ask it to read your files. With <code>--yes</code>, piped input or CI, setup stops before the demo and prints a <code>Ready:</code> line instead.</p>
-        <p>Prefer a browser? Run <code>python run.py --serve</code>. You get a search page and an API, on a free port.</p>
-        <p>Your code and prompts go only to a model on your own hardware. Install Ollama first if you don't have it. Then setup downloads the Python packages, and a model if you need one. Give it a few minutes.</p>
+        <p>The video has no narration. The Homeport page opens in a browser.</p>
+        <p>One chat goes through Homeport's pass-through to the model installed on this PC: "Write a Python function that reverses a string."</p>
+        <p>When the answer is done, the request shows up in the timeline.</p>
+        <p>Next, <code>help</code> goes into the command bar, and Homeport lists the commands you can type.</p>
+        <p>Last, <code>test</code> asks the loaded model to pass a small agent test. A slower PC may still be working on it when the video ends.</p>
       </details>
       <p class="credit">Music: "Happy Beats / Business Moves Vol. 1" by Sascha Ende (<a href="https://ende.app/en">ende.app</a>), CC BY 4.0.</p>
     </section>
@@ -233,8 +230,8 @@
 
         <li class="step" id="step-2" data-step="2" data-focus="model">
           <h3>Choose a model (optional)</h3>
-          <p>Step 3 picks a model that fits your machine, so you can skip this. On a normal terminal it shows a short menu where every row says Fast, Moderate or Slow (an estimate from the model's size and your memory) and Enter takes the pick for your machine; <code>--yes</code> skips the menu and never downloads. Not on Ollama? LM Studio, llama.cpp and vLLM work too: point <code>LOCAL_LLM_BASE_URL</code> at them and nothing gets downloaded. Want a model from Hugging Face? Type <code>hf.co/user/repo:quant</code> in the menu. To choose one yourself, pull the model <code>run.py</code> would pick: <code>qwen2.5-coder:14b</code> with 15 GB or more of VRAM (your graphics card's own memory), <code>qwen2.5-coder:7b</code> with 8 GB of VRAM or 16 GB of RAM, and <code>llama3.2:3b</code> otherwise. If you pick a Gemma model, tool calling is off, so it can chat but not edit files.</p>
-          <div class="code"><pre><code>ollama pull qwen2.5-coder:7b</code></pre><button class="copy" type="button" aria-label="Copy command: ollama pull qwen2.5-coder:7b">Copy</button></div>
+          <p>Step 3 picks a model that fits your machine, so you can skip this. On a normal terminal it shows a short menu where every row says fits GPU, part on CPU or mostly CPU (an estimate from the model's size and your memory) and Enter takes the pick for your machine; <code>--yes</code> skips the menu and never downloads. Not on Ollama? LM Studio, llama.cpp and vLLM work too: point <code>LOCAL_LLM_BASE_URL</code> at them and nothing gets downloaded. Want a model from Hugging Face? Type <code>hf.co/user/repo:quant</code> in the menu. To choose one yourself, pull the model <code>run.py</code> would pick: <code>qwen2.5-coder:14b</code> with 15 GB or more of VRAM (your graphics card's own memory), <code>qwen2.5-coder:7b</code> with 8 GB of VRAM or 16 GB of RAM, and <code>llama3.2:3b</code> otherwise. If you pick a Gemma model, tool calling is off, so it can chat but not edit files.</p>
+          <div class="code"><pre><code>ollama pull qwen2.5-coder:14b</code></pre><button class="copy" type="button" aria-label="Copy command: ollama pull qwen2.5-coder:14b">Copy</button></div>
           <p class="check">You should see the model in <code>ollama list</code>.</p>
           <p class="time">Depends on your connection</p>
         </li>
@@ -245,6 +242,7 @@
           <div class="code"><pre><code>git clone https://github.com/veeresh-bikkaneti/antigravity-local.git
 cd antigravity-local
 python run.py</code></pre><button class="copy" type="button" aria-label="Copy the three setup commands">Copy</button></div>
+          <p>After stage 2, <code>run.py</code> also starts Homeport, a live page about your local model, and prints <code>Homeport is running at http://127.0.0.1:11436.</code> with how to stop it. The port is whichever was free. Add <code>--no-monitor</code> to skip it, or <code>--monitor</code> to watch a terminal deck instead. <a href="docs/homeport.html">Read the Homeport guide</a>.</p>
           <p class="check">You should see a Homeport setup frame on each step (<code>step 1 of 5</code> through <code>step 5 of 5</code>), then a LEVEL CLEAR box, and then a <code>You&nbsp;&gt;</code> prompt. The box lists Model, Agent, Context when a window was read, Log, and Next. Type <code>exit</code> for now. On macOS and Linux, use <code>python3</code>. On Windows you can also run <code>.\run.ps1</code> or <code>run.bat</code>.</p>
           <p class="time">About 3 minutes the first time, not counting a model download. It goes quiet in the middle while packages install, and that is normal.</p>
           <p class="time">Prefer to do it by hand? <a href="docs/#step-by-step-manual-setup-optional-alternative">Manual setup</a>. Script blocked on Windows? See <a href="docs/#common-gotchas--troubleshooting">Set-ExecutionPolicy</a>.</p>
@@ -468,7 +466,7 @@ python run.py</code></pre><button class="copy" type="button" aria-label="Copy th
       <h2 id="limits-title">What it cannot do yet</h2>
       <p>These are measured limits from our own tests, not guesses.</p>
       <ul>
-        <li>Editing an existing file does not work reliably. With the default model, <code>qwen2.5:14b</code>, none of 14 attempts to edit a file, or to read one and write a new one, gave a correct result. Creating a new file from a plain prompt mostly works. Commit first and check <code>git diff</code>. A larger model may do better, and we have not tested one.</li>
+        <li>Editing an existing file does not work reliably. With <code>qwen2.5:14b</code>, none of 14 attempts to edit a file, or to read one and write a new one, gave a correct result. Creating a new file from a plain prompt mostly works. Commit first and check <code>git diff</code>. A larger model may do better, and we have not tested one. We have not re-run that test on <code>qwen2.5-coder:14b</code> (about 9 GB), the model this guide pulls.</li>
         <li>The Antigravity app and its IDE chat panel have no setting for a local model, and Google's plans page says bring-your-own-endpoint is not supported. Google's local-model support covers the SDK, which this project uses. In the IDE's built-in terminal, run <code>python &lt;path-to&gt;/antigravity-local/run.py --agent pi</code> from your project, or use our shell. The Antigravity and Gemini command-line tools can reach a local model only through a translating proxy. That route is experimental and we have not tested it.</li>
         <li>The extra coding agents (pi, OpenCode, Codex) are set up and tested offline. We have not yet measured how well they edit an existing file with your model, and all three want a context window of 64k tokens or more, which is larger than Ollama's default on most PCs.</li>
         <li>Only Windows 11 was tested. Native macOS and Linux, and the VS Code extension steps, are not tested yet. VS Code's built-in Ollama provider is deprecated, so the steps use the Ollama extension.</li>
@@ -517,7 +515,7 @@ python run.py</code></pre><button class="copy" type="button" aria-label="Copy th
   </main>
 
   <footer>
-    <p>Local Antigravity 1.2.4, MIT license. Built on <a href="https://ollama.com">Ollama</a> and the <a href="https://github.com/google-antigravity/antigravity-sdk-python">Google Antigravity SDK</a>. Diagrams by <a href="https://github.com/tt-a1i/archify">Archify</a>. This page uses <a href="https://threejs.org">Three.js</a> and <a href="https://gsap.com">GSAP</a>. <a href="game/">Play the zero-to-coding game</a>.</p>
+    <p>Homeport 1.2.4, MIT license. Built on <a href="https://ollama.com">Ollama</a> and the <a href="https://github.com/google-antigravity/antigravity-sdk-python">Google Antigravity SDK</a>. Diagrams by <a href="https://github.com/tt-a1i/archify">Archify</a>. This page uses <a href="https://threejs.org">Three.js</a> and <a href="https://gsap.com">GSAP</a>. <a href="game/">Play the zero-to-coding game</a>.</p>
   </footer>
 
   <div id="status" class="sr" role="status" aria-live="polite"></div>

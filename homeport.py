@@ -11,17 +11,22 @@ import collections
 import contextlib
 import functools
 import os
+import pathlib
 import signal
 import sys
 import threading
 import time
 import types
 
+import agent_setup
+import download_size
 import probe
 import relay
+import runlog
 from agl.app import homeport, homeport_actions
 from agl.app import homeport_life as life_app
-from agl.core import homeport_commands, homeport_settings, homeport_view, relay_trim, requests, usage, window_fit
+from agl.core import agent_config, homeport_commands, homeport_settings, homeport_tiles, homeport_view, pull_gate
+from agl.core import relay_trim, requests, usage, window_fit
 from agl.platform import config, homeport_log, homeport_server, homeport_wiring, ollama, relay_server
 from agl.platform import homeport_life as life
 from agl.platform import state as ledger
@@ -30,7 +35,7 @@ from agl.ui import homeport_deck
 DEFAULT_PORT = 11436
 PORT_SCAN = 19  # try this many ports after the first one
 HISTORY_KEEP = 50  # request rows the page and the deck read on each refresh
-STOP_LOOKS = 80  # `homeport.py stop` looks every half second for this many looks (forty seconds) before it gives up
+STOP_LOOKS = 200  # `homeport.py stop` looks every half second for 100 s: answers in flight (30) plus the index save (60)
 WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "agl", "ui", "homeport_web")
 
 
@@ -91,9 +96,11 @@ def _base():
 class Control:
     """What one running Homeport remembers for its stop path: that a stop was asked for, and the model it loaded."""
 
-    def __init__(self):
+    def __init__(self, project=None):
         self.stopping = threading.Event()
         self.loaded = None
+        self.cut = False  # `stop now`: do not wait for an answer being written
+        self.project = project  # --project: whose memory index the stop path saves
 
 
 def _state():
@@ -123,14 +130,73 @@ def _facts(ports, live, state=None):
     loaded = rows[0] if rows else None
     in_flight = live.tracker.in_flight if live else 0
     total_mb = ports.gpu.read_gpu().get("vram_total_mb")
-    vram_gb = total_mb / 1024 if isinstance(total_mb, (int, float)) and not isinstance(total_mb, bool) else None
-    installed = [{"name": d["name"], "fit": homeport_commands.fit_of(d.get("size_gb"), vram_gb)}
-                 for d in ports.ollama.installed_details().values()]
+    installed = _installed(ports, _vram_gb(total_mb))
     owns = bool(state.get("owns_ollama"))
     return {"state": usage.state(ports.ollama.check_service(), loaded, in_flight), "in_flight": in_flight,
             "loaded": loaded.get("name") if loaded else None, "owns_ollama": owns,
             "ollama_pid": state.get("ollama_pid") if owns else None, "installed": installed,
-            "vram_after": functools.partial(_vram_after, loaded, total_mb)}
+            "vram_after": functools.partial(_vram_after, loaded, total_mb),
+            "pass_port": _pass_port(live, state), "plan": _pull_plan}
+
+
+def _pass_port(live, state):
+    """This process's pass-through, else the one a running Homeport recorded (the deck has none of its own)."""
+    if live:
+        return live.port
+    pid = state.get("pid")
+    return state.get("pass_port") if pid and life.pid_alive(pid) else None
+
+
+def _installed(ports, vram_gb):
+    return [{"name": d["name"], "fit": homeport_commands.fit_of(d.get("size_gb"), vram_gb)}
+            for d in ports.ollama.installed_details().values()]
+
+
+def _vram_gb(total_mb):
+    return total_mb / 1024 if isinstance(total_mb, (int, float)) and not isinstance(total_mb, bool) else None
+
+
+def _pull_plan(tag, resolve=None, disk=None):
+    """Size and free disk for the question `get` asks, through the same disk rule the download gate uses."""
+    found = (resolve or download_size.resolve)(tag, None)
+    free, total = (disk or life.disk_gb)()
+    if free is None:
+        return {"ok": False, "why": "The free disk space could not be read, so nothing is downloaded.", "raw": ""}
+    ok, _after = pull_gate.check_disk({"free_disk_gb": free, "disk_total_gb": total, "size_gb": found and found["gb"]})
+    size = pull_gate.size_line(found["gb"], found["source"]) if found else "not reported"
+    return {"ok": ok, "why": "There isn't enough free disk space for that model, so nothing is downloaded.",
+            "raw": f"size: {size}; free disk: {free:.0f} GB"}
+
+
+def _rewire(write, name, model, port):
+    """Point one agent's config at the pass-through's actual port. True when a file changed."""
+    return bool(write(name, model, f"http://{homeport_server.HOST}:{port}/v1").changed)
+
+
+def _read_log():
+    path = runlog.log_path(str(life.ROOT / "logs"))
+    return homeport_tiles.log_tail(path, life.read_text(path), os.path.expanduser("~"))
+
+
+def _agent_texts():
+    home = pathlib.Path.home()
+    return {name: [life.read_text(path) for path, _merge in agent_config.targets(
+        name, home, None, agent_setup.OPENCODE_SCHEMA, None)] for name in homeport_commands.REWIRABLE}
+
+
+def _rewirable():
+    """The agents already set up for a local model, else every agent Homeport can set up."""
+    found = homeport_tiles.agent_rows(_agent_texts(), None)
+    return [row["name"] for row in found] or homeport_commands.REWIRABLE
+
+
+def _extras(ports, snap, project, pass_port):
+    """What the tiles, the completion lists and the log tab draw, read fresh for each snapshot. Read-only."""
+    saved = life.read_text(os.path.join(project, ".agl", "checkpoint.md")) if project else None
+    return dict(snap, installed=_installed(ports, _vram_gb((snap.get("gpu") or {}).get("vram_total_mb"))),
+                window=(snap.get("model") or {}).get("context_length"), log=_read_log(),
+                checkpoint=homeport_tiles.progress(saved) if saved else None,
+                agents=homeport_tiles.agent_rows(_agent_texts(), pass_port))
 
 
 def _test_model(base, name):
@@ -191,13 +257,18 @@ def _action_ports(ports, live, control=None):
         control.loaded = name
 
     return types.SimpleNamespace(
-        facts=lambda: _facts(ports, live, _state()), unload=functools.partial(ollama.unload, base_url=base),
+        facts=lambda: dict(_facts(ports, live, _state()), project=control.project), unload=functools.partial(ollama.unload, base_url=base),
         preload=functools.partial(ollama.preload, base_url=base),
         keep=lambda: homeport_settings.merge(ports.store.load())["keep"],
         test_model=functools.partial(_test_model, base),
         restart=lambda context: _restart_ollama(ports, control, base, context),
-        request_stop=control.stopping.set, start=_start_ollama, login=lambda on: _set_login(ports, on),
-        mark_loaded=mark_loaded)
+        request_stop=control.stopping.set, cut_now=functools.partial(setattr, control, "cut", True),
+        start=_start_ollama, login=lambda on: _set_login(ports, on),
+        mark_loaded=mark_loaded, pull=lambda tag: life.start_pull(tag), read_log=_read_log,
+        reindex=lambda: life.index_memory(control.project, timeout=life.REINDEX_TIMEOUT_S),
+        rewire=lambda name: _rewire(agent_setup.write_config, name, ports.ollama.loaded_models()[0]["name"],
+                                   _pass_port(live, _state())),
+        choices=lambda: homeport_commands.choices(_facts(ports, live)["installed"], _rewirable()))
 
 
 def _window(ports):
@@ -262,16 +333,26 @@ def _stdin_lines():
 
 def _deck_command(line, pending, actions):
     """(message, pending line) after one typed line. A question waits for y or yes; anything else cancels it."""
+    if pending is None and line.endswith(chr(9)):
+        found = homeport_commands.complete(line.rstrip(chr(9)), actions.choices())
+        return ("  |  ".join(found) if found else "Nothing completes that."), None
     if pending is not None:
-        if line.strip().lower() not in ("y", "yes"):
+        word = line.strip().lower()
+        if word == "now" and pending.strip().lower() == "stop":
+            line, confirm = "stop now", True
+        elif word in ("y", "yes"):
+            line, confirm = pending, True
+        else:
             return "Cancelled.", None
-        line, confirm = pending, True
     else:
         confirm = False
     reply = homeport_actions.run(line, confirm, ports=actions)
     if "ask" in reply:
-        question = f"{reply['ask']} Type y to go ahead, anything else cancels."
+        more = " Type now to cut it off." if "alt" in reply else ""
+        question = f"{reply['ask']} Type y to go ahead, anything else cancels.{more}"
         return ([question, reply["raw"]] if reply.get("raw") else question), line
+    if reply.get("log", {}).get("lines"):
+        return [reply.get("msg", ""), *reply["log"]["lines"]], None
     return reply.get("msg", ""), None
 
 
@@ -279,7 +360,7 @@ def _deck(ports, args, out, sleep, plain, commands=None):
     """Draw the terminal deck once per refresh until Ctrl+C or a `stop`: one out() call per frame. Typed lines
     (Enter) run through the command engine; the answer shows under the prompt."""
     clear = "" if plain else "\x1b[H\x1b[2J"
-    control = Control()
+    control = Control(args.project)
     actions, message, pending = _action_ports(ports, None, control), "", None
     try:
         while True:
@@ -289,14 +370,14 @@ def _deck(ports, args, out, sleep, plain, commands=None):
                 life_app.stop(_stop_steps(control, None, {}, _base(), False), _state())
                 out("Homeport stopped.")
                 return 0
-            view = homeport_view.build(_snapshot(ports))
+            view = homeport_view.build(_extras(ports, _snapshot(ports), args.project, None))
             out(clear + "\n".join(homeport_deck.render(view, drawer=args.drawer, plain=plain, message=message)))
             sleep(view["refresh_s"])
     except KeyboardInterrupt:
         return 0
 
 
-def main(argv=None, out=print, wait=None, sleep=None, commands=None):
+def main(argv=None, out=print, wait=None, sleep=None, commands=None, ask=None):
     ap = argparse.ArgumentParser(prog="homeport.py", description="Homeport: a live page for your local model service.")
     ap.add_argument("--port", type=int, default=None, help="the first port to try (default: the saved port, else 11436)")
     ap.add_argument("--once", action="store_true", help="print the verdict and the readings once, then exit")
@@ -306,9 +387,10 @@ def main(argv=None, out=print, wait=None, sleep=None, commands=None):
     ap.add_argument("command", nargs="?", choices=["stop"], help="stop: end the Homeport that is running")
     ap.add_argument("--background", action="store_true", help="print nothing (run.py and start at login use this)")
     ap.add_argument("--ollama-pid", type=int, default=None, help="the pid of the Ollama run.py started, so Homeport may restart it")
+    ap.add_argument("--project", default=None, help="a project folder: its memory index is saved when Homeport stops")
     args = ap.parse_args(argv)
     if args.command == "stop":
-        return _stop_running(out)
+        return _stop_running(out, ask=ask)
     ports = _ports()
     if args.once:
         return _print_once(ports, out)
@@ -348,13 +430,17 @@ def _stop_steps(control, live, servers, base, wrote_state):
 
     def wait_idle(seconds):
         end = time.monotonic() + seconds
-        while live is not None and live.tracker.in_flight and time.monotonic() < end:
+        while not control.cut and live is not None and live.tracker.in_flight and time.monotonic() < end:
             time.sleep(0.25)
+
+    def save_index():
+        if control.project:
+            life.index_memory(control.project, timeout=life.SAVE_TIMEOUT_S, keep_vectors=True)
 
     return types.SimpleNamespace(
         refuse_new=lambda: shut("relay", False), wait_idle=wait_idle, close_passthrough=lambda: shut("relay", True),
         loaded_by_us=lambda: control.loaded, unload=functools.partial(ollama.unload, base_url=base),
-        stop_ollama=life.stop_pid, save_index=lambda: None,
+        stop_ollama=life.stop_pid, save_index=save_index,
         delete_state=life.delete_state if wrote_state else (lambda: None),
         free_ports=lambda: (shut("page", False), shut("page", True)))
 
@@ -373,7 +459,18 @@ def _wait(control, wait):
         pass
 
 
-def _stop_running(out, sleep=None):
+def _wants_cut(saved, ask):
+    """True when an answer is being written and the person at the terminal says cut it. Waiting is the default."""
+    if "alt" not in (life.post_run(saved, "stop", False) or {}):
+        return False
+    try:
+        answer = ask("An answer is still being written. Cut it off now instead of waiting? [y/N] ")
+    except EOFError:
+        return False
+    return answer.strip().lower() in ("y", "yes")
+
+
+def _stop_running(out, sleep=None, ask=None):
     """`python homeport.py stop`: ask the running Homeport through the loopback API with the state file's token,
     fall back to a signal, then wait for its state file to go."""
     sleep = sleep or time.sleep
@@ -382,7 +479,8 @@ def _stop_running(out, sleep=None):
         life.delete_state()
         out("Homeport isn't running.")
         return 0
-    if not life.request_stop(saved):
+    send = life.request_cut if ask and _wants_cut(saved, ask) else life.request_stop
+    if not send(saved):
         life.signal_stop(saved["pid"])
     for _ in range(STOP_LOOKS):
         if life.read_state() is None or not life.pid_alive(saved["pid"]):
@@ -403,8 +501,8 @@ def _serve(args, ports, out, wait):
         return 0
     start = _start_port(args, ports)
     tracker = homeport_log.Tracker()
-    live, control = Live(tracker, _history(ports)), Control()
-    snap = homeport_server.cached(lambda: _snapshot(ports, live))
+    live, control = Live(tracker, _history(ports)), Control(args.project)
+    snap = homeport_server.cached(lambda: _extras(ports, _snapshot(ports, live), control.project, live.port))
     actions = _action_ports(ports, live, control)
     handlers = {"snapshot": snap, "view": lambda: {**homeport_view.build(snap()), "login": _login_view()},
                 "run": lambda line, confirm: homeport_actions.run(line, confirm, ports=actions)}
@@ -430,4 +528,4 @@ def _serve(args, ports, out, wait):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(ask=input if sys.stdin and sys.stdin.isatty() else None))

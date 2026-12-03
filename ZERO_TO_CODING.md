@@ -1,4 +1,4 @@
-# From zero to start coding with local Google Antigravity agent
+# From zero to start coding with Homeport
 
 > A start-to-finish guide to setting up and using a private AI pair programmer on your own machine. It runs on the official Google Antigravity SDK (`google-antigravity`) and local open-source models (Ollama, LM Studio, vLLM).
 
@@ -185,7 +185,7 @@ python code_agent.py --workspace "C:\path\to\my-app"
 ### Example interactive session:
 ```text
 ============================================================================
- 🚀 Google Antigravity - Local Developer Coding Shell
+ 🚀 Homeport - Local Developer Coding Shell
 ============================================================================
  • Server Endpoint : http://localhost:11434/v1
  • Active Model    : qwen2.5:14b
@@ -432,7 +432,7 @@ if sys.platform == "win32":
 
 ## 10. Docker clean-room test drive
 
-To run the whole Antigravity Local stack in a disposable container without touching your host's Python environments, use the 1-command Docker test drive.
+To run the whole Homeport stack in a disposable container without touching your host's Python environments, use the 1-command Docker test drive.
 
 The exact command differs by shell (CMD, PowerShell, Git Bash, macOS, Linux), so it lives in one place. See the [README Docker section](README.md#1-command-docker-clean-room-test-drive). The one-liner that works everywhere: `python tests/e2e.py docker`.
 

@@ -62,10 +62,11 @@ def _purge_vanished(store, conn, targets, repo_root):
     return purged
 
 
-def _is_current(row, mtime, force, embed_mode):
-    """True when the row is here, not forced, unchanged on disk and embedded by this same backend."""
+def _is_current(row, mtime, force, embed_mode, keep_vectors=False):
+    """True when the row is here, not forced, unchanged on disk and embedded by this same backend. With
+    `keep_vectors` an unchanged file stays as it is, whatever embedded it."""
     return bool(row and not force and abs(row["mtime"] - mtime) < 1e-4
-                and row["embed_mode"] == embed_mode)
+                and (keep_vectors or row["embed_mode"] == embed_mode))
 
 
 def _warn_backend_change(row, embed_mode, rel_path, warn):
@@ -85,12 +86,12 @@ def _store_chunks(store, conn, doc_id, raw_chunks, embedder):
     return dims
 
 
-def _index_document(store, conn, file_path, category, *, embedder, repo_root, chunk, warn, force):
+def _index_document(store, conn, file_path, category, *, embedder, repo_root, chunk, warn, force, keep_vectors):
     """Index one target file: (skipped, chunks stored). Skipped means 'already current', not 'empty'."""
     rel_path = _rel_path(file_path, repo_root)
     mtime = file_path.stat().st_mtime
     row = store.document_row(conn, rel_path)  # Check if already indexed and up to date
-    if _is_current(row, mtime, force, embedder.mode):
+    if _is_current(row, mtime, force, embedder.mode, keep_vectors):
         return True, 0
     _warn_backend_change(row, embedder.mode, rel_path, warn)
     if row:  # Delete existing entries for this doc
@@ -109,7 +110,7 @@ def _index_document(store, conn, file_path, category, *, embedder, repo_root, ch
     return False, len(raw_chunks)
 
 
-def index_all(force=False, *, store, embedder, targets, repo_root, chunk, warn):
+def index_all(force=False, *, store, embedder, targets, repo_root, chunk, warn, keep_vectors=False):
     """Index every target file; returns the run's stats (indexed, skipped, chunks, purged, in that order)."""
     stats = {"indexed": 0, "skipped": 0, "chunks": 0, "purged": 0}
     with store.get_connection() as conn:
@@ -117,7 +118,8 @@ def index_all(force=False, *, store, embedder, targets, repo_root, chunk, warn):
         stats["purged"] += _purge_vanished(store, conn, targets, repo_root)
         for file_path, category in targets:
             skipped, stored = _index_document(store, conn, file_path, category, embedder=embedder,
-                                              repo_root=repo_root, chunk=chunk, warn=warn, force=force)
+                                              repo_root=repo_root, chunk=chunk, warn=warn, force=force,
+                                              keep_vectors=keep_vectors)
             if skipped:
                 stats["skipped"] += 1
             elif stored:

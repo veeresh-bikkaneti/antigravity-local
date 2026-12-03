@@ -3,20 +3,24 @@
 decide() turns a typed command and the facts about Homeport into one of three answers: a plain message,
 a question to ask first, or a command to run. Numbers never appear in these sentences.
 """
+import re
+
 from agl.core import menu
 
 COMMANDS = ("switch", "unload", "context", "test", "keep", "reindex", "rewire", "restart", "log", "get", "stop",
             "start", "help")
 WORDS = {"context": ("16k", "32k", "64k", "128k"), "keep": ("loaded", "5m"), "restart": ("ollama",), "test": ("all",)}
+REWIRABLE = ("pi", "opencode")  # the agents whose config file we write
+TAG = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]*(:[A-Za-z0-9._-]+)?")  # a model tag that cannot be read as a flag
 TAKES_ARGS = ("switch", "context", "test", "keep", "rewire", "restart", "get")
 CONTEXT_TOKENS = {"16k": 16384, "32k": 32768, "64k": 65536, "128k": 131072}
 WORKS_WHEN_STOPPED = ("start", "help", "log", "login")
-NOT_BUILT_MSG = "That command isn't built yet."
 STOPPED_MSG = "Everything is stopped. Type start first."
 MANUAL_CONTEXT = ("Homeport didn't start Ollama, so it won't restart it. To change the notebook size, set "
                   "OLLAMA_CONTEXT_LENGTH in Ollama's own settings and restart Ollama yourself.")
 MANUAL_RESTART = "Homeport didn't start Ollama, so it won't restart it. Quit Ollama from the tray and open it again."
 CUT_OFF = "An answer is still being written."
+CUT_NOW = {"label": "Cut now", "line": "stop now"}  # the second choice beside waiting
 
 
 def parse(line):
@@ -36,6 +40,13 @@ def complete(line, choices=None):
         return []
     return [f"{name.lower()} {word}" for word in words if word.lower().startswith(rest.lower())
             and not word.startswith("<")]
+
+
+def choices(installed, agents):
+    """The words each command's argument completes to. `get` takes any typed name, so it offers none."""
+    names = [m["name"] for m in installed]
+    return {**{name: list(words) for name, words in WORDS.items()}, "switch": names, "test": ["all", *names],
+            "rewire": list(agents), "get": []}
 
 
 def fit_of(size_gb, vram_gb, ram_gb=None):
@@ -144,9 +155,16 @@ def _keep(arg, facts):
 
 
 def _stop(arg, facts):
-    lead = f"{CUT_OFF} It gets half a minute to finish, then it is cut off. " if _busy(facts) else ""
-    return _ask(f"{lead}Stop everything? Homeport closes the pass-through, unloads the model it loaded, stops Ollama "
-                "only if it started it, saves memory and frees its ports.", "stop", "")
+    """Waiting for an answer in flight is the default; `stop now`, offered only while one is, ends it at once."""
+    if arg.lower() == "now":
+        return _ask("Stop everything now? An answer still being written is cut off at once.", "stop", "now")
+    lead = (f"{CUT_OFF} It gets half a minute to finish, then it is cut off. To end it at once, pick Cut now "
+            "or say stop now. ") if _busy(facts) else ""
+    reply = _ask(f"{lead}Stop everything? Homeport closes the pass-through, unloads the model it loaded, stops Ollama "
+                 "only if it started it, saves memory and frees its ports.", "stop", "")
+    if _busy(facts):
+        reply["alt"] = dict(CUT_NOW)
+    return reply
 
 
 def _start(arg, facts):
@@ -165,13 +183,44 @@ def _help(arg, facts):
     return _msg("Commands: " + ", ".join(COMMANDS) + ".")
 
 
-def _not_built(arg, facts):
-    return _msg(NOT_BUILT_MSG)
+def _reindex(arg, facts):
+    if not facts.get("project"):
+        return _msg("Homeport has no project folder. Start it with python homeport.py --project and your folder.")
+    return _run("reindex", "")
+
+
+def _rewire(arg, facts):
+    name = arg.lower()
+    if name not in REWIRABLE:
+        return _msg("Homeport can rewire pi and opencode. Type rewire and press Tab.")
+    if not facts.get("pass_port"):
+        return _msg("The pass-through isn't running, so there is nothing to point the agent at.")
+    if not facts.get("loaded"):
+        return _msg("Load a model first, so the agent has one to use. Type switch and press Tab.")
+    return _ask(f"Point {name} at the pass-through? Its config file is changed, and a copy of the first one is kept.",
+                "rewire", name, f"base URL: http://127.0.0.1:{facts['pass_port']}/v1")
+
+
+def _log(arg, facts):
+    return _run("log", "")
+
+
+def _get(arg, facts):
+    if not TAG.fullmatch(arg) or ".." in arg or not arg.isascii():
+        return _msg("Name one model to download: type get and then its tag.")
+    if any(m["name"] == arg for m in facts.get("installed") or []):
+        return _msg(f"{arg} is already on this PC.")
+    if not callable(facts.get("plan")):
+        return _msg("Downloads aren't available right now.")
+    plan = facts["plan"](arg)
+    if not plan["ok"]:
+        return _msg(plan["why"])
+    return _ask(f"Download {arg}? It takes disk space and can run for a long while.", "get", arg, plan["raw"])
 
 
 DECIDERS = {"switch": _switch, "unload": _unload, "context": _context, "test": _test, "keep": _keep,
-            "restart": _restart, "stop": _stop, "help": _help, "reindex": _not_built, "rewire": _not_built,
-            "log": _not_built, "get": _not_built, "start": _start, "login": _login}
+            "restart": _restart, "stop": _stop, "help": _help, "reindex": _reindex, "rewire": _rewire,
+            "log": _log, "get": _get, "start": _start, "login": _login}
 
 
 def decide(name, arg, facts):

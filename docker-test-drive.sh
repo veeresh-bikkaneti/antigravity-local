@@ -2,7 +2,7 @@
 set -e
 
 echo "=================================================================="
-echo " 🐳 DOCKER TEST DRIVE: Antigravity Local Environment Verification"
+echo " 🐳 DOCKER TEST DRIVE: Homeport Environment Verification"
 echo "=================================================================="
 
 cd /app

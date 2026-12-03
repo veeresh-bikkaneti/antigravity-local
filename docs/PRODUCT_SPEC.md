@@ -1,4 +1,4 @@
-# Google Antigravity Local: product specification
+# Homeport: product specification
 ## Refined autonomous product specification (v1.0.0)
 
 > **Governance**: Drafted with a swarm of agents and a council of expert roles. See the [consensus manifest](CONSENSUS_MANIFEST.md) for what that record does and does not verify.
@@ -14,7 +14,7 @@
 > - **Vision:** local AI coding as easy as starting a game, and never stuck on an old model.
 > - **Mission:** bootstrap, pick, pull only with your yes, serve, wire any agent, keep shared memory current, and recommend upgrades, all in a guided wizard with plain, readable logs and an arcade feel.
 
-Google Antigravity Local pulls the official `google-antigravity` SDK off Google Cloud Gemini and points it at local open-weights models (Nanbeige, Qwen 2.5 Coder, DeepSeek, Codestral, Command R, Gemma 2) served by Ollama. Inference runs on your machine. Setup still downloads Python packages, Ollama, and the model, so you need internet for that part.
+Homeport pulls the official `google-antigravity` SDK off Google Cloud Gemini and points it at local open-weights models (Nanbeige, Qwen 2.5 Coder, DeepSeek, Codestral, Command R, Gemma 2) served by Ollama. Inference runs on your machine. Setup still downloads Python packages, Ollama, and the model, so you need internet for that part.
 
 ### Core value pillars
 1. One command setup. `run.bat`, `run.ps1`, `run.sh`, or `python run.py` creates a virtualenv, checks hardware, starts Ollama, picks a model, and opens an agent REPL. Plan on a few minutes plus the model download. The 14B model is roughly 9 GB.

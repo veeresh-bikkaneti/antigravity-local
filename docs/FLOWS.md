@@ -1,6 +1,6 @@
 # System Execution Flows & Lifecycles
 
-This document walks through the lifecycle and execution flows of Antigravity Local, step by step. The standalone diagram HTML files are generated and can lag behind this text. The Mermaid blocks here follow the current code.
+This document walks through the lifecycle and execution flows of Homeport, step by step. The standalone diagram HTML files are generated and can lag behind this text. The Mermaid blocks here follow the current code.
 
 > Interactive Archify visualizations. Open the standalone HTML files in your browser to zoom, toggle dark/light themes, and trace signals live:
 > - [1-Command Bootstrap Workflow (HTML)](diagrams/bootstrap-workflow.html)
@@ -420,7 +420,7 @@ The server has no authentication. Keep it on `127.0.0.1`, or publish the Docker 
 
 The GitHub Pages site (`site/`, Vite) is documentation, not a runtime path. It is built with `npm run build` and published from `site/dist`. The game is a static page at `site/public/game/index.html`, served at `/game/` and linked from the homepage hero, nav, game section, and footer.
 
-The game walks the same nine steps as Flow 1, as a side-scroller: run the launcher, pull Ollama, pull `qwen2.5-coder:14b`, serve on `:11434`, wire the endpoint for the Antigravity Harness, start the Agent, watch the Agent call Ollama and receive a `tool_call`, write a file through the Policy Gate, and land in Memory + Editor with a Hello World in the IDE. Each station is guarded by the system it sets up, and clearing it collects that system's tool into a pocket that fills to POCKET FULL. The game runs no Ollama, pulls no model, and writes no files. To actually set up, follow Flow 1.
+The game walks the same eight steps as the home page guide, as a side-scroller: install Python, Git and Ollama, choose a model, clone and run setup, use the model in a coding app, activate the virtual environment, chat with the agent, give it one job (a `tool_call` that writes a file through the Policy Gate), and use it from your editor with a Hello World at the end. Each station is guarded by the system it sets up, and clearing it collects that system's tool into a pocket that fills to POCKET FULL. The game runs no Ollama, pulls no model, and writes no files. To actually set up, follow Flow 1.
 
 One publishing rule to remember: Vite copies `site/public/` verbatim into `site/dist`. A page placed directly under `site/` is not published. That is why the game 404'd when it was first added at `site/game/index.html`, and why it lives in `site/public/game/` now.
 
@@ -437,6 +437,14 @@ Setup prints five steps: Environment, Server, Model, Context, and Launch. Each s
 ```
 
 Step 1 ends with a check and `Python {major}.{minor} venv ready`. Step 2 ends with a check and `Ollama is answering on this PC`.
+
+Once Ollama answers, `run.py` also starts [Homeport](HOMEPORT.md), a live page about your local model, and prints one line:
+
+```
+Homeport is running at http://127.0.0.1:11436. Type stop there, or run python homeport.py stop, to end it.
+```
+
+The browser opens once per Homeport start, and a second run reuses the same Homeport. `--no-monitor` skips it for one run. `--monitor` draws the terminal deck in this window until Ctrl+C instead, and skips the model picker. The port is whichever was free, so trust the line over the example.
 
 The model step's first line is `Pick the model your coding agent will use`. The list has ON THIS PC, WORTH DOWNLOADING, and MORE. The current row has an arrow. Fit words are `fits GPU`, `part on CPU`, and `mostly CPU`. The capability column says `edits files` or `chat only`. Notes are `current`, `best fit`, or `slow here`. Extras are m, i, and h. There is no legend and no star. A sample of that list is in the README, under "Reading the model menu".
 
