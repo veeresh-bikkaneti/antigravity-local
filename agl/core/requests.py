@@ -2,6 +2,7 @@
 
 Pure functions on plain dicts. Rows arrive oldest first (the order Tracker.recent and load give).
 """
+import json
 
 KEYS = ("t", "agent", "endpoint", "model", "prompt", "reused", "answer", "read_s", "write_s", "status")
 
@@ -62,3 +63,108 @@ def inspector(row):
         "speed": speed(row),
         "reuse_pct": reuse_pct(row),
     }
+
+
+# Agent name guessed from a User-Agent substring. An inferred table, not checked against each tool's real header.
+AGENTS = (
+    ("aider", "aider"),
+    ("copilot", "copilot"),
+    ("continue", "continue"),
+    ("cline", "cline"),
+    ("roo-code", "roo-code"),
+    ("claude-cli", "claude-code"),
+    ("claude-code", "claude-code"),
+    ("opencode", "opencode"),
+    ("cursor", "cursor"),
+)
+NS = 1_000_000_000
+
+
+def agent_name(user_agent):
+    """The agent a User-Agent header names, or "other" when no entry in AGENTS matches."""
+    text = (user_agent or "").lower()
+    for needle, name in AGENTS:
+        if needle in text:
+            return name
+    return "other"
+
+
+def _count(value):
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _secs(ns):
+    if isinstance(ns, bool) or not isinstance(ns, (int, float)):
+        return None
+    return round(ns / NS, 3)
+
+
+def _span(start, end):
+    if start is None or end is None:
+        return None
+    return round(end - start, 3)
+
+
+def meta_for(path, raw, user_agent, start):
+    """The facts a request starts with: path, model from the body, monotonic start and agent. Never the prompt text."""
+    try:
+        body = json.loads(raw.decode("utf-8")) if raw else None
+    except ValueError:
+        body = None
+    model = body.get("model") if isinstance(body, dict) else None
+    return {"path": path, "model": model if isinstance(model, str) else None, "start": start, "first": None,
+            "end": None, "agent": agent_name(user_agent), "cut": False, "http_status": None}
+
+
+def last_object(tail):
+    """The last JSON object in a reply tail (NDJSON lines or SSE data lines), or None."""
+    for raw in reversed(tail.decode("utf-8", "replace").splitlines()):
+        line = raw.strip()
+        if line.startswith("data:"):
+            line = line[5:].strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            obj = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(obj, dict):
+            return obj
+    return None
+
+
+def _native(final):
+    return {"prompt": _count(final.get("prompt_eval_count")), "reused": _count(final.get("prompt_eval_cached_count")),
+            "answer": _count(final.get("eval_count")), "read_s": _secs(final.get("prompt_eval_duration")),
+            "write_s": _secs(final.get("eval_duration"))}
+
+
+def _openai(final):
+    usage = final.get("usage") if isinstance(final.get("usage"), dict) else {}
+    details = usage.get("prompt_tokens_details") if isinstance(usage.get("prompt_tokens_details"), dict) else {}
+    return {"prompt": _count(usage.get("prompt_tokens")), "reused": _count(details.get("cached_tokens")),
+            "answer": _count(usage.get("completion_tokens")), "read_s": None, "write_s": None}
+
+
+def _status(meta):
+    if meta.get("cut"):
+        return "Cut"
+    status = meta.get("http_status")
+    return "Error" if isinstance(status, int) and status >= 400 else "Done"
+
+
+def row_for(meta, final=None):
+    """One log row (the homeport_log schema) from meta_for's facts, the end time and the reply's last object.
+
+    Counts come only from the reply's own numbers; a missing count stays None. Times fall back to the pass-through's
+    own clock (read = start to first byte, write = first byte to end) when the reply reports none.
+    """
+    final = final if isinstance(final, dict) else {}
+    native = "eval_count" in final or "prompt_eval_count" in final
+    counts = _native(final) if native else _openai(final)
+    spans = {"read_s": _span(meta.get("start"), meta.get("first")), "write_s": _span(meta.get("first"), meta.get("end"))}
+    for key, value in spans.items():
+        if counts[key] is None:
+            counts[key] = value
+    return {"t": None, "agent": meta.get("agent") or "other", "endpoint": meta.get("path"),
+            "model": meta.get("model"), **counts, "status": _status(meta)}

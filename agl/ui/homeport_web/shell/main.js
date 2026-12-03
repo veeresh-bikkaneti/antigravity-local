@@ -5,10 +5,14 @@ import * as island from "../components/island.js";
 import * as path from "../components/path.js";
 import * as budget from "../components/budget.js";
 import * as needs from "../components/needs.js";
+import * as timeline from "../components/timeline.js";
+import * as inspector from "../components/inspector.js";
+import * as commandBar from "../components/command-bar.js";
+import { say, ask, post } from "../ui/actions.js";
 import { $ } from "../ui/dom.js";
 
-// Actions stay disabled until the command endpoint exists (a later step).
-const COMMANDS_READY = false;
+// Actions stay disabled until the command endpoint exists. It does now.
+const COMMANDS_READY = true;
 
 const SLOTS = [
   ["status", status],
@@ -16,6 +20,9 @@ const SLOTS = [
   ["path", path],
   ["budget", budget],
   ["needs", needs],
+  ["timeline", timeline],
+  ["inspector", inspector],
+  ["command-bar", commandBar],
 ];
 const MIN_DELAY_MS = 500;
 const RETRY_MS = 3000;
@@ -26,6 +33,8 @@ const THEME_VALUES = ["auto", "light", "dark"];
 let token = "";
 let mounted = false;
 let state = "connecting";
+let lastView = null;
+let picked = null; // the request row the user opened, by position in view.requests.rows
 
 function readToken() {
   const meta = document.querySelector('meta[name="homeport-token"]');
@@ -93,7 +102,9 @@ function applyGate() {
 
 function render(view) {
   if (!mounted) mountAll();
-  for (const [, comp] of SLOTS) comp.update(view);
+  lastView = view;
+  const shown = { ...view, picked };
+  for (const [, comp] of SLOTS) comp.update(shown);
   applyGate();
 }
 
@@ -120,15 +131,50 @@ async function poll() {
   window.setTimeout(poll, delay);
 }
 
-function route(cmd) {
-  if (!COMMANDS_READY || !cmd) return;
-  // Later step: post cmd to the server, then refresh the view.
+// One command at a time is the engine's rule; the page just posts and shows what comes back.
+async function route(line, confirm = false) {
+  if (!COMMANDS_READY || !line) return;
+  try {
+    const reply = await post(token, line, confirm);
+    if (reply.ask) ask(reply.ask, () => route(line, true));
+    else say(reply.msg || "");
+  } catch (error) {
+    say(String(error.message));
+  }
+}
+
+function pick(node) {
+  picked = Number(node.getAttribute("data-req"));
+  if (lastView) render(lastView);
 }
 
 document.addEventListener("click", (event) => {
+  const bar = event.target.closest("[data-req]");
+  if (bar) {
+    pick(bar);
+    return;
+  }
   const btn = event.target.closest("[data-cmd]");
   if (!btn || btn.disabled) return;
   route(btn.getAttribute("data-cmd"));
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  const bar = event.target.closest("[data-req]");
+  if (!bar) return;
+  event.preventDefault();
+  pick(bar);
+});
+
+document.addEventListener("submit", (event) => {
+  const form = event.target.closest("form[data-cmd-form]");
+  if (!form) return;
+  event.preventDefault();
+  const input = form.elements.namedItem("line");
+  const line = input.value.trim();
+  input.value = "";
+  route(line);
 });
 
 readToken();

@@ -22,12 +22,13 @@ def _context_fill(loaded, requests):
     return usage.context_fill(used, loaded.get("context_length"))
 
 
-def snapshot(ports, requests=None, in_flight=0) -> dict:
+def snapshot(ports, requests=None, in_flight=0, pass_port=None) -> dict:
     """Build the Homeport snapshot: state, service flag, loaded model, VRAM split, context fill,
     GPU readings, merged settings and plain-words captions. The result is JSON-safe.
 
     `requests` is the pass-through's request log (dicts with model, prompt, answer token counts,
-    newest last) or None; `in_flight` is how many requests are being answered right now."""
+    newest last) or None; `in_flight` is how many requests are being answered right now;
+    `pass_port` is the port the pass-through listens on, or None when it is not running."""
     service_up = bool(ports.ollama.check_service())
     rows = ports.ollama.loaded_models()
     loaded = rows[0] if rows else None
@@ -46,5 +47,9 @@ def snapshot(ports, requests=None, in_flight=0) -> dict:
         "settings": settings,
         "in_flight": count,
     }
+    if requests is not None:
+        result["requests"] = list(requests)
+    if pass_port is not None:
+        result["pass_port"] = pass_port
     result["captions"] = usage.captions(result)
     return result

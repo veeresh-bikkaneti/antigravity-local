@@ -8,6 +8,13 @@ digit-free except inside a model's own name. A reading that is missing says "not
 import re
 from datetime import datetime, timezone
 
+from agl.core import homeport_commands, requests as request_math
+
+SLOW_TOKENS_PER_S = 5  # under this many answer tokens a second, answers are called slow (same line as agl/app/probe.py:51)
+EVENT_LIMIT = 20
+STATUS_EVENTS = {"Done": ("INFO", "was answered"), "Cut": ("WARN", "was cut off by the app"),
+                 "Error": ("WARN", "failed")}
+UNKNOWN_APP = "an app Homeport does not know yet"
 WORDS = {"STOPPED": "Stopped", "UNLOADED": "Unloaded", "LOADING": "Loading", "IDLE": "Ready", "GEN": "Generating"}
 VERDICTS = {
     "STOPPED": "Nothing is running. The local model service does not answer.",
@@ -133,7 +140,61 @@ def _card(spills, hot, ctx_len, gpu):
     return _line("card", tone, " ".join(sentences), _gpu_raw(gpu), action)
 
 
-def _stations(state, name, model, countdown, vram, gpu, hot, spills):
+def _who(agent):
+    """The agent's name for a sentence; the table's "other" and a missing name read as an unknown app."""
+    return agent if agent and agent != "other" else UNKNOWN_APP
+
+
+def _clock(stamp):
+    """HH:MM:SS in local time from a logged ISO stamp, or dashes when the stamp is not a time."""
+    when = _parse_time(stamp)
+    return "--:--:--" if when is None else when.astimezone().strftime("%H:%M:%S")
+
+
+def _events(rows):
+    """One event per finished request, oldest first, the newest EVENT_LIMIT of them."""
+    out = []
+    for row in rows[-EVENT_LIMIT:]:
+        level, phrase = STATUS_EVENTS.get(row.get("status"), ("INFO", "ended"))
+        out.append({"t": _clock(row.get("t")), "level": level, "text": f"A request from {_who(row.get('agent'))} {phrase}."})
+    return out
+
+
+def _requests(rows):
+    """The page's request panel: newest-first rows, timeline bars, and the numbers of the newest request."""
+    if not rows:
+        return {"rows": [], "bars": [], "selected": None}
+    return {"rows": request_math.view_rows(rows), "bars": request_math.timeline_bars(rows),
+            "selected": request_math.inspector(rows[-1])}
+
+
+def _request_lines(rows):
+    """The speed and agent lines of the newest request. A reading the log does not hold leaves its line out."""
+    if not rows:
+        return []
+    newest, out = rows[-1], []
+    speed = request_math.speed(newest)
+    if speed is not None:
+        slow = speed < SLOW_TOKENS_PER_S
+        out.append(_line("faster", "amber" if slow else "teal",
+                         "Answers are slow right now." if slow else "Answers are coming at a steady pace.",
+                         f"{speed:g} tokens per second, last request"))
+    if newest.get("agent"):
+        out.append(_line("agent", "violet", f"The last request came from {_who(newest['agent'])}.",
+                         f"agent: {newest['agent']}"))
+    return out
+
+
+def _pass_station(port, in_flight):
+    """The pass-through station: its port and how many requests it is answering, or "not running"."""
+    if port is None:
+        return {"id": "pass", "title": "Pass-through", "value": "not reported",
+                "sub": "Not running in this build", "dot": "off"}
+    sub = f"{in_flight} answering now" if in_flight else "waiting for a request"
+    return {"id": "pass", "title": "Pass-through", "value": f"port {port}", "sub": sub, "dot": "ok"}
+
+
+def _stations(state, name, model, countdown, vram, gpu, hot, spills, pass_station):
     up = state != "STOPPED"
     if not up:
         ollama_sub = "Nothing answers on its port"
@@ -153,8 +214,7 @@ def _stations(state, name, model, countdown, vram, gpu, hot, spills):
     return [
         {"id": "agents", "title": "Agents", "value": "not reported",
          "sub": "No agent list in this build", "dot": "off"},
-        {"id": "pass", "title": "Pass-through", "value": "not reported",
-         "sub": "Not running in this build", "dot": "off"},
+        pass_station,
         {"id": "ollama", "title": "Ollama", "value": "running" if up else "not reachable",
          "sub": ollama_sub, "dot": "ok" if up else "bad"},
         {"id": "model", "title": name or "No model", "value": WORDS[state], "sub": model_sub, "dot": model_dot},
@@ -216,20 +276,24 @@ def build(snapshot, now=None) -> dict:
     hot = temp is not None and temp >= hot_at
     spills = bool(vram.get("spills")) and has_model
 
+    rows = snapshot.get("requests") or []
+    pass_station = _pass_station(snapshot.get("pass_port"), snapshot.get("in_flight") or 0)
     lines = [_workshop(state, name, countdown if state == "IDLE" else None)]
     if has_model:
         lines.append(_notebook(fill, ctx_len, alert_pct))
         lines.append(_card(spills, hot, ctx_len, gpu))
+    lines.extend(_request_lines(rows))
     return {
         "state": state,
         "word": WORDS.get(state, state),
         "verdict": VERDICTS.get(state, "").replace("{name}", name or "The model"),
         "lines": lines,
-        "stations": _stations(state, name, model or None, countdown, vram, gpu, hot, spills),
+        "stations": _stations(state, name, model or None, countdown, vram, gpu, hot, spills, pass_station),
         "budget": _budget(model, vram, fill if has_model else None, ctx_len, alert_pct),
         "needs": _needs(state, name, spills, fill, ctx_len, alert_pct),
-        "events": [],
-        "requests": [],
+        "events": _events(rows),
+        "requests": _requests(rows),
+        "commands": list(homeport_commands.COMMANDS),
         "tiles": {},
         "refresh_s": settings.get("refresh_s", 1),
     }

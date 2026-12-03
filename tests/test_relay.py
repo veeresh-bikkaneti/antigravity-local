@@ -116,7 +116,7 @@ class RoundTrip(unittest.TestCase):
         self.addCleanup(self.ollama.server_close)
         self.addCleanup(self.ollama.shutdown)
         self.logs = []
-        self.relay = relay_server.serve(0, f"http://127.0.0.1:{self.ollama.server_port}", 8192,
+        self.relay, _ = relay_server.serve(0, f"http://127.0.0.1:{self.ollama.server_port}", 8192,
                                         trim=relay_trim.trim, patch_show=relay_trim.patch_show,
                                         chat_paths=relay_trim.CHAT_PATHS, loopback_host=relay_trim.loopback_host,
                                         log=self.logs.append)

@@ -35,7 +35,7 @@ def _view(state, requests=(), events=()):
             "vram": usage.vram_split(size, size_vram), "context_fill": 20 if model else None,
             "gpu": GPU_OK, "settings": homeport_settings.merge({}), "captions": [], "in_flight": 0}
     view = homeport_view.build(snap, now=NOW)
-    view["requests"] = list(requests)
+    view["requests"] = {"rows": list(requests), "bars": [], "selected": None}
     view["events"] = list(events)
     return view
 
@@ -87,6 +87,13 @@ class TestFrame(unittest.TestCase):
         view = _view("IDLE")
         self.assertIn(NO_REQUESTS, _frame(view, drawer=1))
         self.assertIn("No events yet.", _frame(view, drawer=5))
+
+    def test_empty_requests_point_an_app_at_the_pass_through_when_it_runs(self):
+        view = _view("IDLE")
+        for station in view["stations"]:
+            if station["id"] == "pass":
+                station.update(value="port 11435", dot="ok")
+        self.assertIn("No requests yet. Point a coding app at the pass-through address.", _frame(view, drawer=1))
 
     def test_tab_line_marks_the_active_drawer_and_prompt_is_there(self):
         frame = _frame(_view("IDLE", REQUESTS, EVENTS), drawer=2)

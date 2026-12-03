@@ -109,7 +109,7 @@ class HomeportWebTests(unittest.TestCase):
 
     def test_shell_holds_the_command_gate(self):
         text = read(MAIN)
-        self.assertRegex(text, r"const COMMANDS_READY = false;")
+        self.assertRegex(text, r"const COMMANDS_READY = true;")
         self.assertIn("Available in a later step", text)
 
     def test_motion_rules_stop_animation(self):
