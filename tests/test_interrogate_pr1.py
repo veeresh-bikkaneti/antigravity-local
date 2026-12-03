@@ -25,6 +25,7 @@ import quant_pick  # noqa: E402
 import run  # noqa: E402
 import test_pull_flow  # noqa: E402
 import test_run  # noqa: E402
+from homeport_fakes import fake_homeport  # noqa: E402
 from agl.app import pick  # noqa: E402
 from agl.platform import hardware as platform_hardware  # noqa: E402
 from agl.platform import hub  # noqa: E402
@@ -531,6 +532,9 @@ class HubStateIsolation(unittest.TestCase):
 
 
 class MainNeverCrashes(unittest.TestCase):
+    def setUp(self):
+        fake_homeport(self)  # no real homeport.py, no browser tab
+
     def run_main(self, argv, stdin, **kw):
         h = test_pull_flow.NeverDownloads("main_with")
         try:

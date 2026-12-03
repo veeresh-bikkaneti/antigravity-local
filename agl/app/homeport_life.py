@@ -1,0 +1,97 @@
+"""Homeport lifecycle, app side: reuse a healthy Homeport or start one, stop in order, restart an owned Ollama.
+
+Every effect goes through a ports object (the platform module in real runs, a fake in tests). No I/O here.
+"""
+
+HOST = "127.0.0.1"
+WAIT_TRIES = 25  # how often run.py looks for the new Homeport's state file ...
+WAIT_STEP = 0.4  # ... and how long it sleeps between looks: ten seconds in all
+STOP_WAIT_S = 30  # answers in flight get this long to finish before the pass-through closes
+ADDRESS_LINE = "Homeport is running at {url}. Type stop there, or run python homeport.py stop, to end it."
+LATE_LINE = "Homeport didn't come up in time. Run python homeport.py to see why."
+
+
+def _usable(life, state):
+    return life.pid_alive(state.get("pid")) and life.healthy(state.get("page_port"))
+
+
+def _wait_for_state(life, sleep):
+    for _ in range(WAIT_TRIES):
+        state = life.read_state()
+        if state and state.get("page_port"):
+            return state
+        sleep(WAIT_STEP)
+    return None
+
+
+def ensure(life, *, owned_pid=None, open_browser, sleep, out):
+    """Reuse a healthy Homeport or start one. Prints one line, opens the browser once, returns the page URL
+    (None when a new Homeport never came up). `owned_pid` is the `ollama serve` pid run.py started, if any."""
+    state = life.read_state()
+    if state is not None and not _usable(life, state):
+        life.delete_state()
+        state = None
+    if state is None:
+        life.spawn(["--background"] + (["--ollama-pid", str(owned_pid)] if owned_pid else []))
+        state = _wait_for_state(life, sleep)
+        if state is None:
+            out(LATE_LINE)
+            return None
+    elif owned_pid:
+        life.merge_state({"owns_ollama": True, "ollama_pid": owned_pid})
+    url = f"http://{HOST}:{state['page_port']}"
+    out(ADDRESS_LINE.format(url=url))
+    if not state.get("opened"):
+        life.merge_state({"opened": True})
+        open_browser(url)
+    return url
+
+
+def after_step_2(args, backend, *, ports, out):
+    """The one call run.py's step 2 makes once Ollama answers. Nothing starts with --monitor (the deck runs in
+    the foreground instead), with --no-monitor, for a server that is not Ollama, or when no port is wired."""
+    life = getattr(ports, "homeport", None)
+    if life is None or backend == "openai" or getattr(args, "monitor", False) or getattr(args, "no_monitor", False):
+        return None
+    return ensure(life, owned_pid=getattr(ports, "owned_ollama_pid", None), open_browser=ports.open_browser,
+                  sleep=ports.time.sleep, out=out)
+
+
+def stop(steps, facts):
+    """The stopping path, in order: refuse new requests, wait for answers in flight, close the pass-through,
+    unload the model only if Homeport loaded it, stop Ollama only if run.py or Homeport started it (that pid
+    only), save the memory index, delete the state file, free the ports. A failing step never skips the last
+    three: a stale state file or a held port is worse than an unloaded model."""
+    steps.refuse_new()
+    steps.wait_idle(STOP_WAIT_S)
+    steps.close_passthrough()
+    name = steps.loaded_by_us()
+    if name:
+        _try(steps.unload, name)
+    if facts.get("owns_ollama") and facts.get("ollama_pid"):
+        _try(steps.stop_ollama, facts["ollama_pid"])
+    for last in (steps.save_index, steps.delete_state, steps.free_ports):
+        _try(last)
+
+
+def _try(step, *args):
+    try:
+        step(*args)
+    except Exception:  # one failed step must not skip the ones after it
+        pass
+
+
+def restart_ollama(ports, context, *, model, keep):
+    """Restart the Ollama this tool started: stop the recorded pid only, start a new one (with the context size
+    in its environment when given), record its pid, wait for it to answer, then load `model` again.
+    Raises OSError when Ollama is not ours, or does not come back."""
+    state = ports.read_state() or {}
+    pid = state.get("ollama_pid")
+    if not (state.get("owns_ollama") and pid and ports.pid_alive(pid)):
+        raise OSError("Ollama is not ours to restart")
+    ports.stop_pid(pid)
+    ports.merge_state({"ollama_pid": ports.start_ollama(context)})
+    if not ports.wait_service():
+        raise OSError("Ollama did not come back")
+    if model:
+        ports.preload(model, keep)

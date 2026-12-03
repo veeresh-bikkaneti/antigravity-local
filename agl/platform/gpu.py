@@ -47,6 +47,7 @@ def read_gpu(check_output=process.check_output, which=shutil.which, on_wsl=None)
             text = check_output(
                 [binary, f"--query-gpu={NVIDIA_SMI_FIELDS}", "--format=csv,noheader,nounits"],
                 text=True, stderr=process.DEVNULL, timeout=10,
+                creationflags=process.CREATE_NO_WINDOW,  # a background Homeport must not flash a window per reading
             )
         except Exception:
             return _no_readings(binary)

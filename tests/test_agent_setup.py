@@ -16,8 +16,10 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tests"))
 import agent_setup as ags  # noqa: E402
 import run  # noqa: E402
+from homeport_fakes import fake_homeport  # noqa: E402
 import agl.app.agent
 import agl.app.bootstrap
 import agl.app.probe
@@ -824,6 +826,9 @@ class ClaudeFlags(unittest.TestCase):
 
 
 class RunPyHooks(unittest.TestCase):
+    def setUp(self):
+        fake_homeport(self)  # no real homeport.py, no browser tab
+
     def test_flag_parses_and_defaults_to_shell(self):
         self.assertEqual(run.parse_args([]).agent, "shell")
         self.assertEqual(run.parse_args(["--agent", "pi"]).agent, "pi")

@@ -3,13 +3,15 @@
 
 `python homeport.py --once` prints the verdict and the readings and exits. `python homeport.py` starts the
 page on 127.0.0.1 and prints the address actually used. Ports are scanned: the saved `port` setting (or
-11436) first, then the next 19 when one is busy. Nothing here changes Ollama.
+11436) first, then the next 19 when one is busy. `python homeport.py stop` ends a running Homeport. Homeport
+only restarts or stops an Ollama that run.py (or Homeport itself) started; any other Ollama is left alone.
 """
 import argparse
 import collections
 import contextlib
 import functools
 import os
+import signal
 import sys
 import threading
 import time
@@ -18,14 +20,17 @@ import types
 import probe
 import relay
 from agl.app import homeport, homeport_actions
-from agl.core import homeport_commands, homeport_settings, homeport_view, relay_trim, requests, usage
+from agl.app import homeport_life as life_app
+from agl.core import homeport_commands, homeport_settings, homeport_view, relay_trim, requests, usage, window_fit
 from agl.platform import config, homeport_log, homeport_server, homeport_wiring, ollama, relay_server
+from agl.platform import homeport_life as life
 from agl.platform import state as ledger
 from agl.ui import homeport_deck
 
 DEFAULT_PORT = 11436
 PORT_SCAN = 19  # try this many ports after the first one
 HISTORY_KEEP = 50  # request rows the page and the deck read on each refresh
+STOP_LOOKS = 80  # `homeport.py stop` looks every half second for this many looks (forty seconds) before it gives up
 WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "agl", "ui", "homeport_web")
 
 
@@ -83,9 +88,36 @@ def _base():
     return homeport_wiring.loopback_base(config.ollama_api_base())
 
 
-def _facts(ports, live):
+class Control:
+    """What one running Homeport remembers for its stop path: that a stop was asked for, and the model it loaded."""
+
+    def __init__(self):
+        self.stopping = threading.Event()
+        self.loaded = None
+
+
+def _state():
+    """The state file, with owns_ollama cleared when the Ollama pid it records is gone."""
+    saved = life.read_state() or {}
+    if saved.get("owns_ollama") and not life.pid_alive(saved.get("ollama_pid")):
+        saved = dict(saved, owns_ollama=False)
+    return saved
+
+
+def _vram_after(loaded, total_mb, tokens):
+    """The "VRAM after" raw line for a window of `tokens`: the loaded model's weights (its size less the cache it
+    holds now) plus the cache for the new window, from the model's own shape. "not reported" when any part is missing."""
+    shown = ollama.show(loaded["name"], _base()) if loaded else None
+    per_token = window_fit.kv_bytes_per_token((shown or {}).get("model_info"))
+    size, now = (loaded or {}).get("size"), (loaded or {}).get("context_length")
+    weights = size - per_token * now if per_token and isinstance(size, int) and isinstance(now, int) else None
+    return homeport_commands.vram_line(weights, per_token, tokens, total_mb)
+
+
+def _facts(ports, live, state=None):
     """What the command engine decides from: state, requests in flight, the loaded model, installed models and
-    their fit on this card. Homeport does not start Ollama yet, so it never owns it."""
+    their fit on this card, and whether run.py (or Homeport) started the Ollama that is running."""
+    state = state or {}
     ports.begin()
     rows = ports.ollama.loaded_models()
     loaded = rows[0] if rows else None
@@ -94,8 +126,11 @@ def _facts(ports, live):
     vram_gb = total_mb / 1024 if isinstance(total_mb, (int, float)) and not isinstance(total_mb, bool) else None
     installed = [{"name": d["name"], "fit": homeport_commands.fit_of(d.get("size_gb"), vram_gb)}
                  for d in ports.ollama.installed_details().values()]
+    owns = bool(state.get("owns_ollama"))
     return {"state": usage.state(ports.ollama.check_service(), loaded, in_flight), "in_flight": in_flight,
-            "loaded": loaded.get("name") if loaded else None, "owns_ollama": False, "installed": installed}
+            "loaded": loaded.get("name") if loaded else None, "owns_ollama": owns,
+            "ollama_pid": state.get("ollama_pid") if owns else None, "installed": installed,
+            "vram_after": functools.partial(_vram_after, loaded, total_mb)}
 
 
 def _test_model(base, name):
@@ -105,18 +140,64 @@ def _test_model(base, name):
     return result
 
 
-def _cannot_restart(context):
-    raise OSError("Homeport did not start Ollama")
+def _wait_service(base, tries=15, sleep=None):
+    """True once Ollama answers on `base`, looking once a second for up to `tries` seconds."""
+    sleep = sleep or time.sleep
+    for _ in range(tries):
+        if ollama.check_service(base, timeout=1):
+            return True
+        sleep(1)
+    return False
 
 
-def _action_ports(ports, live):
+def _restart_ollama(ports, control, base, context):
+    """Restart the Ollama we started, with the `context` word's size (None for a plain restart), then load the
+    model that was loaded. Raises OSError when it is not ours: the engine already refuses that before asking."""
+    ports.begin()
+    rows = ports.ollama.loaded_models()
+    model = rows[0]["name"] if rows else None
+    steps = types.SimpleNamespace(
+        read_state=_state, pid_alive=life.pid_alive, stop_pid=life.stop_pid, start_ollama=life.start_ollama,
+        merge_state=life.merge_state, wait_service=lambda: _wait_service(base),
+        preload=functools.partial(ollama.preload, base_url=base))
+    keep = homeport_settings.merge(ports.store.load())["keep"]
+    life_app.restart_ollama(steps, homeport_commands.CONTEXT_TOKENS.get(context), model=model, keep=keep)
+    control.loaded = model or control.loaded
+
+
+def _start_ollama():
+    """Start Ollama when nothing answers; from then on it is ours to stop and restart."""
+    life.merge_state({"owns_ollama": True, "ollama_pid": life.start_ollama(None)})
+
+
+def _set_login(ports, on):
+    """Write or remove the Startup-folder file, and keep the `start` setting in step with it."""
+    now = life.login_set(on)
+    if now["available"]:
+        ports.store.save(dict(ports.store.load(), start="boot" if now["on"] else "demand"))
+    return now
+
+
+def _login_view():
+    now = life.login_state()
+    return {"label": "Start at login", "available": now["available"], "on": now["on"], "reason": now["reason"] or ""}
+
+
+def _action_ports(ports, live, control=None):
     """The ports the command engine runs through, wired here and nowhere else."""
-    base = _base()
+    base, control = _base(), control or Control()
+
+    def mark_loaded(name):
+        control.loaded = name
+
     return types.SimpleNamespace(
-        facts=lambda: _facts(ports, live), unload=functools.partial(ollama.unload, base_url=base),
+        facts=lambda: _facts(ports, live, _state()), unload=functools.partial(ollama.unload, base_url=base),
         preload=functools.partial(ollama.preload, base_url=base),
         keep=lambda: homeport_settings.merge(ports.store.load())["keep"],
-        test_model=functools.partial(_test_model, base), restart=_cannot_restart)
+        test_model=functools.partial(_test_model, base),
+        restart=lambda context: _restart_ollama(ports, control, base, context),
+        request_stop=control.stopping.set, start=_start_ollama, login=lambda on: _set_login(ports, on),
+        mark_loaded=mark_loaded)
 
 
 def _window(ports):
@@ -189,19 +270,25 @@ def _deck_command(line, pending, actions):
         confirm = False
     reply = homeport_actions.run(line, confirm, ports=actions)
     if "ask" in reply:
-        return f"{reply['ask']} Type y to go ahead, anything else cancels.", line
+        question = f"{reply['ask']} Type y to go ahead, anything else cancels."
+        return ([question, reply["raw"]] if reply.get("raw") else question), line
     return reply.get("msg", ""), None
 
 
 def _deck(ports, args, out, sleep, plain, commands=None):
-    """Draw the terminal deck once per refresh until Ctrl+C: one out() call per frame. Typed lines (Enter) run
-    through the command engine; the answer shows under the prompt."""
+    """Draw the terminal deck once per refresh until Ctrl+C or a `stop`: one out() call per frame. Typed lines
+    (Enter) run through the command engine; the answer shows under the prompt."""
     clear = "" if plain else "\x1b[H\x1b[2J"
-    actions, message, pending = _action_ports(ports, None), "", None
+    control = Control()
+    actions, message, pending = _action_ports(ports, None, control), "", None
     try:
         while True:
             for line in commands() if commands else []:
                 message, pending = _deck_command(line, pending, actions)
+            if control.stopping.is_set():
+                life_app.stop(_stop_steps(control, None, {}, _base(), False), _state())
+                out("Homeport stopped.")
+                return 0
             view = homeport_view.build(_snapshot(ports))
             out(clear + "\n".join(homeport_deck.render(view, drawer=args.drawer, plain=plain, message=message)))
             sleep(view["refresh_s"])
@@ -216,7 +303,12 @@ def main(argv=None, out=print, wait=None, sleep=None, commands=None):
     ap.add_argument("--deck", action="store_true", help="draw the terminal deck and refresh it until Ctrl+C")
     ap.add_argument("--plain", action="store_true", help="no colour, ASCII only (NO_COLOR also sets this)")
     ap.add_argument("--drawer", type=int, choices=range(6), default=0, metavar="N", help="deck drawer 0-5 (default 0)")
+    ap.add_argument("command", nargs="?", choices=["stop"], help="stop: end the Homeport that is running")
+    ap.add_argument("--background", action="store_true", help="print nothing (run.py and start at login use this)")
+    ap.add_argument("--ollama-pid", type=int, default=None, help="the pid of the Ollama run.py started, so Homeport may restart it")
     args = ap.parse_args(argv)
+    if args.command == "stop":
+        return _stop_running(out)
     ports = _ports()
     if args.once:
         return _print_once(ports, out)
@@ -226,18 +318,99 @@ def main(argv=None, out=print, wait=None, sleep=None, commands=None):
     return _serve(args, ports, out, wait)
 
 
+def _running_url():
+    """The page address of a healthy Homeport the state file points at, or None."""
+    saved = life.read_state()
+    if saved and life.pid_alive(saved.get("pid")) and life.healthy(saved.get("page_port")):
+        return f"http://{homeport_server.HOST}:{saved['page_port']}"
+    return None
+
+
+def _record_state(port, pass_port, token, ollama_pid):
+    """Write homeport-state.json: who we are, where we listen, the token, and the Ollama we may restart (the one
+    run.py just told us about, else the one an earlier state file recorded). False when the disk refuses."""
+    old = life.read_state() or {}
+    owned = ollama_pid or (old.get("ollama_pid") if old.get("owns_ollama") else None)
+    try:
+        life.write_state({"pid": os.getpid(), "page_port": port, "pass_port": pass_port, "token": token,
+                          "started": int(time.time()), "owns_ollama": bool(owned), "ollama_pid": owned})
+    except OSError:
+        return False
+    return True
+
+
+def _stop_steps(control, live, servers, base, wrote_state):
+    """The stopping steps wired to what this process holds. `servers` maps "relay" and "page" to running servers."""
+    def shut(name, close):
+        running = servers.get(name)
+        if running is not None:
+            (running.server_close if close else running.shutdown)()
+
+    def wait_idle(seconds):
+        end = time.monotonic() + seconds
+        while live is not None and live.tracker.in_flight and time.monotonic() < end:
+            time.sleep(0.25)
+
+    return types.SimpleNamespace(
+        refuse_new=lambda: shut("relay", False), wait_idle=wait_idle, close_passthrough=lambda: shut("relay", True),
+        loaded_by_us=lambda: control.loaded, unload=functools.partial(ollama.unload, base_url=base),
+        stop_ollama=life.stop_pid, save_index=lambda: None,
+        delete_state=life.delete_state if wrote_state else (lambda: None),
+        free_ports=lambda: (shut("page", False), shut("page", True)))
+
+
+def _wait(control, wait):
+    """Block until a stop is asked for: a `stop` command, a signal, or Ctrl+C (which raises here)."""
+    if wait:
+        wait()
+        return
+    for name in ("SIGTERM", "SIGBREAK"):
+        sig = getattr(signal, name, None)
+        if sig is not None:
+            with contextlib.suppress(ValueError, OSError):
+                signal.signal(sig, lambda *_: control.stopping.set())
+    while not control.stopping.wait(1.0):  # a timed wait, so Ctrl+C still gets through on Windows
+        pass
+
+
+def _stop_running(out, sleep=None):
+    """`python homeport.py stop`: ask the running Homeport through the loopback API with the state file's token,
+    fall back to a signal, then wait for its state file to go."""
+    sleep = sleep or time.sleep
+    saved = life.read_state()
+    if not saved or not life.pid_alive(saved.get("pid")):
+        life.delete_state()
+        out("Homeport isn't running.")
+        return 0
+    if not life.request_stop(saved):
+        life.signal_stop(saved["pid"])
+    for _ in range(STOP_LOOKS):
+        if life.read_state() is None or not life.pid_alive(saved["pid"]):
+            out("Homeport stopped.")
+            return 0
+        sleep(0.5)
+    out("Homeport is still stopping. Answers in progress get half a minute; run python homeport.py stop again to check.")
+    return 1
+
+
 def _serve(args, ports, out, wait):
-    """Serve the page, start the pass-through beside it, and stop both on Ctrl+C."""
+    """Serve the page, start the pass-through beside it, record the state file, and stop in order when a `stop`
+    command, a signal or Ctrl+C asks."""
+    out = (lambda *_: None) if args.background else out
+    running = _running_url()
+    if running:
+        out(f"Homeport is already running at {running}. Run python homeport.py stop to end it.")
+        return 0
     start = _start_port(args, ports)
     tracker = homeport_log.Tracker()
-    live = Live(tracker, _history(ports))
+    live, control = Live(tracker, _history(ports)), Control()
     snap = homeport_server.cached(lambda: _snapshot(ports, live))
-    actions = _action_ports(ports, live)
-    handlers = {"snapshot": snap, "view": lambda: homeport_view.build(snap()),
+    actions = _action_ports(ports, live, control)
+    handlers = {"snapshot": snap, "view": lambda: {**homeport_view.build(snap()), "login": _login_view()},
                 "run": lambda line, confirm: homeport_actions.run(line, confirm, ports=actions)}
+    token = homeport_server.new_token()
     handler = homeport_server.make_handler(handlers=handlers, assets=homeport_server.load_assets(WEB_DIR),
-                                           token=homeport_server.new_token(),
-                                           loopback_host=relay_trim.loopback_host)
+                                           token=token, loopback_host=relay_trim.loopback_host)
     try:
         server, port = homeport_server.serve(start, scan=PORT_SCAN, handler=handler)
     except OSError:
@@ -246,20 +419,13 @@ def _serve(args, ports, out, wait):
             "Close the program that holds one, or pass --port N.")
         return 1
     relay_srv, live.port = _start_relay(ports, tracker, out)
+    wrote = _record_state(port, live.port, token, args.ollama_pid)
     out(_address_line(port, live.port))
-    try:
-        if wait:
-            wait()
-        else:
-            while True:
-                time.sleep(3600)
-    except KeyboardInterrupt:
-        out("Homeport stopped.")
-    finally:
-        for running in (relay_srv, server):
-            if running is not None:
-                running.shutdown()
-                running.server_close()
+    with contextlib.suppress(KeyboardInterrupt):
+        _wait(control, wait)
+    life_app.stop(_stop_steps(control, live, {"relay": relay_srv, "page": server}, _base(), wrote),
+                  _state() if wrote else {})
+    out("Homeport stopped.")
     return 0
 
 

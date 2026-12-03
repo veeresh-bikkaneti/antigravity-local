@@ -5,3 +5,7 @@
 .toast[hidden] { display: none; }
 .toast button { border: 1px solid var(--rule); background: var(--panel); color: var(--ink); padding: 3px 10px; font: inherit; }
 .toast button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.toast-raw { flex-basis: 100%; font: .85rem var(--mono); opacity: .85; }
+.login { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 0; font-size: .9rem; }
+.login input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.login-note { opacity: .85; }

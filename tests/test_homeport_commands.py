@@ -65,12 +65,12 @@ class TestDecide(unittest.TestCase):
     def test_unload_says_when_nothing_is_loaded(self):
         self.assertEqual(hc.decide("unload", "", _facts(loaded=None))["msg"], "Nothing is loaded.")
 
-    def test_stop_asks_while_in_flight_then_says_not_built(self):
+    def test_stop_asks_while_in_flight_and_when_idle(self):
         self.assertIn("ask", hc.decide("stop", "", BUSY))
-        self.assertEqual(hc.decide("stop", "", IDLE)["msg"], hc.NOT_BUILT_MSG)
+        self.assertEqual(hc.decide("stop", "", IDLE)["run"], "stop")
 
     def test_box_four_and_five_commands_say_not_built(self):
-        for name in ("reindex", "rewire", "log", "get", "start"):
+        for name in ("reindex", "rewire", "log", "get"):
             self.assertEqual(hc.decide(name, "x", _facts(state="IDLE"))["msg"], hc.NOT_BUILT_MSG, name)
 
     def test_switch_lists_nothing_it_does_not_have(self):

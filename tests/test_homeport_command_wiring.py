@@ -7,7 +7,7 @@ from unittest import mock
 import homeport
 from agl.platform import homeport_log
 from agl.ui import homeport_deck
-from test_homeport_launcher import FakeServer, _fake_ports
+from test_homeport_launcher import FakeServer, _fake_ports, isolate_state
 
 MODEL = {"name": "demo:7b", "size": 5_000_000_000, "size_vram": 5_000_000_000, "context_length": 8192,
          "expires_at": "2026-12-02T10:02:05Z"}
@@ -89,12 +89,15 @@ class AgentTest(unittest.TestCase):
         probe.assert_called_once_with("http://127.0.0.1:11434", "m:1b")
         append.assert_called_once_with("m:1b", "pass", "ok")
 
-    def test_restart_is_refused_because_homeport_does_not_own_ollama_yet(self):
-        with self.assertRaises(OSError):
-            homeport._cannot_restart("32k")
+    def test_restart_is_refused_because_homeport_does_not_own_this_ollama(self):
+        with mock.patch.object(homeport, "_state", return_value={}), self.assertRaises(OSError):
+            homeport._restart_ollama(_ports(), homeport.Control(), "http://127.0.0.1:11434", "32k")
 
 
 class PageRunHandler(unittest.TestCase):
+    def setUp(self):
+        isolate_state(self)
+
     def test_the_page_server_gets_a_run_handler_wired_to_the_engine(self):
         seen = {}
 
