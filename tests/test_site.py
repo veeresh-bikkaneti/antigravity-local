@@ -267,6 +267,29 @@ class WizardCopy(unittest.TestCase):
         self.assertIn("fits GPU, part on CPU or mostly CPU", step)
 
 
+class LogoTerms(unittest.TestCase):
+    """A logo file ships only when its owner's terms allow our use, or when we drew it."""
+
+    LOGOS = SITE / "public" / "brand" / "logos"
+
+    def test_only_cleared_logo_files_ship(self):
+        shipped = {f.stem for f in self.LOGOS.glob("*.svg")}
+        self.assertEqual(shipped, {"git", "html5", "code", "context"})
+
+    def test_page_and_steps_point_only_at_shipped_logos(self):
+        steps = (SITE / "src" / "steps.js").read_text(encoding="utf-8")
+        used = set(re.findall(r"brand/logos/(\w+)\.svg", HTML))
+        for group in re.findall(r"logos: \[([^\]]*)\]", steps):
+            used |= {m for m in re.findall(r'"([^"]+)"', group) if not m.startswith("txt:")}
+        self.assertEqual(used - {"homeport"}, {f.stem for f in self.LOGOS.glob("*.svg")})
+
+    def test_borrowed_logos_carry_their_credit(self):
+        notice = (self.LOGOS / "NOTICE.md").read_text(encoding="utf-8")
+        for credit in ("Jason Long", "World Wide Web Consortium",
+                       "https://creativecommons.org/licenses/by/3.0/"):
+            self.assertIn(credit, notice)
+
+
 class SiteFacts(unittest.TestCase):
     def home_steps(self):
         return len(re.findall(r'<li class="step"[^>]*\sdata-step="\d+"', HTML))

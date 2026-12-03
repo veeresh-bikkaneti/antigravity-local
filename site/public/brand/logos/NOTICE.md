@@ -1,17 +1,23 @@
 # Logo credits
 
 Each brand keeps its trademark. A logo here means "this works with Homeport", nothing more.
+A logo file ships only when the owner's terms allow our use. Everyone else gets a plain name chip.
 The Homeport mark lives one folder up (`../homeport-mark.svg`).
 
-- `python.svg` (Python): source https://www.python.org/community/logos/; brand guidelines https://www.python.org/community/logos/; CC0 1.0 artwork from Simple Icons 16.39.0; used to show compatibility, not endorsement.
-- `git.svg` (Git): source https://git-scm.com/community/logos; CC BY 3.0, by Jason Long (git-scm.com/community/logos); used to show compatibility, not endorsement.
-- `ollama.svg` (Ollama): source https://github.com/ollama/ollama/issues/2152#issuecomment-1905286922; CC0 1.0 artwork from Simple Icons 16.39.0; drawn light on our dark tiles; used to show compatibility, not endorsement.
-- `github.svg` (GitHub): source https://github.com/logos; brand guidelines https://github.com/logos; CC0 1.0 artwork from Simple Icons 16.39.0; drawn light on our dark tiles; used to show compatibility, not endorsement.
-- `huggingface.svg` (Hugging Face): source https://huggingface.co/brand; brand guidelines https://huggingface.co/brand; CC0 1.0 artwork from Simple Icons 16.39.0; used to show compatibility, not endorsement.
-- `pi.svg` (pi): source https://pi.dev/favicon.svg; CC0 1.0 artwork from Simple Icons 16.39.0; drawn light on our dark tiles; used to show compatibility, not endorsement.
-- `opencode.svg` (OpenCode): source https://github.com/anomalyco/opencode/blob/1251a870cb384543c150c4a72fb101b55eec971b/packages/identity/mark.svg; CC0 1.0 artwork from Simple Icons 16.39.0; drawn light on our dark tiles; used to show compatibility, not endorsement.
-- `claude.svg` (Claude): source https://claude.ai; CC0 1.0 artwork from Simple Icons 16.39.0; used to show compatibility, not endorsement.
-- `html5.svg` (HTML5): source https://www.w3.org/html/logo/; CC0 1.0 artwork from Simple Icons 16.39.0; used to show compatibility, not endorsement.
+## Logo files
+
+- `git.svg` (Git): Git Logo by Jason Long, licensed under Creative Commons Attribution 3.0 Unported (https://creativecommons.org/licenses/by/3.0/); credit and licence from https://git-scm.com/community/logos; shape from Simple Icons 16.39.0, in orange. The Git trademark policy (https://git-scm.com/about/trademark) allows the marks to refer to the Git software, which is all we do.
+- `html5.svg` (HTML5): HTML5 Logo by the World Wide Web Consortium (https://www.w3.org/), licensed under Creative Commons Attribution 3.0 Unported (https://creativecommons.org/licenses/by/3.0/); one-colour version from Simple Icons 16.39.0 (changed from the two-tone original). FAQ: https://www.w3.org/html/logo/faq.html
 - `context.svg`: our own symbol, drawn for this project; MIT like the rest of the repo.
 - `code.svg`: our own symbol, drawn for this project; MIT like the rest of the repo.
-- Codex, VS Code, Continue and Antigravity: no logo file. They show as plain name chips until their usage terms have been read.
+
+## Name chips (terms read 2026-12-03)
+
+- Python: our copy was recoloured, and the PSF policy needs permission for colour changes (https://www.python.org/psf/trademarks/).
+- GitHub: logos need written permission outside the listed uses, such as showing an integration (https://brand.github.com/foundations/logo).
+- OpenCode: our copy was recoloured, and the brand page says not to (https://opencode.ai/brand).
+- Claude: trademarks need permission and prior approval (https://www.anthropic.com/legal/trademark-guidelines).
+- Ollama: the terms keep all trademark rights and grant no logo use (https://ollama.com/terms).
+- Hugging Face: no logo permission found on https://huggingface.co/brand.
+- pi: no logo permission found on https://pi.dev/.
+- Codex, VS Code, Continue and Antigravity: never had a logo file; we have not asked for logo use.

@@ -4,14 +4,14 @@
 // and the hero labels in site/index.html. `logos` names a file in public/brand/logos/,
 // "homeport" is our own mark, and "txt:Name" draws a name chip for a brand with no logo file.
 export const STEPS = [
-  { key: "install", name: "Install", line: "Python, Git and Ollama on your PC", logos: ["python", "git", "ollama"] },
-  { key: "clone", name: "Clone and run", line: "Clone from GitHub, then python run.py", logos: ["github", "python"] },
-  { key: "env", name: "Environment", line: "Stage 1 of 5: Python venv and packages", logos: ["python"] },
-  { key: "server", name: "Server", line: "Stage 2 of 5: Ollama answers on :11434", logos: ["ollama"] },
+  { key: "install", name: "Install", line: "Python, Git and Ollama on your PC", logos: ["txt:Python", "git", "txt:Ollama"] },
+  { key: "clone", name: "Clone and run", line: "Clone from GitHub, then python run.py", logos: ["txt:GitHub", "txt:Python"] },
+  { key: "env", name: "Environment", line: "Stage 1 of 5: Python venv and packages", logos: ["txt:Python"] },
+  { key: "server", name: "Server", line: "Stage 2 of 5: Ollama answers on :11434", logos: ["txt:Ollama"] },
   { key: "homeport", name: "Homeport", line: "The live page about your model opens", logos: ["homeport"] },
-  { key: "pick", name: "Model", line: "Stage 3 of 5: pick a model, download only on y", logos: ["ollama", "huggingface"] },
+  { key: "pick", name: "Model", line: "Stage 3 of 5: pick a model, download only on y", logos: ["txt:Ollama", "txt:Hugging Face"] },
   { key: "context", name: "Context", line: "Stage 4 of 5: window check, optional 16K copy", logos: ["context"] },
-  { key: "launch", name: "Launch", line: "Stage 5 of 5: built-in shell, pi, opencode, codex or Claude Code", logos: ["pi", "opencode", "claude", "txt:Codex"] },
+  { key: "launch", name: "Launch", line: "Stage 5 of 5: built-in shell, pi, opencode, codex or Claude Code", logos: ["txt:pi", "txt:opencode", "txt:Claude", "txt:Codex"] },
   { key: "onejob", name: "One job", line: "The agent writes index.html, and it is checked", logos: ["html5"] },
   { key: "apps", name: "Coding apps", line: "VS Code, Continue, Antigravity's terminal or your own code", logos: ["txt:VS Code", "txt:Continue", "txt:Antigravity", "code"] },
 ];

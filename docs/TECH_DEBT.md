@@ -38,5 +38,6 @@ agree. Sizes are relative effort for one focused PR, and Evidence says how firm 
 | Hero chest emblem | The Homeport-mark emblem on the hero's chest was asked for in the redesign and never built; it needs the owner's yes before work starts (assets/hero/build_hero.py torso) | assets | later polish | S | tested |
 | Flat hero drawing still shows eight layers | site/index.html hero-art SVG is only seen while the 3D scene loads; redraw it for ten stops or drop it | site | later polish | S | tested |
 | Hero side helmet seam | In the side view the helmet's side shell shows a seam and the shoulder pad hides its lower edge (assets/hero/build_hero.py helmet); look approved as-is | assets | later polish | S | inferred |
+| Phone guide "On this page" covered | Pre-existing on main: `npm run gate` fails with `guide-coding-apps@phone: something covers summary "On this page"` at 33d653b, before the hero work. Not fixed in PR #112 | site | open | S | tested: npm ci, npm run build, npm run gate in a temp worktree of origin/main, 2026-12-03 |
 
 Seed: ruff baseline at c90a615 plus the Phase 0 findings sweep, 2026-11-19. Architecture plan: all refactor roadmap phases (0 through 6e) are closed with the 6e follow-up; the open rows above are the leftovers.
