@@ -144,7 +144,7 @@ class TestReadings(unittest.TestCase):
         settings = homeport_settings.merge({"refresh_s": 2})
         view = homeport_view.build(_snap("IDLE", settings=settings), now=NOW)
         self.assertEqual(view["refresh_s"], 2)
-        self.assertEqual(view["requests"], [])
+        self.assertEqual(view["requests"], {"rows": [], "bars": [], "selected": None})
         self.assertEqual(view["tiles"], {})
         self.assertEqual(view["events"], [])
         self.assertIsNone(view["budget"]["ram"])

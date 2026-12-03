@@ -60,7 +60,9 @@ class TestServe(unittest.TestCase):
         fake = FakeServer()
         serve = mock.Mock(return_value=serve_result or (fake, 11436), side_effect=serve_side_effect)
         with mock.patch.object(homeport, "_ports", return_value=_fake_ports(saved)), \
-                mock.patch.object(homeport.homeport_server, "serve", serve):
+                mock.patch.object(homeport.homeport_server, "serve", serve), \
+                mock.patch.object(homeport.homeport_log, "load", return_value=[]), \
+                mock.patch.object(homeport.relay_server, "serve", side_effect=OSError("busy")):
             code = homeport.main(argv, out=lines.append, wait=lambda: None)
         return code, lines, serve, fake
 

@@ -8,6 +8,7 @@ and the two empty-state texts.
 DRAWERS = ("Island", "Requests", "Models", "Budget", "Hardware", "Log")
 PROMPT = "homeport> (commands come in a later step)  Tab: next drawer"
 NO_REQUESTS = "No requests yet. The pass-through is not running in this build."
+NO_REQUESTS_LIVE = "No requests yet. Point a coding app at the pass-through address."
 NO_EVENTS = "No events yet."
 NOTHING_NEEDED = "Nothing needs you. All healthy."
 BAR_WIDTH = 30
@@ -108,10 +109,11 @@ def _body(deck, view, drawer):
     if name == "Island":
         return _island(deck, view)
     if name == "Requests":
-        requests = view.get("requests") or []
-        if not requests:
-            return [deck.line(NO_REQUESTS)]
-        return [deck.line(" ".join(f"{k}={_t(v)}" for k, v in req.items())) for req in requests]
+        rows = (view.get("requests") or {}).get("rows") or []
+        if not rows:
+            live = _station(view, "pass", 1).get("dot") == "ok"
+            return [deck.line(NO_REQUESTS_LIVE if live else NO_REQUESTS)]
+        return [deck.line(" ".join(f"{k}={_t(v)}" for k, v in req.items())) for req in rows]
     if name == "Models":
         needs = view.get("needs") or []
         out = [deck.station(_station(view, "model", 1))]

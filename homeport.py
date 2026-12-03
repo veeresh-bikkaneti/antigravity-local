@@ -6,18 +6,34 @@ page on 127.0.0.1 and prints the address actually used. Ports are scanned: the s
 11436) first, then the next 19 when one is busy. Nothing here changes Ollama.
 """
 import argparse
+import contextlib
 import os
 import sys
 import time
 
+import relay
 from agl.app import homeport
-from agl.core import homeport_settings, homeport_view, relay_trim
-from agl.platform import homeport_server, homeport_wiring
+from agl.core import homeport_settings, homeport_view, relay_trim, requests
+from agl.platform import config, homeport_log, homeport_server, homeport_wiring, relay_server
 from agl.ui import homeport_deck
 
 DEFAULT_PORT = 11436
 PORT_SCAN = 19  # try this many ports after the first one
+HISTORY_KEEP = 50  # request rows the page and the deck read on each refresh
 WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "agl", "ui", "homeport_web")
+
+
+class Live:
+    """The running pass-through as the snapshot sees it: its tracker, the rows logged before this run, its port."""
+
+    def __init__(self, tracker, history):
+        self.tracker = tracker
+        self.history = history
+        self.port = None
+
+    def rows(self):
+        """Logged rows from earlier runs plus this run's finished ones, oldest first."""
+        return (self.history + self.tracker.recent(HISTORY_KEEP))[-HISTORY_KEEP:]
 
 
 def _ports():
@@ -25,10 +41,66 @@ def _ports():
     return homeport_wiring.wire()
 
 
-def _snapshot(ports):
+def _snapshot(ports, live=None):
     """Start this refresh's platform reads, then build the snapshot from them."""
     ports.begin()
-    return homeport.snapshot(ports)
+    if live is None:
+        return homeport.snapshot(ports)
+    return homeport.snapshot(ports, requests=live.rows(), in_flight=live.tracker.in_flight, pass_port=live.port)
+
+
+def _history(ports):
+    """The rows the request log kept from earlier runs, so the timeline survives a restart."""
+    days = homeport_settings.merge(ports.store.load())["log_days"]
+    try:
+        return homeport_log.load(days)
+    except OSError:
+        return []
+
+
+def _hooks(tracker):
+    """The pass-through's two hooks: count a request in, then log its row and count it out."""
+    def on_request(meta):
+        tracker.started(meta)
+
+    def on_done(meta, final):
+        row = requests.row_for(meta, final)
+        with contextlib.suppress(OSError):  # a full disk must not leave the request counted as running
+            row = homeport_log.append(row)
+        tracker.finished(meta, row)
+
+    return on_request, on_done
+
+
+def _window(ports):
+    """The loaded model's real window when Ollama reports one the relay can trim to, else relay.py's default."""
+    ports.begin()
+    rows = ports.ollama.loaded_models()
+    length = rows[0].get("context_length") if rows else None
+    usable = isinstance(length, int) and not isinstance(length, bool) and length > relay_trim.RESERVE
+    return length if usable else relay.WINDOW
+
+
+def _start_relay(ports, tracker, out):
+    """Start the pass-through on the first free port from relay.PORT. A busy range never stops Homeport."""
+    on_request, on_done = _hooks(tracker)
+    upstream = homeport_wiring.loopback_base(config.ollama_api_base())
+    try:
+        return relay_server.serve(relay.PORT, upstream, _window(ports), trim=relay_trim.trim,
+                                  patch_show=relay_trim.patch_show, chat_paths=relay_trim.CHAT_PATHS,
+                                  loopback_host=relay_trim.loopback_host, log=out, on_request=on_request,
+                                  on_done=on_done, scan=relay.SCAN)
+    except OSError:
+        out(f"The pass-through could not start: ports {relay.PORT} to {relay.PORT + relay.SCAN} are all in use. "
+            "Homeport still runs, without live requests.")
+        return None, None
+
+
+def _address_line(port, relay_port):
+    page = f"Homeport on http://{homeport_server.HOST}:{port}."
+    if relay_port is None:
+        return f"{page} Ctrl+C stops it."
+    return f"{page} Pass-through on http://{relay_server.HOST}:{relay_port}. Ctrl+C stops it."
 
 
 def _start_port(args, ports):
@@ -74,8 +146,15 @@ def main(argv=None, out=print, wait=None, sleep=None):
         return _print_once(ports, out)
     if args.deck:
         return _deck(ports, args, out, sleep or time.sleep, args.plain or bool(os.environ.get("NO_COLOR")))
+    return _serve(args, ports, out, wait)
+
+
+def _serve(args, ports, out, wait):
+    """Serve the page, start the pass-through beside it, and stop both on Ctrl+C."""
     start = _start_port(args, ports)
-    snap = homeport_server.cached(lambda: _snapshot(ports))
+    tracker = homeport_log.Tracker()
+    live = Live(tracker, _history(ports))
+    snap = homeport_server.cached(lambda: _snapshot(ports, live))
     handlers = {"snapshot": snap, "view": lambda: homeport_view.build(snap())}
     handler = homeport_server.make_handler(handlers=handlers, assets=homeport_server.load_assets(WEB_DIR),
                                            token=homeport_server.new_token(),
@@ -87,7 +166,8 @@ def main(argv=None, out=print, wait=None, sleep=None):
         out(f"Homeport could not start: ports {start} to {last} are all in use. "
             "Close the program that holds one, or pass --port N.")
         return 1
-    out(f"Homeport on http://{homeport_server.HOST}:{port}. Ctrl+C stops it.")
+    relay_srv, live.port = _start_relay(ports, tracker, out)
+    out(_address_line(port, live.port))
     try:
         if wait:
             wait()
@@ -97,8 +177,10 @@ def main(argv=None, out=print, wait=None, sleep=None):
     except KeyboardInterrupt:
         out("Homeport stopped.")
     finally:
-        server.shutdown()
-        server.server_close()
+        for running in (relay_srv, server):
+            if running is not None:
+                running.shutdown()
+                running.server_close()
     return 0
 
 
