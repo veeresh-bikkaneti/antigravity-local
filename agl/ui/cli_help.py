@@ -54,4 +54,38 @@ HELP = {
     "resume_from": (
         "with --agent claude: EXPERIMENTAL, fork a Claude Code session into the local model"
     ),
+    "monitor": (
+        "after step 2, run the Homeport terminal deck in this window until Ctrl+C "
+        "(no background Homeport this run, and the model picker is skipped)"
+    ),
+    "no_monitor": "do not start Homeport in the background for this run",
 }
+
+_TRUE = {"action": "store_true"}
+_SHELL_AGENTS = ["shell", "pi", "opencode", "codex", "claude"]
+
+# One row per run.py option: (names, add_argument keywords). run.py loops over this table so the parser
+# stays a few lines; the order is the order --help prints.
+FLAGS = (
+    (("model",), {"nargs": "?", "help": HELP["model"]}),
+    (("--model",), {"dest": "model_flag", "metavar": "TAG", "help": HELP["model_flag"]}),
+    (("--serve",), {**_TRUE, "help": HELP["serve"]}),
+    (("--host",), {"help": HELP["host"]}),
+    (("--port",), {"type": int, "help": HELP["port"]}),
+    (("--check-upgrades",), {**_TRUE, "help": HELP["check_upgrades"]}),
+    (("--probe",), {**_TRUE, "help": HELP["probe"]}),
+    (("--scan-library",), {**_TRUE, "help": HELP["scan_library"]}),
+    (("-y", "--yes"), {**_TRUE, "help": HELP["yes"]}),
+    (("--sync-memory",), {**_TRUE, "help": HELP["sync_memory"]}),
+    (("--plain",), {**_TRUE, "help": HELP["plain"]}),
+    (("--agent",), {"choices": _SHELL_AGENTS, "default": "shell", "help": HELP["agent"]}),
+    (("--agent-config-only",), {**_TRUE, "help": HELP["agent_config_only"]}),
+    (("--workspace",), {"metavar": "PATH", "help": HELP["workspace"]}),
+    (("--continue-local",), {**_TRUE, "help": HELP["continue_local"]}),
+    (("--coding-apps",), {**_TRUE, "help": HELP["coding_apps"]}),
+    (("--doctor",), {**_TRUE, "help": HELP["doctor"]}),
+    (("--copy-user-settings",), {**_TRUE, "help": HELP["copy_user_settings"]}),
+    (("--resume-from",), {"metavar": "ID|latest", "help": HELP["resume_from"]}),
+    (("--monitor",), {**_TRUE, "help": HELP["monitor"]}),
+    (("--no-monitor",), {**_TRUE, "help": HELP["no_monitor"]}),
+)

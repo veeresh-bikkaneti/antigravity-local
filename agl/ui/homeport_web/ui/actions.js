@@ -28,8 +28,9 @@ export function say(message) {
   }, SHOW_MS);
 }
 
-// Show the engine's question with Yes and Cancel. Yes sends the same line again with confirm: true.
-export function ask(question, onYes) {
+// Show the engine's question with Yes and Cancel, and its raw line (if any) under it. Yes sends the same line
+// again with confirm: true.
+export function ask(question, onYes, raw) {
   const toast = toastBox();
   window.clearTimeout(timer);
   toast.textContent = "";
@@ -44,6 +45,7 @@ export function ask(question, onYes) {
     toast.hidden = true;
   });
   toast.append(el("span", "toast-q", question), yes, no);
+  if (raw) toast.append(el("span", "toast-raw", raw));
   toast.hidden = false;
   yes.focus();
 }

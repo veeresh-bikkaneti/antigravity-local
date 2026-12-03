@@ -18,6 +18,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tests"))
 import download_size  # noqa: E402
 import memory  # noqa: E402
 import model_wizard  # noqa: E402
@@ -29,6 +30,7 @@ from agl.app import pick  # noqa: E402
 from agl.core import ranking  # noqa: E402
 from agl.platform import config, hardware, hub, ollama, process, registry, state  # noqa: E402
 from agl.ui import banner, pick_menu  # noqa: E402
+from homeport_fakes import fake_homeport  # noqa: E402
 
 
 os.environ["ANTIGRAVITY_NO_RUN_LOG"] = "1"  # tests must not write into the real logs/ folder
@@ -145,6 +147,9 @@ class Hardware(unittest.TestCase):
 
 class ModelWizardInRun(unittest.TestCase):
     """The menu only appears on a real terminal; every other path must behave exactly as before."""
+    def setUp(self):
+        fake_homeport(self)  # no real homeport.py, no browser tab
+
     HW = {"ram_gb": 128.0, "vram_gb": 16.0, "gpu_name": "RTX"}
 
     def sel(self, installed, answers=(), interactive=True, requested=None, env=None, registry=True, hw=None,
@@ -536,6 +541,9 @@ OLLAMA_TAGS = "http://localhost:11434/api/tags"
 class AnyBackend(unittest.TestCase):
     """run.py works with Ollama, or any OpenAI-compatible server (LM Studio, llama.cpp, vLLM) with no download."""
 
+    def setUp(self):
+        fake_homeport(self)  # no real homeport.py, no browser tab
+
     def detect(self, base, routes):
         with mock.patch.object(urllib.request, "urlopen", _Server(routes)):
             return agl.app.server.detect_backend(base, ports=run.build_ports())
@@ -689,6 +697,9 @@ class AnyBackend(unittest.TestCase):
 
 
 class PullFailure(unittest.TestCase):
+    def setUp(self):
+        fake_homeport(self)  # no real homeport.py, no browser tab
+
     def test_failed_pull_returns_none_and_main_exits_nonzero(self):
         with mock.patch("agl.platform.hardware.get_hardware_profile", return_value={"ram_gb": 32.0, "vram_gb": 0.0, "gpu_name": "x"}), \
                 mock.patch("agl.platform.hardware.free_resources", return_value=free_of({"ram_gb": 32.0, "vram_gb": 0.0})), \
@@ -957,6 +968,9 @@ class CatalogRefresh(unittest.TestCase):
 
 
 class SharedMemory(unittest.TestCase):
+    def setUp(self):
+        fake_homeport(self)  # no real homeport.py, no browser tab
+
     def test_pi_hand_off_indexes_memory_before_the_agent_starts(self):
         import agent_setup
         order = []
@@ -999,6 +1013,9 @@ class SharedMemory(unittest.TestCase):
 
 
 class StageWizard(unittest.TestCase):
+    def setUp(self):
+        fake_homeport(self)  # no real homeport.py, no browser tab
+
     def test_stage_banner_has_number_name_and_next_line(self):
         buf = io.StringIO()
         with mock.patch.dict(os.environ, {}, clear=False), contextlib.redirect_stdout(buf):
@@ -1085,6 +1102,9 @@ class StageWizard(unittest.TestCase):
 
 
 class WizardD2(unittest.TestCase):
+    def setUp(self):
+        fake_homeport(self)  # no real homeport.py, no browser tab
+
     def yes_run(self, argv, agent=None):
         """main() on a no-terminal run with the server and network stubbed. Returns the printed text."""
         fake_agent = mock.Mock(side_effect=AssertionError("agent built on a --yes run"))

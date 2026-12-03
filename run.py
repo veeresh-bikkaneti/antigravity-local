@@ -8,9 +8,9 @@ import sys
 import memory
 import runlog
 from agl.app import agent, bootstrap, pick, ports as app_ports, probe as probe_app, server
-from agl.platform import config, hardware, http, ollama, process, state
+from agl.platform import config, hardware, homeport_life, http, ollama, process, state
 from agl.ui import banner, pick_menu
-from agl.ui.cli_help import HELP as _HELP
+from agl.ui.cli_help import FLAGS
 
 banner.setup_console()
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -38,38 +38,18 @@ def build_ports():
         open_claim_store=lambda: claim_store.ClaimStore(
             os.path.join(PROJECT_DIR, ".claim_cache.sqlite")),
         web_search=web_search, step_io=step_io,
+        homeport=homeport_life, open_browser=homeport_life.open_browser,
     )
 
 def parse_args(argv=None):
     ap = argparse.ArgumentParser(
         description="Plug-and-play bootstrap for Antigravity with a local Ollama model."
     )
-    add = ap.add_argument
-    add("model", nargs="?", help=_HELP["model"])
-    add("--model", dest="model_flag", metavar="TAG", help=_HELP["model_flag"])
-    add("--serve", action="store_true", help=_HELP["serve"])
-    add("--host", help=_HELP["host"])
-    add("--port", type=int, help=_HELP["port"])
-    add("--check-upgrades", action="store_true", help=_HELP["check_upgrades"])
-    add("--probe", action="store_true", help=_HELP["probe"])
-    add("--scan-library", action="store_true", help=_HELP["scan_library"])
-    add("-y", "--yes", action="store_true", help=_HELP["yes"])
-    add("--sync-memory", action="store_true", help=_HELP["sync_memory"])
-    add("--plain", action="store_true", help=_HELP["plain"])
-    add(
-        "--agent",
-        choices=["shell", "pi", "opencode", "codex", "claude"],
-        default="shell",
-        help=_HELP["agent"],
-    )
-    add("--agent-config-only", action="store_true", help=_HELP["agent_config_only"])
-    add("--workspace", metavar="PATH", help=_HELP["workspace"])
-    add("--continue-local", action="store_true", help=_HELP["continue_local"])
-    add("--coding-apps", action="store_true", help=_HELP["coding_apps"])
-    add("--doctor", action="store_true", help=_HELP["doctor"])
-    add("--copy-user-settings", action="store_true", help=_HELP["copy_user_settings"])
-    add("--resume-from", metavar="ID|latest", help=_HELP["resume_from"])
+    for names, kwargs in FLAGS:
+        ap.add_argument(*names, **kwargs)
     args = ap.parse_args(argv)
+    if args.monitor and args.no_monitor:
+        ap.error("--monitor and --no-monitor do opposite things; pick one")
     if args.model and args.model_flag and args.model != args.model_flag:
         ap.error("give the model once: python run.py <tag> or --model <tag>")
     args.model = args.model_flag or args.model
@@ -119,6 +99,17 @@ def _dispatch_simple(args, ports):
         return True
     return False
 
+def _deck_in_foreground(plain):
+    """`--monitor`: the terminal deck in this window until Ctrl+C."""
+    import homeport
+
+    return homeport.main(["--deck"] + (["--plain"] if plain else []))
+
+
+def _monitor(args):
+    return args.monitor and _deck_in_foreground(args.plain) is not None
+
+
 def _run_serve(args):
     if not args.serve:
         return False
@@ -160,6 +151,8 @@ def _main(argv=None):
     if setup is None:
         sys.exit(1)
     base_api, host, backend, interactive = setup
+    if _monitor(args):
+        return
     try:
         if backend == "openai":
             model = pick_menu.select_openai_model(

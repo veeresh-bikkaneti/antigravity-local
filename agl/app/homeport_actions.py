@@ -1,6 +1,7 @@
 """Homeport actions: run one typed command through the engine and the ports. Imports agl.core only.
 
-Every effect goes through `ports` (facts, unload, preload, keep, test_model, restart), so tests use fakes. One
+Every effect goes through `ports` (facts, unload, preload, keep, test_model, restart, request_stop, start, login),
+so tests use fakes. One
 command runs at a time; a second one gets a plain refusal instead of waiting.
 """
 import threading
@@ -21,6 +22,9 @@ def _switch(arg, ports, facts):
     if facts.get("loaded"):
         ports.unload(facts["loaded"])
     ports.preload(arg, ports.keep())
+    mark = getattr(ports, "mark_loaded", None)
+    if mark:
+        mark(arg)  # Homeport loaded this one, so a clean stop may unload it
     return {"msg": f"{arg} is loading. The agents' next request uses it, with no restart."}
 
 
@@ -54,12 +58,30 @@ def _restart(arg, ports, facts):
     return {"msg": "Ollama is restarting."}
 
 
+def _stop(arg, ports, facts):
+    ports.request_stop()
+    return {"msg": "Stopping. Answers in progress get half a minute, then Homeport closes and frees its ports."}
+
+
+def _start(arg, ports, facts):
+    ports.start()
+    return {"msg": "Starting Ollama. The model loads on the next request."}
+
+
+def _login(arg, ports, facts):
+    now = ports.login(arg == "on")
+    if not now["available"]:
+        return {"msg": f"Start at login isn't available yet. {now['reason']}"}
+    return {"msg": "Homeport starts when you log in to Windows." if now["on"]
+            else "Homeport won't start at login. run.py still starts it."}
+
+
 def _not_built(arg, ports, facts):
     return {"msg": commands.NOT_BUILT_MSG}
 
 
 ACTIONS = {"unload": _unload, "switch": _switch, "keep": _keep, "test": _test, "context": _context,
-           "restart": _restart, "stop": _not_built}
+           "restart": _restart, "stop": _stop, "start": _start, "login": _login}
 
 
 def _decide_and_act(name, arg, confirm, ports):
@@ -68,7 +90,7 @@ def _decide_and_act(name, arg, confirm, ports):
     if "msg" in decision:
         return {"msg": decision["msg"]}
     if "ask" in decision and not confirm:
-        return {"ask": decision["ask"]}
+        return {key: decision[key] for key in ("ask", "raw") if key in decision}
     try:
         return ACTIONS[decision["run"]](decision["arg"], ports, facts)
     except Exception as exc:  # a dead Ollama or a refused call must come back as words, not as a crash

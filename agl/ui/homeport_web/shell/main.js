@@ -136,7 +136,7 @@ async function route(line, confirm = false) {
   if (!COMMANDS_READY || !line) return;
   try {
     const reply = await post(token, line, confirm);
-    if (reply.ask) ask(reply.ask, () => route(line, true));
+    if (reply.ask) ask(reply.ask, () => route(line, true), reply.raw);
     else say(reply.msg || "");
   } catch (error) {
     say(String(error.message));

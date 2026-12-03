@@ -1,0 +1,211 @@
+"""Homeport lifecycle, platform side: the state file, process checks, the detached start, the login item.
+
+Everything that touches the disk, a process or the Startup folder lives here. The app layer gets this module
+through a port (`AppPorts.homeport`) and the root launcher wires it, so tests pass fakes. Loopback only.
+"""
+import contextlib
+import json
+import os
+import signal
+import sys
+import webbrowser
+from pathlib import Path
+
+from agl.platform import config, http, process, state
+
+HOST = "127.0.0.1"
+STATE_NAME = "homeport-state.json"
+ROOT = Path(__file__).resolve().parents[2]
+STILL_ACTIVE = 259  # GetExitCodeProcess answers this while a process runs
+QUERY_LIMITED = 0x1000  # PROCESS_QUERY_LIMITED_INFORMATION
+# The per-user Startup folder is %APPDATA%\Microsoft\Windows\Start Menu\Programs\StartUp (FOLDERID_Startup,
+# type PERUSER): https://learn.microsoft.com/en-us/windows/win32/shell/knownfolderid [High 1 primary, read Dec 2 2026]
+# Windows starts what sits in a user's Startup folder at that user's logon, no admin rights needed:
+# https://learn.microsoft.com/en-us/windows/win32/shell/csidl (CSIDL_STARTUP) [High 1 primary, read Dec 2 2026]
+STARTUP_PARTS = ("Microsoft", "Windows", "Start Menu", "Programs", "Startup")
+LOGIN_FILE = "homeport.cmd"
+NOT_WINDOWS = "Start at login works on Windows only for now."
+NO_APPDATA = "Windows did not say where this user's Startup folder is."
+
+
+def state_path(env=None, home=None):
+    """homeport-state.json in the same data folder as the saved settings."""
+    return state.ledger_path(home, env).parent / STATE_NAME
+
+
+def read_state(path=None):
+    """The state file as a dict, or None when it is missing, broken or not an object."""
+    try:
+        with open(path or state_path(), encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def write_state(values, path=None):
+    """Write the whole file atomically: a temp file beside it, then os.replace."""
+    target = os.fspath(path or state_path())
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    tmp = target + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(values, fh)
+    os.replace(tmp, target)
+
+
+def merge_state(updates, path=None):
+    """Add or change keys, keeping the rest. Starts a new file when there is none."""
+    write_state(dict(read_state(path) or {}, **updates), path)
+
+
+def delete_state(path=None):
+    with contextlib.suppress(FileNotFoundError):
+        os.remove(path or state_path())
+
+
+def _win_alive(pid):
+    import ctypes
+    kernel = ctypes.windll.kernel32
+    handle = kernel.OpenProcess(QUERY_LIMITED, False, pid)
+    if not handle:
+        return False
+    try:
+        code = ctypes.c_ulong()
+        return bool(kernel.GetExitCodeProcess(handle, ctypes.byref(code))) and code.value == STILL_ACTIVE
+    finally:
+        kernel.CloseHandle(handle)
+
+
+def pid_alive(pid):
+    """True when a process with this pid runs. Never signals it: on Windows os.kill would end the process."""
+    if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
+        return False
+    if os.name == "nt":
+        return _win_alive(pid)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def healthy(port, get_json=None):
+    """True when Homeport answers {"status": "ok", "app": "homeport"} on its own /healthz."""
+    if not isinstance(port, int) or isinstance(port, bool):
+        return False
+    try:
+        data = (get_json or http.get_json)(f"http://{HOST}:{port}/healthz", timeout=1)
+    except Exception:
+        return False
+    return isinstance(data, dict) and data.get("status") == "ok" and data.get("app") == "homeport"
+
+
+def _windowless(exe):
+    """pythonw.exe beside `exe` when it is there (the same Python, with no console window), else `exe`."""
+    quiet = Path(exe).with_name("pythonw.exe")
+    return str(quiet) if quiet.is_file() else str(exe)
+
+
+def _detached(popen, cmd, env=None, is_windows=None):
+    """Start cmd with no console and no tie to ours: Windows creation flags, or a new POSIX session."""
+    kw = {"stdout": process.DEVNULL, "stderr": process.DEVNULL, "stdin": process.DEVNULL}
+    if env is not None:
+        kw["env"] = env
+    if os.name == "nt" if is_windows is None else is_windows:
+        # Windows ignores CREATE_NO_WINDOW while DETACHED_PROCESS is set:
+        # https://learn.microsoft.com/en-us/windows/win32/procthread/process-creation-flags [High 1 primary, read Dec 3 2026]
+        kw["creationflags"] = process.CREATE_NEW_PROCESS_GROUP | process.DETACHED_PROCESS | process.CREATE_NO_WINDOW
+    else:
+        kw["start_new_session"] = True
+    return popen(cmd, **kw)
+
+
+def spawn(args, popen=None, python=None, is_windows=None):
+    """Start `homeport.py <args>` detached and return its pid. On Windows it runs under pythonw.exe if there is one."""
+    is_windows = os.name == "nt" if is_windows is None else is_windows
+    exe = python or sys.executable
+    cmd = [_windowless(exe) if is_windows else exe, str(ROOT / "homeport.py"), *args]
+    return _detached(popen or process.popen, cmd, is_windows=is_windows).pid
+
+
+def start_ollama(context=None, popen=None, environ=None):
+    """`ollama serve` on loopback, detached, and its pid. The context size goes in the child's environment only."""
+    env = dict(os.environ if environ is None else environ, OLLAMA_HOST=config.LOOPBACK_OLLAMA_HOST)
+    if context:
+        env["OLLAMA_CONTEXT_LENGTH"] = str(context)
+    return _detached(popen or process.popen, ["ollama", "serve"], env=env).pid
+
+
+def stop_pid(pid, run=None, killpg=None, is_windows=None):
+    """Stop one process and its children. Windows: taskkill /T /F. Elsewhere: SIGTERM to its process group
+    (the group id is the pid because it started in its own session)."""
+    if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
+        return
+    if os.name == "nt" if is_windows is None else is_windows:
+        (run or process.run)(["taskkill", "/PID", str(pid), "/T", "/F"], stdout=process.DEVNULL, stderr=process.DEVNULL,
+                             creationflags=process.CREATE_NO_WINDOW)
+        return
+    (killpg or os.killpg)(pid, signal.SIGTERM)
+
+
+def request_stop(saved, get_json=None):
+    """Ask the running Homeport to stop through its own loopback API: the same `stop` command the page sends,
+    with the state file's token, the page's own Origin and the JSON type. True when it answered."""
+    port, token = saved.get("page_port"), saved.get("token")
+    if not isinstance(port, int) or not isinstance(token, str):
+        return False
+    headers = {"Content-Type": "application/json", "Origin": f"http://{HOST}:{port}", "X-Homeport-Token": token}
+    body = json.dumps({"line": "stop", "confirm": True}).encode("utf-8")
+    try:
+        reply = (get_json or http.get_json)(f"http://{HOST}:{port}/api/run", timeout=5, headers=headers, data=body)
+    except Exception:
+        return False
+    return isinstance(reply, dict) and "msg" in reply
+
+
+def signal_stop(pid, kill=None):
+    """The fallback when the loopback call fails. CTRL_BREAK_EVENT reaches only a child started with
+    CREATE_NEW_PROCESS_GROUP; elsewhere SIGTERM."""
+    sig = getattr(signal, "CTRL_BREAK_EVENT", signal.SIGTERM)
+    (kill or os.kill)(pid, sig)
+
+
+def open_browser(url, opener=None):
+    (opener or webbrowser.open)(url)
+
+
+def _startup_dir(env, is_windows):
+    if not is_windows:
+        return None, NOT_WINDOWS
+    appdata = (env or {}).get("APPDATA")
+    return (Path(appdata).joinpath(*STARTUP_PARTS), None) if appdata else (None, NO_APPDATA)
+
+
+def login_state(env=None, is_windows=None):
+    """{"available", "on", "reason"} for the start-at-login toggle: on means our one .cmd is in the Startup folder."""
+    folder, why = _startup_dir(os.environ if env is None else env, os.name == "nt" if is_windows is None else is_windows)
+    if folder is None:
+        return {"available": False, "on": False, "reason": why}
+    return {"available": True, "on": (folder / LOGIN_FILE).is_file(), "reason": None}
+
+
+def login_set(on, env=None, is_windows=None, python=None):
+    """Write or remove our one .cmd, then report login_state(). Nothing else in the folder is touched."""
+    env = os.environ if env is None else env
+    is_windows = os.name == "nt" if is_windows is None else is_windows
+    folder, _why = _startup_dir(env, is_windows)
+    if folder is None:
+        return login_state(env, is_windows)
+    target = folder / LOGIN_FILE
+    if on:
+        exe = _windowless(python or sys.executable)
+        folder.mkdir(parents=True, exist_ok=True)
+        target.write_text("@echo off\nrem Written by Homeport. Turn it off on the Homeport page, or delete this file.\n"
+                          f'start "" /min "{exe}" "{ROOT / "homeport.py"}" --background\n',
+                          encoding="utf-8", newline="\r\n")
+    else:
+        with contextlib.suppress(FileNotFoundError):
+            target.unlink()
+    return login_state(env, is_windows)

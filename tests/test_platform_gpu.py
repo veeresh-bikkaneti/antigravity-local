@@ -3,7 +3,7 @@
 import subprocess
 import unittest
 
-from agl.platform import gpu
+from agl.platform import gpu, process
 
 
 def _which_ok(name):
@@ -35,6 +35,16 @@ class TestReadGpu(unittest.TestCase):
         self.assertIn(gpu.NVIDIA_SMI_FIELDS, seen["cmd"][1])
         self.assertEqual(seen["kwargs"].get("timeout"), 10)
         self.assertTrue(seen["kwargs"].get("text"))
+
+    def test_nvidia_smi_asks_windows_for_no_console_window(self):
+        seen = {}
+
+        def fake_check_output(cmd, **kwargs):
+            seen.update(kwargs)
+            return "1, 2, 3, 4, 5"
+
+        gpu.read_gpu(check_output=fake_check_output, which=_which_ok, on_wsl=False)
+        self.assertEqual(seen.get("creationflags"), process.CREATE_NO_WINDOW)
 
     def test_wsl_uses_exe_binary(self):
         seen = {}

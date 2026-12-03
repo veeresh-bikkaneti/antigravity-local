@@ -1,10 +1,18 @@
 """Tests for the root launcher homeport.py. Ports are fakes and the page server is mocked: no sockets, no processes."""
 
+import os
+import tempfile
 import types
 import unittest
 from unittest import mock
 
 import homeport
+
+
+def isolate_state(test):
+    """Point the data folder at a temp one for one test, so serving never touches the real state file."""
+    tmp = test.enterContext(tempfile.TemporaryDirectory())
+    test.enterContext(mock.patch.dict(os.environ, {"ANTIGRAVITY_LOCAL_HOME": tmp}))
 
 
 def _fake_ports(saved=None, up=False, rows=()):
@@ -55,6 +63,9 @@ class TestOnce(unittest.TestCase):
 
 
 class TestServe(unittest.TestCase):
+    def setUp(self):
+        isolate_state(self)
+
     def _run(self, argv, saved=None, serve_result=None, serve_side_effect=None):
         lines = []
         fake = FakeServer()

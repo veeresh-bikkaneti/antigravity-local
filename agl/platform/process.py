@@ -9,6 +9,7 @@ import subprocess
 DEVNULL = subprocess.DEVNULL  # one alias per name: callers keep one place to look
 CREATE_NEW_PROCESS_GROUP = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)  # Windows-only flag; 0 keeps this importable elsewhere
 DETACHED_PROCESS = getattr(subprocess, "DETACHED_PROCESS", 0)  # Windows-only flag; 0 keeps this importable elsewhere
+CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)  # Windows-only flag; 0 keeps this importable elsewhere
 CalledProcessError = subprocess.CalledProcessError
 TimeoutExpired = subprocess.TimeoutExpired
 

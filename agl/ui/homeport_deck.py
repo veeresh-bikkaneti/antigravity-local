@@ -155,6 +155,7 @@ def render(view, width=118, drawer=0, plain=False, message=""):
     lines += ["", _tabs(deck, drawer)]
     lines += _body(deck, view, drawer)
     lines += ["", deck.line(PROMPT)]
-    if message:
-        lines.append(deck.line(message))
+    for text in [message] if isinstance(message, str) else message:  # a question may bring its raw line below it
+        if text:
+            lines.append(deck.line(text))
     return lines

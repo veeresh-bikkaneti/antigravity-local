@@ -6,6 +6,7 @@ and all system collaborators (process, platform, stage, sleep) are injected thro
 import json
 import os
 
+from agl.app import homeport_life
 from agl.core.vscode_models import DEFAULT_ENDPOINTS
 
 DEFAULT_OLLAMA_HOSTS = DEFAULT_ENDPOINTS
@@ -127,6 +128,7 @@ def setup_backend(args, *, ports, out):
             ports.sys.exit(1)
         if not check_ollama_service(ollama_host, ports=ports, out=out):
             ports.sys.exit(1)
+    homeport_life.after_step_2(args, backend, ports=ports, out=out)
     return base_api, ollama_host, backend, interactive
 
 
@@ -161,7 +163,7 @@ def check_ollama_service(base_url, *, ports, out):
         out(f"       (Your OLLAMA_HOST is set; the server we start listens on {ports.LOOPBACK_OLLAMA_HOST} only.)")
     try:
         if ports.IS_WIN:
-            ports.process.popen(
+            proc = ports.process.popen(
                 ["ollama", "serve"],
                 creationflags=ports.process.CREATE_NEW_PROCESS_GROUP | ports.process.DETACHED_PROCESS,
                 stdout=ports.process.DEVNULL,
@@ -169,13 +171,15 @@ def check_ollama_service(base_url, *, ports, out):
                 env=child_env,
             )
         else:
-            ports.process.popen(
+            proc = ports.process.popen(
                 ["ollama", "serve"],
                 stdout=ports.process.DEVNULL,
                 stderr=ports.process.DEVNULL,
                 start_new_session=True,
                 env=child_env,
             )
+        pid = getattr(proc, "pid", None)  # only an Ollama we started is ours to stop or restart later
+        ports.owned_ollama_pid = pid if isinstance(pid, int) and not isinstance(pid, bool) else None
 
         # Wait up to 12 seconds for Ollama to spin up
         for _ in range(12):

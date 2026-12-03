@@ -103,8 +103,13 @@ class RunThroughPorts(unittest.TestCase):
         self.assertIn("didn't work", out["msg"])
         self.assertIsNone(re.search(r"\d", out["msg"]))
 
-    def test_stop_is_not_built_until_the_lifecycle_box(self):
-        self.assertIn("isn't built", _run("stop", FakePorts(), confirm=True)["msg"])
+    def test_stop_asks_first_and_then_asks_homeport_to_stop(self):
+        ports = FakePorts()
+        ports.request_stop = lambda: ports.calls.append(("request_stop",))
+        self.assertIn("ask", _run("stop", ports))
+        self.assertEqual(ports.calls, [])
+        self.assertIn("Stopping", _run("stop", ports, confirm=True)["msg"])
+        self.assertEqual(ports.calls, [("request_stop",)])
 
     def test_a_second_command_while_one_runs_is_refused_and_the_lock_frees_after(self):
         ports = FakePorts()

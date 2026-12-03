@@ -9,7 +9,8 @@ COMMANDS = ("switch", "unload", "context", "test", "keep", "reindex", "rewire", 
             "start", "help")
 WORDS = {"context": ("16k", "32k", "64k", "128k"), "keep": ("loaded", "5m"), "restart": ("ollama",), "test": ("all",)}
 TAKES_ARGS = ("switch", "context", "test", "keep", "rewire", "restart", "get")
-WORKS_WHEN_STOPPED = ("start", "help", "log")
+CONTEXT_TOKENS = {"16k": 16384, "32k": 32768, "64k": 65536, "128k": 131072}
+WORKS_WHEN_STOPPED = ("start", "help", "log", "login")
 NOT_BUILT_MSG = "That command isn't built yet."
 STOPPED_MSG = "Everything is stopped. Type start first."
 MANUAL_CONTEXT = ("Homeport didn't start Ollama, so it won't restart it. To change the notebook size, set "
@@ -55,8 +56,21 @@ def _run(name, arg):
     return {"run": name, "arg": arg}
 
 
-def _ask(question, name, arg):
-    return {"ask": question, "run": name, "arg": arg}
+def _ask(question, name, arg, raw=None):
+    out = {"ask": question, "run": name, "arg": arg}
+    if raw is not None:
+        out["raw"] = raw
+    return out
+
+
+def vram_line(weight_bytes, per_token, tokens, total_mb):
+    """The "VRAM after" raw line: the model's weights plus the cache for `tokens`, against the card, in GiB.
+    "not reported" when a reading is missing. The one number the question needs; the sentence has none."""
+    readings = (weight_bytes, per_token, tokens, total_mb)
+    if any(not isinstance(r, (int, float)) or isinstance(r, bool) or r <= 0 for r in readings):
+        return "VRAM after: not reported"
+    gib = 1024 ** 3
+    return f"VRAM after: about {(weight_bytes + per_token * tokens) / gib:.1f} GiB of {total_mb / 1024:.1f} GiB"
 
 
 def _busy(facts):
@@ -101,8 +115,10 @@ def _context(arg, facts):
     if arg.lower() not in WORDS["context"]:
         return _msg("Pick a size from the list. Type context and press Tab.")
     cut = " and cuts off the answer being written" if _busy(facts) else ""
+    after = facts.get("vram_after")
+    raw = after(CONTEXT_TOKENS[arg.lower()]) if callable(after) else "VRAM after: not reported"
     return _ask(f"Reload with the new notebook size? This restarts Ollama{cut}, and the model loads again.",
-                "context", arg.lower())
+                "context", arg.lower(), raw)
 
 
 def _restart(arg, facts):
@@ -128,9 +144,21 @@ def _keep(arg, facts):
 
 
 def _stop(arg, facts):
-    if _busy(facts):
-        return _ask(f"{CUT_OFF} Stop everything and cut it off?", "stop", "")
-    return _msg(NOT_BUILT_MSG)
+    lead = f"{CUT_OFF} It gets half a minute to finish, then it is cut off. " if _busy(facts) else ""
+    return _ask(f"{lead}Stop everything? Homeport closes the pass-through, unloads the model it loaded, stops Ollama "
+                "only if it started it, saves memory and frees its ports.", "stop", "")
+
+
+def _start(arg, facts):
+    if facts.get("state") != "STOPPED":
+        return _msg("Already running.")
+    return _run("start", "")
+
+
+def _login(arg, facts):
+    if arg.lower() in ("on", "off"):
+        return _run("login", arg.lower())
+    return _msg("Say login on or login off.")
 
 
 def _help(arg, facts):
@@ -143,7 +171,7 @@ def _not_built(arg, facts):
 
 DECIDERS = {"switch": _switch, "unload": _unload, "context": _context, "test": _test, "keep": _keep,
             "restart": _restart, "stop": _stop, "help": _help, "reindex": _not_built, "rewire": _not_built,
-            "log": _not_built, "get": _not_built, "start": _not_built}
+            "log": _not_built, "get": _not_built, "start": _start, "login": _login}
 
 
 def decide(name, arg, facts):

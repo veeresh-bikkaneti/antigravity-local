@@ -12,6 +12,7 @@ import relay
 from agl.app import homeport as app_homeport
 from agl.core import homeport_view, requests, usage
 from agl.platform import homeport_log
+from test_homeport_launcher import isolate_state
 from test_homeport_launcher import FakeServer, _fake_ports
 
 NOW = datetime(2026, 12, 2, 10, 0, 0, tzinfo=timezone.utc)
@@ -118,6 +119,9 @@ class Hooks(unittest.TestCase):
 
 
 class Launcher(unittest.TestCase):
+    def setUp(self):
+        isolate_state(self)
+
     def _run(self, rows=(), relay_serve=None):
         lines, page, passthrough = [], FakeServer(), FakeServer()
         relay_serve = relay_serve or mock.Mock(return_value=(passthrough, 11437))
