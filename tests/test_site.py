@@ -69,7 +69,7 @@ class SitePage(unittest.TestCase):
         self.assertTrue(page.title)
 
     def test_no_em_dashes_anywhere_in_site_source(self):
-        for f in [SITE / "index.html", *(SITE / "src").glob("*")]:
+        for f in [SITE / "index.html", *(p for p in (SITE / "src").rglob("*") if p.is_file())]:
             self.assertNotIn("—", f.read_text(encoding="utf-8"), f.name)
 
     def test_one_h1_and_no_skipped_heading_levels(self):
@@ -112,7 +112,7 @@ class SitePage(unittest.TestCase):
         self.assertIn("prefers-color-scheme: dark", css)  # light by default, dark variant follows the OS
 
     def test_every_step_focus_exists_in_the_scene(self):
-        scene = (SITE / "src" / "scene.js").read_text(encoding="utf-8")
+        scene = (SITE / "src" / "scene" / "index.js").read_text(encoding="utf-8")
         for value in set(page.focus_values):
             self.assertRegex(scene, r'(^|\s)"?%s"?:\s*\{' % re.escape(value), value)
 
@@ -235,7 +235,7 @@ class TextOverDrawing(unittest.TestCase):
 class OrbitHint(unittest.TestCase):
     def test_hint_matches_the_pass_through_behaviour(self):
         css = (SITE / "src" / "styles.css").read_text(encoding="utf-8")
-        scene = (SITE / "src" / "scene.js").read_text(encoding="utf-8")
+        scene = (SITE / "src" / "scene" / "index.js").read_text(encoding="utf-8")
         hint = re.search(r'class="stack-note">([^<]*)', HTML).group(1)
         self.assertIn("empty space", hint)
         self.assertRegex(css, r"main, footer \{ pointer-events: none; \}")  # wrappers let drags through
