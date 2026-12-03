@@ -245,6 +245,7 @@
           <div class="code"><pre><code>git clone https://github.com/veeresh-bikkaneti/antigravity-local.git
 cd antigravity-local
 python run.py</code></pre><button class="copy" type="button" aria-label="Copy the three setup commands">Copy</button></div>
+          <p>After stage 2, <code>run.py</code> also starts Homeport, a live page about your local model, and prints <code>Homeport is running at http://127.0.0.1:11436.</code> with how to stop it. The port is whichever was free. Add <code>--no-monitor</code> to skip it, or <code>--monitor</code> to watch a terminal deck instead.</p>
           <p class="check">You should see a Homeport setup frame on each step (<code>step 1 of 5</code> through <code>step 5 of 5</code>), then a LEVEL CLEAR box, and then a <code>You&nbsp;&gt;</code> prompt. The box lists Model, Agent, Context when a window was read, Log, and Next. Type <code>exit</code> for now. On macOS and Linux, use <code>python3</code>. On Windows you can also run <code>.\run.ps1</code> or <code>run.bat</code>.</p>
           <p class="time">About 3 minutes the first time, not counting a model download. It goes quiet in the middle while packages install, and that is normal.</p>
           <p class="time">Prefer to do it by hand? <a href="docs/#step-by-step-manual-setup-optional-alternative">Manual setup</a>. Script blocked on Windows? See <a href="docs/#common-gotchas--troubleshooting">Set-ExecutionPolicy</a>.</p>

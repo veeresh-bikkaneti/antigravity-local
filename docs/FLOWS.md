@@ -438,6 +438,14 @@ Setup prints five steps: Environment, Server, Model, Context, and Launch. Each s
 
 Step 1 ends with a check and `Python {major}.{minor} venv ready`. Step 2 ends with a check and `Ollama is answering on this PC`.
 
+Once Ollama answers, `run.py` also starts [Homeport](HOMEPORT.md), a live page about your local model, and prints one line:
+
+```
+Homeport is running at http://127.0.0.1:11436. Type stop there, or run python homeport.py stop, to end it.
+```
+
+The browser opens once per Homeport start, and a second run reuses the same Homeport. `--no-monitor` skips it for one run. `--monitor` draws the terminal deck in this window until Ctrl+C instead, and skips the model picker. The port is whichever was free, so trust the line over the example.
+
 The model step's first line is `Pick the model your coding agent will use`. The list has ON THIS PC, WORTH DOWNLOADING, and MORE. The current row has an arrow. Fit words are `fits GPU`, `part on CPU`, and `mostly CPU`. The capability column says `edits files` or `chat only`. Notes are `current`, `best fit`, or `slow here`. Extras are m, i, and h. There is no legend and no star. A sample of that list is in the README, under "Reading the model menu".
 
 A download prints the size and free disk, then a quant line, then a license line, then the question. The question ends in `[y/N]`. A non-commercial license keeps `(NON-COMMERCIAL, check before business use)` on the license line.

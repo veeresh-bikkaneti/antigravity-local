@@ -1,0 +1,155 @@
+# Homeport
+
+Homeport is a small live page about the model running on your PC. It answers the questions you ask when an agent goes quiet. Is a model loaded? Is it on the graphics card? How full is its window? Is someone's request still running?
+
+It runs on this PC only. It needs no account and loads nothing from the internet.
+
+## Start it
+
+Most of the time you do nothing. After step 2 of setup, `python run.py` starts Homeport in the background and prints one line:
+
+```
+Homeport is running at http://127.0.0.1:11436. Type stop there, or run python homeport.py stop, to end it.
+```
+
+The browser opens once per Homeport start. Run `run.py` again and it reuses the healthy Homeport and opens no second tab. A leftover state file from a crashed or silent Homeport gets deleted, and a fresh one starts.
+
+Two flags change this:
+
+- `python run.py --no-monitor` starts no Homeport for this run.
+- `python run.py --monitor` draws the terminal deck in this window until Ctrl+C. It starts no background Homeport and skips the model picker.
+
+You can also drive it yourself:
+
+| Command | What it does |
+|---|---|
+| `python homeport.py` | Serves the page and the pass-through in this window until Ctrl+C. |
+| `python homeport.py --once` | Prints the verdict and the readings, then exits. |
+| `python homeport.py --deck` | Draws the terminal deck and refreshes it until Ctrl+C. |
+| `python homeport.py stop` | Ends the Homeport that is running. |
+| `python homeport.py --project <folder>` | Adds that project's checkpoint tile, `reindex`, and a memory index save on stop. |
+
+`--port N` picks the first page port to try. `--plain`, or `NO_COLOR`, keeps the deck in ASCII. `--drawer N` opens drawer 0 to 5.
+
+## Ports
+
+Homeport never insists on one port. It scans.
+
+- The page tries your saved `port` setting, or 11436, then the next 19.
+- The pass-through tries 11435, then the next 19.
+
+It prints the addresses it got. If all pass-through ports are busy, the page still runs, without live requests.
+
+The pass-through sits between your agent and Ollama. Requests sent to it show up on the page. Requests sent straight to Ollama on 11434 don't.
+
+## What `--once` prints
+
+This is real output from the PC that built this page, with no model loaded:
+
+```
+Unloaded. No model is in memory. The next request loads one.
+- The workshop is closed to free your graphics card. It reopens on the next question, which then waits a few seconds.
+```
+
+"The workshop" is the loaded model. Closed means unloaded.
+
+## What the deck looks like
+
+Real output from `python homeport.py --deck --plain --drawer 2 --project .` on the same PC:
+
+```
+Homeport | Unloaded | No model | 36 C
+Unloaded. No model is in memory. The next request loads one.
+
+- Agents: not reported (No agent list in this build)
+- Pass-through: not reported (Not running in this build)
+* Ollama: running (No model loaded)
+! No model: Unloaded (Nothing in memory)
+* GPU: 36 C (load 0%, power 39.91 W)
+
+Island | Requests | [Models] | Budget | Hardware | Log
+! No model: Unloaded (Nothing in memory)
+No model is loaded. The next request waits a few seconds.
+  qwen2.5:14b-omb-32k (gpu)
+  hf.co/mradermacher/nanbeige4.1-3b-gguf:q4_k_m-omb-64k (gpu)
+  hf.co/mradermacher/nanbeige4.1-3b-gguf:q4_k_m (gpu)
+  qwen2.5:14b (gpu)
+  gemma2:27b (fit not reported)
+Agents: pi: does not use the pass-through
+
+homeport> type a command and press Enter (help lists them)
+```
+
+The deck has no pass-through of its own, so that station says it isn't running. To complete a command there, type part of it, press Tab, then Enter.
+
+## What each panel means
+
+| Panel | What you see |
+|---|---|
+| Status | A lamp, one state word, and a one-line verdict. |
+| Island | A picture of the model's state, with the story in plain sentences under it. |
+| Needs you | Things worth a click, such as a window that is filling up. Below it, recent events. |
+| Request path | The stations a request passes: agents, pass-through, Ollama, model, GPU. |
+| Memory budget | How much of the model sits on the graphics card, and how full the window is. |
+| Timeline | One bar per request, oldest on the left. It survives a restart. |
+| Inspector | Tabs named Request, Agents, Log, and Models. Request shows the numbers of the bar you picked. |
+| Command bar | One input with completion, plus the Start at login toggle. |
+
+A reading Homeport couldn't take says "not reported". It never fills the gap with a guess.
+
+### Tiles
+
+A tile appears only when it has data.
+
+| Tile | What it shows |
+|---|---|
+| Window | The window the loaded model really has, in tokens, and whether that is small, fine, or roomy for agent work. |
+| Checkpoint | With `--project`, the done count and the first next step from `.agl/checkpoint.md`. |
+| Agents | Each agent set up for a local model, and whether it points at the pass-through. |
+
+## Commands
+
+Type these in the command bar or the deck. Press Tab to complete a name or its argument. One command runs at a time. When a command asks first, nothing happens until you say yes.
+
+| Command | What it does | Asks first? |
+|---|---|---|
+| `help` | Lists the commands. | No |
+| `switch <model>` | Loads a model already on this PC. | When it would run partly on the CPU, or cut an answer off. A model too big for this PC is refused. |
+| `unload` | Frees the graphics card. | Only while an answer is being written |
+| `keep loaded` or `keep 5m` | Keeps the model in memory, or lets it leave after five idle minutes. | No |
+| `test <model>` | Runs a live agent test. `test all` runs it on every model that fits, about a minute each. | Only `test all` |
+| `context 16k`, `32k`, `64k` or `128k` | Restarts Ollama with a new window size and loads the model again. The question shows the expected graphics memory, or "not reported". | Always |
+| `restart ollama` | Restarts Ollama. | Always |
+| `reindex` | Rebuilds the memory index for the `--project` folder and says whether it worked. It gives up after 10 minutes. | No |
+| `rewire pi` or `rewire opencode` | Points that agent at the pass-through. It keeps a copy of the first config. Restart the agent afterwards. | Always |
+| `log` | Shows today's setup log path, with your home folder as `~`, and its last 50 lines. Read-only. | No |
+| `get <model>` | Downloads a model. The question shows its size and your free disk. No means nothing is pulled. | Always |
+| `stop` | Ends Homeport, as described below. | Always |
+| `start` | Starts Ollama again when everything is stopped. | No |
+
+`context` and `restart` only touch an Ollama that `run.py` or Homeport started. If you started it yourself, say from the tray app, Homeport tells you the manual step and leaves it alone.
+
+## Stopping
+
+`stop` does these in order:
+
+1. Refuses new requests.
+2. Gives answers in progress 30 seconds to finish. While one is running you can pick Cut now instead.
+3. Closes the pass-through.
+4. Unloads the model, only if Homeport loaded it.
+5. Stops Ollama, only if `run.py` or Homeport started it.
+6. Saves the memory index for the `--project` folder.
+7. Deletes its state file and frees its ports.
+
+## Safety and privacy
+
+- Every server binds `127.0.0.1`. That address is not a setting, so other machines on your network can't reach it.
+- Commands from the page carry a random token made fresh for each run. A request without it, or from another origin, gets refused.
+- Prompts and answers are never stored. `record_prompts` stays `off`.
+- The request log keeps one line per request: time, agent, endpoint, model, token counts, durations, and status. It stays in your user data folder.
+
+## Start at login
+
+Turn on Start at login in the command bar and Homeport writes one small `.cmd` file into your per-user Startup folder. Turn it off and that file is removed. No admin rights, no scheduled task. It works on Windows only for now, and elsewhere the toggle says why it isn't available.
+
+The folder is `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`, as listed in Microsoft's [known folder reference](https://learn.microsoft.com/en-us/windows/win32/shell/knownfolderid) [High 1 primary].
