@@ -6,7 +6,7 @@ and the two empty-state texts.
 """
 
 DRAWERS = ("Island", "Requests", "Models", "Budget", "Hardware", "Log")
-PROMPT = "homeport> (commands come in a later step)  Tab: next drawer"
+PROMPT = "homeport> type a command and press Enter (help lists them)"
 NO_REQUESTS = "No requests yet. The pass-through is not running in this build."
 NO_REQUESTS_LIVE = "No requests yet. Point a coding app at the pass-through address."
 NO_EVENTS = "No events yet."
@@ -137,7 +137,7 @@ def _body(deck, view, drawer):
                       LEVEL_TONES.get(_t(e.get("level")).upper())) for e in events]
 
 
-def render(view, width=118, drawer=0, plain=False):
+def render(view, width=118, drawer=0, plain=False, message=""):
     """The whole deck as a list of lines, one per screen row, each at most `width` columns."""
     if drawer not in range(6):
         raise ValueError(f"drawer must be 0 to 5, not {drawer!r}")
@@ -155,4 +155,6 @@ def render(view, width=118, drawer=0, plain=False):
     lines += ["", _tabs(deck, drawer)]
     lines += _body(deck, view, drawer)
     lines += ["", deck.line(PROMPT)]
+    if message:
+        lines.append(deck.line(message))
     return lines

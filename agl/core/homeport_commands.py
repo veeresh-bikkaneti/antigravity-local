@@ -1,0 +1,155 @@
+"""Homeport command engine, pure core: parse, complete and decide. No I/O; every word the user reads is made here.
+
+decide() turns a typed command and the facts about Homeport into one of three answers: a plain message,
+a question to ask first, or a command to run. Numbers never appear in these sentences.
+"""
+from agl.core import menu
+
+COMMANDS = ("switch", "unload", "context", "test", "keep", "reindex", "rewire", "restart", "log", "get", "stop",
+            "start", "help")
+WORDS = {"context": ("16k", "32k", "64k", "128k"), "keep": ("loaded", "5m"), "restart": ("ollama",), "test": ("all",)}
+TAKES_ARGS = ("switch", "context", "test", "keep", "rewire", "restart", "get")
+WORKS_WHEN_STOPPED = ("start", "help", "log")
+NOT_BUILT_MSG = "That command isn't built yet."
+STOPPED_MSG = "Everything is stopped. Type start first."
+MANUAL_CONTEXT = ("Homeport didn't start Ollama, so it won't restart it. To change the notebook size, set "
+                  "OLLAMA_CONTEXT_LENGTH in Ollama's own settings and restart Ollama yourself.")
+MANUAL_RESTART = "Homeport didn't start Ollama, so it won't restart it. Quit Ollama from the tray and open it again."
+CUT_OFF = "An answer is still being written."
+
+
+def parse(line):
+    """(command name in lower case, the rest of the line), or ("", "") for an empty line."""
+    parts = line.strip().split()
+    return (parts[0].lower(), " ".join(parts[1:])) if parts else ("", "")
+
+
+def complete(line, choices=None):
+    """The full lines the typed text could become. `choices` maps a command to its argument words."""
+    text = line.lstrip()
+    if " " not in text:
+        return [name + (" " if name in TAKES_ARGS else "") for name in COMMANDS if name.startswith(text.lower())]
+    name, _, rest = text.partition(" ")
+    words = (choices or {}).get(name.lower(), WORDS.get(name.lower(), ()))
+    if name.lower() not in TAKES_ARGS:
+        return []
+    return [f"{name.lower()} {word}" for word in words if word.lower().startswith(rest.lower())
+            and not word.startswith("<")]
+
+
+def fit_of(size_gb, vram_gb, ram_gb=None):
+    """'gpu', 'split' or 'too big' by the picker's own rule, or None when a reading is missing (or the model does
+    not fit the card and the free RAM is unknown)."""
+    if size_gb is None or vram_gb is None:
+        return None
+    if ram_gb is None and size_gb * menu.FIT_HEADROOM > vram_gb:
+        return None
+    return menu.fit_label(size_gb, vram_gb, ram_gb or 0, headroom=menu.FIT_HEADROOM)
+
+
+def _msg(text):
+    return {"msg": text}
+
+
+def _run(name, arg):
+    return {"run": name, "arg": arg}
+
+
+def _ask(question, name, arg):
+    return {"ask": question, "run": name, "arg": arg}
+
+
+def _busy(facts):
+    return int(facts.get("in_flight") or 0) >= 1
+
+
+def _find(installed, arg):
+    """The installed model named arg, or the first whose name starts with it."""
+    exact = [m for m in installed if m["name"] == arg]
+    return (exact or [m for m in installed if m["name"].lower().startswith(arg.lower())] or [None])[0]
+
+
+def _unload(arg, facts):
+    if not facts.get("loaded"):
+        return _msg("Nothing is loaded.")
+    if _busy(facts):
+        return _ask(f"{CUT_OFF} Unload now and cut it off?", "unload", "")
+    return _run("unload", "")
+
+
+def _switch(arg, facts):
+    if not arg:
+        return _msg("Switch to which model? Type switch and press Tab.")
+    model = _find(facts.get("installed") or [], arg)
+    if model is None:
+        return _msg(f'"{arg}" isn\'t installed. Only models on this PC are listed. To download one, use get.')
+    name = model["name"]
+    if name == facts.get("loaded"):
+        return _msg(f"{name} is already loaded.")
+    if model.get("fit") == "too big":
+        return _msg(f"{name} is too big for this PC, so Homeport won't load it.")
+    if model.get("fit") == "split":
+        return _ask(f"{name} would run partly on the CPU here, so it will be slow. Load it anyway?", "switch", name)
+    if _busy(facts):
+        return _ask(f"{CUT_OFF} Switch to {name} now and cut it off?", "switch", name)
+    return _run("switch", name)
+
+
+def _context(arg, facts):
+    if not facts.get("owns_ollama"):
+        return _msg(MANUAL_CONTEXT)
+    if arg.lower() not in WORDS["context"]:
+        return _msg("Pick a size from the list. Type context and press Tab.")
+    cut = " and cuts off the answer being written" if _busy(facts) else ""
+    return _ask(f"Reload with the new notebook size? This restarts Ollama{cut}, and the model loads again.",
+                "context", arg.lower())
+
+
+def _restart(arg, facts):
+    if not facts.get("owns_ollama"):
+        return _msg(MANUAL_RESTART)
+    return _ask("Restart Ollama? The model loads again on the next request.", "restart", "ollama")
+
+
+def _test(arg, facts):
+    if arg.lower() == "all":
+        return _ask("Test every model that fits? Each one takes about a minute, and each loads in turn.", "test", "all")
+    if not arg:
+        loaded = facts.get("loaded")
+        return _run("test", loaded) if loaded else _msg("Nothing is loaded. Name a model: type test and press Tab.")
+    model = _find(facts.get("installed") or [], arg)
+    return _msg(f'"{arg}" isn\'t installed.') if model is None else _run("test", model["name"])
+
+
+def _keep(arg, facts):
+    if arg.lower() in WORDS["keep"]:
+        return _run("keep", arg.lower())
+    return _msg("Pick how long from the list. Type keep and press Tab.")
+
+
+def _stop(arg, facts):
+    if _busy(facts):
+        return _ask(f"{CUT_OFF} Stop everything and cut it off?", "stop", "")
+    return _msg(NOT_BUILT_MSG)
+
+
+def _help(arg, facts):
+    return _msg("Commands: " + ", ".join(COMMANDS) + ".")
+
+
+def _not_built(arg, facts):
+    return _msg(NOT_BUILT_MSG)
+
+
+DECIDERS = {"switch": _switch, "unload": _unload, "context": _context, "test": _test, "keep": _keep,
+            "restart": _restart, "stop": _stop, "help": _help, "reindex": _not_built, "rewire": _not_built,
+            "log": _not_built, "get": _not_built, "start": _not_built}
+
+
+def decide(name, arg, facts):
+    """One answer for a typed command: {"msg"}, {"ask", "run", "arg"} or {"run", "arg"}."""
+    if name not in DECIDERS:
+        return _msg(f'I don\'t know "{name}". Type help, or start typing and press Tab.')
+    if facts.get("state") == "STOPPED" and name not in WORKS_WHEN_STOPPED:
+        return _msg(STOPPED_MSG)
+    return DECIDERS[name](arg.strip(), facts)

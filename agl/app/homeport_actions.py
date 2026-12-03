@@ -1,0 +1,89 @@
+"""Homeport actions: run one typed command through the engine and the ports. Imports agl.core only.
+
+Every effect goes through `ports` (facts, unload, preload, keep, test_model, restart), so tests use fakes. One
+command runs at a time; a second one gets a plain refusal instead of waiting.
+"""
+import threading
+
+from agl.core import homeport_commands as commands
+
+BUSY_MSG = "Another action is still running."
+KEEP_ALIVE = {"loaded": -1, "5m": "5m"}  # what Ollama's keep_alive gets for each `keep` word
+_LOCK = threading.Lock()
+
+
+def _unload(arg, ports, facts):
+    ports.unload(facts["loaded"])
+    return {"msg": f"Unloaded {facts['loaded']}. The next request loads it again, and that request waits a few seconds."}
+
+
+def _switch(arg, ports, facts):
+    if facts.get("loaded"):
+        ports.unload(facts["loaded"])
+    ports.preload(arg, ports.keep())
+    return {"msg": f"{arg} is loading. The agents' next request uses it, with no restart."}
+
+
+def _keep(arg, ports, facts):
+    if not facts.get("loaded"):
+        return {"msg": "Nothing is loaded."}
+    ports.preload(facts["loaded"], KEEP_ALIVE[arg])
+    return {"msg": "The model stays loaded until you unload it." if arg == "loaded"
+            else "The model unloads after five idle minutes."}
+
+
+def _test(arg, ports, facts):
+    names = [m["name"] for m in facts.get("installed") or [] if m.get("fit") != "too big"] if arg == "all" else [arg]
+    if not names:
+        return {"msg": "No installed model fits this PC, so there is nothing to test."}
+    passed, failed = [], []
+    for name in names:
+        (passed if ports.test_model(name).get("verdict") == "pass" else failed).append(name)
+    if len(names) == 1:
+        return {"msg": f"{names[0]} passed the agent test." if passed else f"{names[0]} did not pass the agent test."}
+    return {"msg": f"Passed: {', '.join(passed) or 'none'}. Did not pass: {', '.join(failed) or 'none'}."}
+
+
+def _context(arg, ports, facts):
+    ports.restart(arg)
+    return {"msg": "Ollama is restarting with the new notebook size."}
+
+
+def _restart(arg, ports, facts):
+    ports.restart(None)
+    return {"msg": "Ollama is restarting."}
+
+
+def _not_built(arg, ports, facts):
+    return {"msg": commands.NOT_BUILT_MSG}
+
+
+ACTIONS = {"unload": _unload, "switch": _switch, "keep": _keep, "test": _test, "context": _context,
+           "restart": _restart, "stop": _not_built}
+
+
+def _decide_and_act(name, arg, confirm, ports):
+    facts = ports.facts()
+    decision = commands.decide(name, arg, facts)
+    if "msg" in decision:
+        return {"msg": decision["msg"]}
+    if "ask" in decision and not confirm:
+        return {"ask": decision["ask"]}
+    try:
+        return ACTIONS[decision["run"]](decision["arg"], ports, facts)
+    except Exception as exc:  # a dead Ollama or a refused call must come back as words, not as a crash
+        return {"msg": f"That didn't work ({exc.__class__.__name__}). Check that Ollama is running."}
+
+
+def run(line, confirm, *, ports):
+    """{"msg": ...} or {"ask": ...} for one typed line. A question is answered by sending the same line again
+    with confirm=True. A second command while one runs gets the busy message."""
+    name, arg = commands.parse(line)
+    if not name:
+        return {"msg": ""}
+    if not _LOCK.acquire(blocking=False):
+        return {"msg": BUSY_MSG}
+    try:
+        return _decide_and_act(name, arg, confirm, ports)
+    finally:
+        _LOCK.release()

@@ -206,6 +206,21 @@ def chat_json(url, body, *, opener=None, timeout=60):
         return json.loads(resp.read().decode("utf-8"))
 
 
+def _generate(base_url, body, *, opener=None, timeout=60):
+    """One POST to /api/generate, parsed as JSON. With no prompt it only loads or unloads the model."""
+    return chat_json(f"{base_url.rstrip('/')}/api/generate", body, opener=opener, timeout=timeout)
+
+
+def unload(name, base_url=config.OLLAMA_BASE_URL, *, opener=None, timeout=30):
+    """Free the model now: an empty generate request with keep_alive 0 [Moderate 2/3, per the v13 page's list]."""
+    return _generate(base_url, {"model": name, "keep_alive": 0}, opener=opener, timeout=timeout)
+
+
+def preload(name, keep, base_url=config.OLLAMA_BASE_URL, *, opener=None, timeout=120):
+    """Load the model and set how long it stays: keep -1 holds it, or a time such as "5m"."""
+    return _generate(base_url, {"model": name, "keep_alive": keep}, opener=opener, timeout=timeout)
+
+
 def verifier_model(env, *, base_url=None, get_json=None):
     """The local verifier tag, and a note when we fall back. Never pulls a model."""
     named = (env.get("LOCAL_VERIFIER_MODEL") or "").strip()

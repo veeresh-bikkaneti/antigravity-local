@@ -4,6 +4,7 @@ route() decides every reply from plain values and never touches a socket, so the
 serve() binds 127.0.0.1 and scans a few ports. make_handler() wires route() into http.server.
 """
 
+import hmac
 import html
 import json
 import os
@@ -13,7 +14,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HOST = "127.0.0.1"
-MAX_BODY = 4096  # the run endpoint (a later step) reads at most this many bytes
+MAX_BODY = 4096  # the run endpoint reads at most this many bytes; a bigger body is 413
 SECURITY = {
     "Content-Security-Policy": "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
     "X-Content-Type-Options": "nosniff",
@@ -98,6 +99,31 @@ def _get(path, handlers, assets, token):
     return 404, TEXT_TYPE, b"Not found."
 
 
+def _post(path, host, headers, body, handlers, token):
+    """(status, content type, payload) for one POST. Only /api/run, and only with the JSON type, the page's own
+    origin and the per-run token (compared in constant time). Anything else is 403; a big body is 413."""
+    if path != "/api/run" or "run" not in handlers:
+        return 404, TEXT_TYPE, b"Not found."
+    h = {k.lower(): v for k, v in headers.items()}
+    sent = (h.get("x-homeport-token") or "").encode("utf-8")
+    if ((h.get("content-type") or "").split(";")[0].strip().lower() != JSON_TYPE
+            or h.get("origin") != f"http://{host}" or not hmac.compare_digest(sent, token.encode("utf-8"))):
+        return 403, TEXT_TYPE, b"Forbidden."
+    try:
+        size = int(h.get("content-length") or 0)
+    except ValueError:
+        size = 0
+    if size > MAX_BODY:
+        return 413, TEXT_TYPE, b"Too large."
+    try:
+        data = json.loads(body.decode("utf-8")) if body else None
+    except ValueError:
+        data = None
+    if not isinstance(data, dict) or not isinstance(data.get("line"), str):
+        return 400, TEXT_TYPE, b"Bad request."
+    return 200, JSON_TYPE, _json(handlers["run"](data["line"], data.get("confirm") is True))
+
+
 def _reply(status, ctype, payload, extra=None, head=False):
     headers = {"Content-Type": ctype, "Content-Length": str(len(payload)), **SECURITY, **(extra or {})}
     return status, headers, (b"" if head else payload)
@@ -107,11 +133,11 @@ def route(method, path, host, headers, body, *, handlers, assets, token, loopbac
     """(status, headers, body bytes) for one request. Pure: no socket, no clock.
 
     Foreign Host is 403. GET and HEAD serve the page, the API, the health check and allowlisted
-    assets. POST is 404 for now: the run endpoint is a later seam. Other methods are 405."""
+    assets. POST works only on /api/run (see _post). Other methods are 405."""
     if not loopback_host(host):
         return _reply(403, TEXT_TYPE, b"Forbidden: Homeport answers only on localhost.")
     if method == "POST":
-        return _reply(404, TEXT_TYPE, b"Not found.")
+        return _reply(*_post(path.split("?", 1)[0], host, headers, body, handlers, token))
     if method not in ("GET", "HEAD"):
         return _reply(405, TEXT_TYPE, b"Method not allowed.", {"Allow": ALLOW})
     status, ctype, payload = _get(path.split("?", 1)[0], handlers, assets, token)
