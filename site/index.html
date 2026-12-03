@@ -27,7 +27,7 @@
     <span class="tag" data-anchor="model">Qwen model</span>
     <span class="tag" data-anchor="repo">Repo · run.bat</span>
     <span class="tag" data-anchor="app">Coding app</span>
-    <span class="tag" data-anchor="venv">.venv terminal</span>
+    <span class="tag" data-anchor="venv">venv terminal</span>
     <span class="tag" data-anchor="agent">Agent</span>
     <span class="tag" data-anchor="job">One job · Gate</span>
     <span class="tag" data-anchor="workspace">Your files</span>
@@ -92,7 +92,7 @@
             <li class="stack-item" data-layer="8"><span class="lnum">8</span><span class="lname">Editor</span><span class="lstate"></span></li>
             <li class="stack-item" data-layer="7"><span class="lnum">7</span><span class="lname">One job · Gate</span><span class="lstate"></span></li>
             <li class="stack-item" data-layer="6"><span class="lnum">6</span><span class="lname">Agent</span><span class="lstate"></span></li>
-            <li class="stack-item" data-layer="5"><span class="lnum">5</span><span class="lname">.venv terminal</span><span class="lstate"></span></li>
+            <li class="stack-item" data-layer="5"><span class="lnum">5</span><span class="lname">venv terminal</span><span class="lstate"></span></li>
             <li class="stack-item" data-layer="4"><span class="lnum">4</span><span class="lname">Coding app</span><span class="lstate"></span></li>
             <li class="stack-item" data-layer="3"><span class="lnum">3</span><span class="lname">Repo · run.bat</span><span class="lstate"></span></li>
             <li class="stack-item" data-layer="2"><span class="lnum">2</span><span class="lname">Qwen model</span><span class="lstate"></span></li>
@@ -104,7 +104,7 @@
       <figure class="hero-art" aria-hidden="true">
         <svg class="hero-art-svg" viewBox="0 0 520 560" xmlns="http://www.w3.org/2000/svg" focusable="false">
         <ellipse class="ha-shadow" cx="200" cy="510" rx="160" ry="25"/>
-        <text class="ha-caption" x="200" y="570" text-anchor="middle">your machine</text>
+        <text class="ha-caption" x="200" y="552" text-anchor="middle">your machine</text>
         <g class="ha-layer" style="--i:0">
         <polygon class="ha-left" points="80,470 200,516 200,530 80,484"/><polygon class="ha-right" points="200,516 320,470 320,484 200,530"/><polygon class="ha-face" points="80,470 200,424 320,470 200,516"/>
         <text class="ha-num" x="200" y="475" text-anchor="middle">1</text>
@@ -134,7 +134,7 @@
         <polygon class="ha-left" points="80,332 200,378 200,392 80,346"/><polygon class="ha-right" points="200,378 320,332 320,346 200,392"/><polygon class="ha-face" points="80,332 200,286 320,332 200,378"/>
         <text class="ha-num" x="200" y="337" text-anchor="middle">5</text>
         <path class="ha-lead" d="M314 339 H340"/>
-        <text class="ha-label" x="348" y="344">.venv terminal</text>
+        <text class="ha-label" x="348" y="344">venv terminal</text>
         </g>
         <g class="ha-layer" style="--i:5">
         <polygon class="ha-left" points="80,286 200,332 200,346 80,300"/><polygon class="ha-right" points="200,332 320,286 320,300 200,346"/><polygon class="ha-face" points="80,286 200,240 320,286 200,332"/>
@@ -158,7 +158,7 @@
         <g class="ha-cloud">
         <path d="M402 92c-4-22 18-38 38-30 8-18 36-20 46 0 20-2 30 18 22 32 10 10 2 28-14 28h-86c-20 0-26-24-6-30z"/>
         <path class="ha-cut" d="M392 140 L506 52"/>
-        <text class="ha-cloud-label" x="452" y="158" text-anchor="middle">cloud: not used</text>
+        <text class="ha-cloud-label" x="452" y="32" text-anchor="middle">cloud: not used</text>
         </g>
         <path class="ha-signal" d="M62 154 V478"/>
         <circle class="ha-dot" cx="62" cy="154" r="5"/>
@@ -234,7 +234,7 @@
         <li class="step" id="step-2" data-step="2" data-focus="model">
           <h3>Choose a model (optional)</h3>
           <p>Step 3 picks a model that fits your machine, so you can skip this. On a normal terminal it shows a short menu where every row says fits GPU, part on CPU or mostly CPU (an estimate from the model's size and your memory) and Enter takes the pick for your machine; <code>--yes</code> skips the menu and never downloads. Not on Ollama? LM Studio, llama.cpp and vLLM work too: point <code>LOCAL_LLM_BASE_URL</code> at them and nothing gets downloaded. Want a model from Hugging Face? Type <code>hf.co/user/repo:quant</code> in the menu. To choose one yourself, pull the model <code>run.py</code> would pick: <code>qwen2.5-coder:14b</code> with 15 GB or more of VRAM (your graphics card's own memory), <code>qwen2.5-coder:7b</code> with 8 GB of VRAM or 16 GB of RAM, and <code>llama3.2:3b</code> otherwise. If you pick a Gemma model, tool calling is off, so it can chat but not edit files.</p>
-          <div class="code"><pre><code>ollama pull qwen2.5-coder:7b</code></pre><button class="copy" type="button" aria-label="Copy command: ollama pull qwen2.5-coder:7b">Copy</button></div>
+          <div class="code"><pre><code>ollama pull qwen2.5-coder:14b</code></pre><button class="copy" type="button" aria-label="Copy command: ollama pull qwen2.5-coder:14b">Copy</button></div>
           <p class="check">You should see the model in <code>ollama list</code>.</p>
           <p class="time">Depends on your connection</p>
         </li>
@@ -469,7 +469,7 @@ python run.py</code></pre><button class="copy" type="button" aria-label="Copy th
       <h2 id="limits-title">What it cannot do yet</h2>
       <p>These are measured limits from our own tests, not guesses.</p>
       <ul>
-        <li>Editing an existing file does not work reliably. With the default model, <code>qwen2.5:14b</code>, none of 14 attempts to edit a file, or to read one and write a new one, gave a correct result. Creating a new file from a plain prompt mostly works. Commit first and check <code>git diff</code>. A larger model may do better, and we have not tested one.</li>
+        <li>Editing an existing file does not work reliably. With <code>qwen2.5:14b</code>, none of 14 attempts to edit a file, or to read one and write a new one, gave a correct result. Creating a new file from a plain prompt mostly works. Commit first and check <code>git diff</code>. A larger model may do better, and we have not tested one. We have not re-run that test on <code>qwen2.5-coder:14b</code> (about 9 GB), the model this guide pulls.</li>
         <li>The Antigravity app and its IDE chat panel have no setting for a local model, and Google's plans page says bring-your-own-endpoint is not supported. Google's local-model support covers the SDK, which this project uses. In the IDE's built-in terminal, run <code>python &lt;path-to&gt;/antigravity-local/run.py --agent pi</code> from your project, or use our shell. The Antigravity and Gemini command-line tools can reach a local model only through a translating proxy. That route is experimental and we have not tested it.</li>
         <li>The extra coding agents (pi, OpenCode, Codex) are set up and tested offline. We have not yet measured how well they edit an existing file with your model, and all three want a context window of 64k tokens or more, which is larger than Ollama's default on most PCs.</li>
         <li>Only Windows 11 was tested. Native macOS and Linux, and the VS Code extension steps, are not tested yet. VS Code's built-in Ollama provider is deprecated, so the steps use the Ollama extension.</li>

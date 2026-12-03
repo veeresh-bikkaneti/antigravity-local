@@ -67,7 +67,7 @@ export function render(markdown) {
       heading({ tokens, depth }) {
         const inner = this.parser.parseInline(tokens);
         const id = slug(inner);
-        if (depth === 2 || depth === 3) toc.push({ depth, id, text: inner.replace(/<[^>]*>/g, "") });
+        if ((depth === 2 || depth === 3) && !/^table of contents$/i.test(inner)) toc.push({ depth, id, text: inner.replace(/<[^>]*>/g, "") });
         return `<h${depth} id="${id}">${inner}</h${depth}>\n`;
       },
       link({ href, title, tokens }) {
@@ -95,11 +95,12 @@ export function render(markdown) {
       },
     },
   });
-  return { html: marked.parse(markdown), toc };
+  // On the site, "read this on the website" would be a link from the page to itself.
+  return { html: marked.parse(markdown.replace(/^Read this guide on the website: .*$/m, "")), toc };
 }
 
 function nav(current) {
-  const links = PAGES.map((p) => `<a href="${p.out}"${p.out === current ? ' aria-current="page"' : ""}>${p.title}</a>`).join("");
+  const links = PAGES.map((p) => (p.out === current ? `<span aria-current="page">${p.title}</span>` : `<a href="${p.out}">${p.title}</a>`)).join("");
   return `<a href="../index.html">Home</a>${links}<a href="${REPO}">GitHub</a>`;
 }
 

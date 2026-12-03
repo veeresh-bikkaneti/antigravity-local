@@ -14,7 +14,7 @@
   --on-signal: #f4efe3;
   --flag: #5f5144;           /* the cloud that is not used */
   --panel: rgba(236, 230, 216, 0.92);
-  --solid: rgba(236, 230, 216, 0.975);
+  --solid: #ece6d8;
   --code-bg: rgba(38, 38, 42, 0.07);
   --depth: 0 1px 0 rgba(38, 38, 42, 0.12), 0 18px 28px -20px rgba(38, 38, 42, 0.45);
   --dot: rgba(38, 38, 42, 0.07);       /* paper texture */
@@ -41,7 +41,7 @@
     --on-signal: #1d1d20;
     --flag: #b9a58f;
     --panel: rgba(29, 29, 32, 0.92);
-    --solid: rgba(29, 29, 32, 0.975);
+    --solid: #1d1d20;
     --code-bg: rgba(0, 0, 0, 0.32);
     --depth: 0 1px 0 rgba(228, 221, 207, 0.08), 0 20px 30px -20px rgba(0, 0, 0, 0.7);
     --dot: rgba(228, 221, 207, 0.05);
@@ -266,7 +266,7 @@ footer p { max-width: 70ch; }
 @media (max-width: 61.99em) {
   .bar { position: absolute; gap: 0 1rem; padding-block: 0.25rem; }
   .mark { margin-right: auto; }
-  .bar nav { order: 3; width: 100%; flex-wrap: nowrap; overflow-x: auto; gap: 1.4rem; scrollbar-width: none; }
+  .bar nav { order: 3; width: 100%; flex-wrap: nowrap; overflow-x: auto; gap: 1.4rem; scrollbar-width: none; padding-right: 2.5rem; mask-image: linear-gradient(90deg, #000 calc(100% - 2.5rem), transparent); }
   .bar nav a { white-space: nowrap; }
   .hero { padding-top: 8.5rem; }
   /* On a phone the hero buttons stack full-width, so the game button is
@@ -351,7 +351,7 @@ html.motion-off .tag, html.motion-off .btn, html.motion-off .step, html.motion-o
 @keyframes ha-drop { from { transform: translateY(-28px); opacity: 0; } }
 @keyframes ha-dash { to { stroke-dashoffset: -20; } }
 @keyframes ha-run { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(276px); } }
-html.no-3d .hero-controls, html.no-3d .stack-note { display: none; }
+html.no-3d .hero-controls, html.no-3d .stack-note, html.no-3d .stack-readout { display: none; }
 
 @media (min-width: 62em) {
   .hero { grid-template-columns: minmax(0, 38rem) minmax(0, 1fr); gap: 3rem; }
@@ -452,3 +452,10 @@ html.motion-off.reveal [data-reveal] { opacity: 1; transform: none; transition: 
 .apps details > :not(summary) { max-width: 46rem; }
 .apps details[open] { padding-bottom: 1rem; }
 .zero-cta { max-width: 62ch; margin-top: 1.5rem; }
+
+/* Wide screens: the drawing stays in view beside the guide. Only cards and panels get a solid sheet. */
+@media (min-width: 62em) {
+  .guide { background: transparent; }
+  .arch, .limits, .faq { background: color-mix(in srgb, var(--sheet) 82%, transparent); }
+  .guide-head, .zero-cta { padding: 1.25rem 1.5rem; background: var(--sheet); border: 1px solid var(--rule); }
+}

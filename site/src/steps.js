@@ -8,7 +8,7 @@ export const STEPS = [
   { key: "model", name: "Choose a model", short: "Qwen model", plate: "QWEN2.5-CODER:14B", anchor: "model" },
   { key: "repo", name: "Clone the repo and run setup", short: "Repo · run.bat", plate: "REPO · RUN.BAT", anchor: "repo" },
   { key: "app", name: "Use your model in a coding app", short: "Coding app", plate: "CODING APP · OLLAMA LAUNCH", anchor: "app" },
-  { key: "venv", name: "Activate the virtual environment", short: ".venv terminal", plate: ".VENV · TERMINAL", anchor: "venv" },
+  { key: "venv", name: "Activate the virtual environment", short: "venv terminal", plate: "VENV · TERMINAL", anchor: "venv" },
   { key: "agent", name: "Chat with your agent", short: "Agent", plate: "HOMEPORT AGENT", anchor: "agent" },
   { key: "job", name: "Give it one job", short: "One job · Gate", plate: "HARNESS · POLICY GATE", anchor: "job" },
   { key: "editor", name: "Use it from your editor or the browser", short: "Editor", plate: "EDITOR </>", anchor: "editor" },

@@ -588,7 +588,6 @@ body.motion-off .blockcursor,body.motion-off .bulb,body.motion-off .bob-anim,bod
       <button type="button" class="cbtn primary" id="btnPlay">▶ Play the whole movie</button>
       <button type="button" class="cbtn replay" id="btnReplay">↻ Replay this leg</button>
       <button type="button" class="cbtn" id="btnNext">Step forward →</button>
-      <button type="button" class="cbtn" id="motionToggle" aria-pressed="false">Pause motion</button>
       <button type="button" class="cbtn" id="btnPauseGame">⏸ Pause</button>
       <button type="button" class="cbtn" id="btnSettings">⚙ Settings</button>
       <p class="play-status" id="status" role="status"></p>
@@ -601,14 +600,14 @@ body.motion-off .blockcursor,body.motion-off .bulb,body.motion-off .bob-anim,bod
 (function(){
 'use strict';
 var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-var MOTION_OFF=false;
+var MOTION_OFF=false, toggleMotion=function(){};
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function pad(n){return (n<10?'0':'')+n;}
 function pad4(n){var s=String(n);while(s.length<4)s='0'+s;return s;}
 var WORLD_W=2700, GROUND_FEET=142; /* avatar bottom offset: feet rest on the y=238 surface */
 function hx(i){ return 170+i*343; }
 
-/* ================= the level: nine hoops, start to destination ================= */
+/* ================= the level: eight hoops, start to destination ================= */
 var HOPS=[
  {short:'Install Python, Git and Ollama',step:1,scene:'install',hoop:'INSTALL',sub:'the engine comes down',head:['Pull the','engine down.'],
   kicker:'Checkpoint 1 · Install Python, Git and Ollama',
@@ -619,7 +618,7 @@ var HOPS=[
   kicker:'Checkpoint 2 · Choose a model (optional)',
   arrow:'ollama pull → the crate comes down the conveyor → model on the shelf',
   body:'An engine with no model is an empty arcade cabinet. Setup picks a model that fits this PC, so this step is optional. To choose one yourself, pull it: a crate of weights drops in from the branch overhead and lands on the shelf.',
-  cmd:'ollama pull qwen2.5-coder:7b',where:'optional; setup shows a menu and Enter takes the pick for your machine',result:'✓ Model on the shelf. Next: clone the repo and run setup.'},
+  cmd:'ollama pull qwen2.5-coder:14b',where:'optional; setup shows a menu and Enter takes the pick for your machine',result:'✓ Model on the shelf. Next: clone the repo and run setup.'},
  {short:'Clone the repo and run setup',step:3,scene:'command',hoop:'RUN SETUP',sub:'ollama serve · listening on :11434',head:['Spin the','wheel.'],
   kicker:'Checkpoint 3 · Clone the repo and run setup',
   arrow:'clone the repo → run.py spins the wheel → the server is up and the level starts',
@@ -651,7 +650,7 @@ var HOPS=[
   body:'Last station, two jobs. The run is banked into memory so the next run starts from knowledge, not from zero. Then the search page opens on a free port, and the Editor door blasts open with the local model ready to code.',
   cmd:'python run.py --serve',where:'starts a search page on a free port',result:'✓ LEVEL CLEAR — +8,000. Run banked; pocket full: all eight tools collected. The POV switches to the IDE and the local model says "Hello, World!"'}
 ];
-/* the scene art below was drawn in the old nine-hoop order; ORDER maps each new checkpoint to its old art */
+/* the scene art below was drawn in an older hoop order; ORDER maps each new checkpoint to its old art */
 var ORDER=[1,2,0,4,3,5,7,8];
 var WHEEL_AT=HOPS.findIndex(function(h){ return h.scene==='command'; });
 
@@ -676,7 +675,7 @@ var PROPS=[
  /* 5 endpoint config: plug + cable + harness box */
  '<path d="M-96 210 C-56 190 -30 226 -2 204" fill="none" stroke="#ffa11f" stroke-width="3.4"/>'+
  '<g transform="translate(-104 196) rotate(-24)"><rect x="-9" y="0" width="18" height="22" rx="3" fill="#e8e8e2"/><rect x="-6" y="-9" width="4.4" height="10" fill="#9c9c96"/><rect x="2" y="-9" width="4.4" height="10" fill="#9c9c96"/></g>'+
- '<rect x="26" y="182" width="86" height="46" rx="5" fill="#121008" stroke="#ffa11f" stroke-width="2"/><text x="69" y="202" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffa11f" font-family="monospace">ANTIGRAVITY</text><text x="69" y="217" text-anchor="middle" font-size="8.5" fill="#8f8f89" font-family="monospace">HARNESS</text><circle cx="34" cy="192" r="3" fill="#7fe0b2"/>'+
+ '<rect x="26" y="182" width="86" height="46" rx="5" fill="#121008" stroke="#ffa11f" stroke-width="2"/><text x="69" y="202" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffa11f" font-family="monospace">CODING</text><text x="69" y="217" text-anchor="middle" font-size="8.5" fill="#8f8f89" font-family="monospace">APP</text><circle cx="34" cy="192" r="3" fill="#7fe0b2"/>'+
  '<g class="perm-gate"><rect x="6" y="150" width="5" height="88" fill="#565650"/><rect x="17" y="150" width="5" height="88" fill="#565650"/><rect x="28" y="150" width="5" height="88" fill="#565650"/><rect x="2" y="144" width="36" height="7" fill="#3d3d34"/></g>',
  /* 6 agent: desk + monitor */
  '<rect x="-58" y="204" width="116" height="9" fill="#3a2c17"/><rect x="-48" y="213" width="7" height="25" fill="#2b2010"/><rect x="41" y="213" width="7" height="25" fill="#2b2010"/>'+
@@ -1200,10 +1199,10 @@ function play(){
     if(packetEl)packetEl.classList.remove('mint');
     runStart=Date.now(); replaysUsed=0;
     avatarAt=0; setAvatarX(hx(0)); setCam(0,true);
-    playing=true; paused=false; btnPlay.textContent='⏸ Pause';
+    playing=true; paused=false; btnPlay.textContent='⏹ Stop';
     arrive(0,0,function(){ if(playing) later(playNext, SPEED_FAST?600:1200); });
   } else {
-    playing=true; paused=false; btnPlay.textContent='⏸ Pause';
+    playing=true; paused=false; btnPlay.textContent='⏹ Stop';
     later(playNext, 500);
   }
   renderText();
@@ -1235,14 +1234,11 @@ document.getElementById('stage').addEventListener('keydown',function(e){
   else if(e.key==='Escape'){ if(pauseScreen.classList.contains('open')||settingsScreen.classList.contains('open')){ closeScreens(); } else { togglePauseScreen(); } }
   else if(e.key==='m'||e.key==='M'){ SOUND_ON=!SOUND_ON; refreshSetLabels(); }
 });
-var mt=document.getElementById('motionToggle');
-mt.addEventListener('click',function(){
+toggleMotion=function(){
   MOTION_OFF=!MOTION_OFF; document.body.classList.toggle('motion-off',MOTION_OFF);
-  mt.setAttribute('aria-pressed',MOTION_OFF?'true':'false');
-  mt.textContent=MOTION_OFF?'Resume motion':'Pause motion';
   refreshSetLabels();
   if(MOTION_OFF){ stopPlay(); povFrame.classList.remove('typing'); elTyped.textContent=HOPS[cur].arrow; elCmdTyped.textContent=HOPS[cur].cmd; elCmdResult.textContent=HOPS[cur].result; }
-});
+};
 window.addEventListener('resize',function(){ setCam(camFor(hx(avatarAt)),false); });
 /* leaving the tab by any route (bar, pause exit, browser back, close) saves
    the checkpoint first — the run is paused, never silently destroyed. */
@@ -1452,7 +1448,7 @@ function refreshSetLabels(){
 document.querySelectorAll('.set-sound').forEach(function(b){ b.addEventListener('click',function(){ SOUND_ON=!SOUND_ON; if(SOUND_ON)sfxCollect(); refreshSetLabels(); }); });
 document.querySelectorAll('.set-speed').forEach(function(b){ b.addEventListener('click',function(){ SPEED_FAST=!SPEED_FAST; refreshSetLabels(); }); });
 document.querySelectorAll('.set-fx').forEach(function(b){ b.addEventListener('click',function(){ FX_ON=!FX_ON; refreshSetLabels(); }); });
-document.querySelectorAll('.set-motion').forEach(function(b){ b.addEventListener('click',function(){ document.getElementById('motionToggle').click(); refreshSetLabels(); }); });
+document.querySelectorAll('.set-motion').forEach(function(b){ b.addEventListener('click',function(){ toggleMotion(); refreshSetLabels(); }); });
 document.getElementById('btnTitlePlay').addEventListener('click',function(){ closeScreens(); stopPlay(); paused=false; play(); });
 document.getElementById('btnTitleManual').addEventListener('click',function(){ closeScreens(); });
 document.getElementById('btnPauseGame').addEventListener('click',function(){ togglePauseScreen(); });

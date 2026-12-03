@@ -12,7 +12,7 @@ Read this guide on the website: https://veeresh-bikkaneti.github.io/antigravity-
 >
 > Prefer a guided tour? The [project site](https://veeresh-bikkaneti.github.io/antigravity-local/) walks through each step beside a drawing of your machine, with the architecture diagrams.
 >
-> Prefer to play it? [Play the zero-to-coding game](https://veeresh-bikkaneti.github.io/antigravity-local/game/) - a side-scroller that walks the same nine setup steps, from `run.bat` to Hello World in the editor. It is a walkthrough, not a substitute for running the setup yourself.
+> Prefer to play it? [Play the zero-to-coding game](https://veeresh-bikkaneti.github.io/antigravity-local/game/) - a side-scroller that walks the same eight setup steps, from `run.bat` to Hello World in the editor. It is a walkthrough, not a substitute for running the setup yourself.
 >
 > Prefer to watch? [Watch the one-minute demo](https://veeresh-bikkaneti.github.io/antigravity-local/#watch) - narrated, from `git clone` to a coding agent on your own machine.
 >
@@ -164,17 +164,16 @@ When setup finishes, LEVEL CLEAR lists Model, Agent, Context, Log, and Next. Con
 
 ## Play the setup as a game
 
-[Play the zero-to-coding game](https://veeresh-bikkaneti.github.io/antigravity-local/game/) on the project site. It is a side-scrolling walkthrough of the same setup, in nine stations in order:
+[Play the zero-to-coding game](https://veeresh-bikkaneti.github.io/antigravity-local/game/) on the project site. It is a side-scrolling walkthrough of the same setup, in eight stations in order:
 
-1. Run the launcher (`run.bat`, `run.sh`, or `run.ps1`)
-2. Pull Ollama
-3. Pull the model (`qwen2.5-coder:14b`, about 9 GB)
-4. Serve it on `:11434`
-5. Wire the endpoint for the Antigravity Harness
-6. Start the Agent
-7. Watch the Agent call Ollama and get a `tool_call` back
-8. Write a file in the workspace, through the Policy Gate
-9. Memory + Editor: it ends with the local model saying Hello World in the IDE
+1. Install Python, Git and Ollama
+2. Choose a model (optional; the guide pulls `qwen2.5-coder:14b`, about 9 GB)
+3. Clone the repo and run setup
+4. Use your model in a coding app
+5. Activate the virtual environment
+6. Chat with your agent
+7. Give it one job: the agent calls Ollama, gets a `tool_call` back and writes a file through the Policy Gate
+8. Use it from your editor or the browser: it ends with the local model saying Hello World
 
 Each station is guarded by the system it sets up, and clearing it drops that system's tool into a pocket that fills up to POCKET FULL. The game is a documentation walkthrough: it shows the real commands and the real flow, but it does not run Ollama, pull a model, or write a file for you. To actually set up, run the one command above.
 
