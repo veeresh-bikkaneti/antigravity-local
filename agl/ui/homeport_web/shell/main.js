@@ -136,8 +136,10 @@ async function route(line, confirm = false) {
   if (!COMMANDS_READY || !line) return;
   try {
     const reply = await post(token, line, confirm);
-    if (reply.ask) ask(reply.ask, () => route(line, true), reply.raw);
-    else say(reply.msg || "");
+    if (reply.ask) {
+      const alt = reply.alt && { label: reply.alt.label, pick: () => route(reply.alt.line, true) };
+      ask(reply.ask, () => route(line, true), reply.raw, alt);
+    } else say(reply.msg || "");
   } catch (error) {
     say(String(error.message));
   }

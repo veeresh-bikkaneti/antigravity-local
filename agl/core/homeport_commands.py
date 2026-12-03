@@ -17,6 +17,7 @@ MANUAL_CONTEXT = ("Homeport didn't start Ollama, so it won't restart it. To chan
                   "OLLAMA_CONTEXT_LENGTH in Ollama's own settings and restart Ollama yourself.")
 MANUAL_RESTART = "Homeport didn't start Ollama, so it won't restart it. Quit Ollama from the tray and open it again."
 CUT_OFF = "An answer is still being written."
+CUT_NOW = {"label": "Cut now", "line": "stop now"}  # the second choice beside waiting
 
 
 def parse(line):
@@ -144,9 +145,16 @@ def _keep(arg, facts):
 
 
 def _stop(arg, facts):
-    lead = f"{CUT_OFF} It gets half a minute to finish, then it is cut off. " if _busy(facts) else ""
-    return _ask(f"{lead}Stop everything? Homeport closes the pass-through, unloads the model it loaded, stops Ollama "
-                "only if it started it, saves memory and frees its ports.", "stop", "")
+    """Waiting for an answer in flight is the default; `stop now`, offered only while one is, ends it at once."""
+    if arg.lower() == "now":
+        return _ask("Stop everything now? An answer still being written is cut off at once.", "stop", "now")
+    lead = (f"{CUT_OFF} It gets half a minute to finish, then it is cut off. To end it at once, pick Cut now "
+            "or say stop now. ") if _busy(facts) else ""
+    reply = _ask(f"{lead}Stop everything? Homeport closes the pass-through, unloads the model it loaded, stops Ollama "
+                 "only if it started it, saves memory and frees its ports.", "stop", "")
+    if _busy(facts):
+        reply["alt"] = dict(CUT_NOW)
+    return reply
 
 
 def _start(arg, facts):

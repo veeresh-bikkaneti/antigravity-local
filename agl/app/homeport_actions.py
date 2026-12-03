@@ -59,7 +59,11 @@ def _restart(arg, ports, facts):
 
 
 def _stop(arg, ports, facts):
+    if arg == "now":
+        ports.cut_now()
     ports.request_stop()
+    if arg == "now":
+        return {"msg": "Stopping now. An answer being written is cut off, then Homeport closes and frees its ports."}
     return {"msg": "Stopping. Answers in progress get half a minute, then Homeport closes and frees its ports."}
 
 
@@ -90,7 +94,7 @@ def _decide_and_act(name, arg, confirm, ports):
     if "msg" in decision:
         return {"msg": decision["msg"]}
     if "ask" in decision and not confirm:
-        return {key: decision[key] for key in ("ask", "raw") if key in decision}
+        return {key: decision[key] for key in ("ask", "raw", "alt") if key in decision}
     try:
         return ACTIONS[decision["run"]](decision["arg"], ports, facts)
     except Exception as exc:  # a dead Ollama or a refused call must come back as words, not as a crash

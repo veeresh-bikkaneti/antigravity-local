@@ -30,7 +30,7 @@ export function say(message) {
 
 // Show the engine's question with Yes and Cancel, and its raw line (if any) under it. Yes sends the same line
 // again with confirm: true.
-export function ask(question, onYes, raw) {
+export function ask(question, onYes, raw, alt) {
   const toast = toastBox();
   window.clearTimeout(timer);
   toast.textContent = "";
@@ -44,7 +44,17 @@ export function ask(question, onYes, raw) {
   no.addEventListener("click", () => {
     toast.hidden = true;
   });
-  toast.append(el("span", "toast-q", question), yes, no);
+  toast.append(el("span", "toast-q", question), yes);
+  if (alt) {
+    const other = el("button", "yes", alt.label);
+    other.setAttribute("type", "button");
+    other.addEventListener("click", () => {
+      toast.hidden = true;
+      alt.pick();
+    });
+    toast.append(other);
+  }
+  toast.append(no);
   if (raw) toast.append(el("span", "toast-raw", raw));
   toast.hidden = false;
   yes.focus();

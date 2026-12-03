@@ -26,6 +26,7 @@ STARTUP_PARTS = ("Microsoft", "Windows", "Start Menu", "Programs", "Startup")
 LOGIN_FILE = "homeport.cmd"
 NOT_WINDOWS = "Start at login works on Windows only for now."
 NO_APPDATA = "Windows did not say where this user's Startup folder is."
+SAVE_TIMEOUT_S = 60  # the stop path gives the memory index this long, then closes without it
 
 
 def state_path(env=None, home=None):
@@ -150,19 +151,42 @@ def stop_pid(pid, run=None, killpg=None, is_windows=None):
     (killpg or os.killpg)(pid, signal.SIGTERM)
 
 
-def request_stop(saved, get_json=None):
-    """Ask the running Homeport to stop through its own loopback API: the same `stop` command the page sends,
-    with the state file's token, the page's own Origin and the JSON type. True when it answered."""
+def post_run(saved, line, confirm, get_json=None):
+    """One command sent to the running Homeport through its own loopback API, the same way the page sends it:
+    the state file's token, the page's own Origin and the JSON type. The reply, or None when there is none."""
     port, token = saved.get("page_port"), saved.get("token")
     if not isinstance(port, int) or not isinstance(token, str):
-        return False
+        return None
     headers = {"Content-Type": "application/json", "Origin": f"http://{HOST}:{port}", "X-Homeport-Token": token}
-    body = json.dumps({"line": "stop", "confirm": True}).encode("utf-8")
+    body = json.dumps({"line": line, "confirm": confirm}).encode("utf-8")
     try:
         reply = (get_json or http.get_json)(f"http://{HOST}:{port}/api/run", timeout=5, headers=headers, data=body)
     except Exception:
-        return False
-    return isinstance(reply, dict) and "msg" in reply
+        return None
+    return reply if isinstance(reply, dict) else None
+
+
+def request_stop(saved, get_json=None, line="stop"):
+    """Ask the running Homeport to stop. True when it answered."""
+    return "msg" in (post_run(saved, line, True, get_json) or {})
+
+
+def request_cut(saved, get_json=None):
+    """The same request, without waiting for an answer being written."""
+    return request_stop(saved, get_json, "stop now")
+
+
+def index_memory(project, *, timeout, keep_vectors=False, run=None, python=None, is_windows=None):
+    """`memory.py [--project P] index` as a quiet child. True when it ends cleanly; a child still running after
+    `timeout` seconds is killed by the runner, which raises. `keep_vectors` leaves unchanged files alone."""
+    is_windows = os.name == "nt" if is_windows is None else is_windows
+    exe = python or sys.executable
+    cmd = [_windowless(exe) if is_windows else exe, str(ROOT / "memory.py")]
+    cmd += (["--project", str(project)] if project else []) + ["index"] + (["--keep-vectors"] if keep_vectors else [])
+    kw = {"stdin": process.DEVNULL, "stdout": process.DEVNULL, "stderr": process.DEVNULL, "timeout": timeout}
+    if is_windows:
+        kw["creationflags"] = process.CREATE_NO_WINDOW
+    return (run or process.run)(cmd, **kw).returncode == 0
 
 
 def signal_stop(pid, kill=None):

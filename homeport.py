@@ -91,9 +91,11 @@ def _base():
 class Control:
     """What one running Homeport remembers for its stop path: that a stop was asked for, and the model it loaded."""
 
-    def __init__(self):
+    def __init__(self, project=None):
         self.stopping = threading.Event()
         self.loaded = None
+        self.cut = False  # `stop now`: do not wait for an answer being written
+        self.project = project  # --project: whose memory index the stop path saves
 
 
 def _state():
@@ -196,7 +198,8 @@ def _action_ports(ports, live, control=None):
         keep=lambda: homeport_settings.merge(ports.store.load())["keep"],
         test_model=functools.partial(_test_model, base),
         restart=lambda context: _restart_ollama(ports, control, base, context),
-        request_stop=control.stopping.set, start=_start_ollama, login=lambda on: _set_login(ports, on),
+        request_stop=control.stopping.set, cut_now=functools.partial(setattr, control, "cut", True),
+        start=_start_ollama, login=lambda on: _set_login(ports, on),
         mark_loaded=mark_loaded)
 
 
@@ -263,14 +266,19 @@ def _stdin_lines():
 def _deck_command(line, pending, actions):
     """(message, pending line) after one typed line. A question waits for y or yes; anything else cancels it."""
     if pending is not None:
-        if line.strip().lower() not in ("y", "yes"):
+        word = line.strip().lower()
+        if word == "now" and pending.strip().lower() == "stop":
+            line, confirm = "stop now", True
+        elif word in ("y", "yes"):
+            line, confirm = pending, True
+        else:
             return "Cancelled.", None
-        line, confirm = pending, True
     else:
         confirm = False
     reply = homeport_actions.run(line, confirm, ports=actions)
     if "ask" in reply:
-        question = f"{reply['ask']} Type y to go ahead, anything else cancels."
+        more = " Type now to cut it off." if "alt" in reply else ""
+        question = f"{reply['ask']} Type y to go ahead, anything else cancels.{more}"
         return ([question, reply["raw"]] if reply.get("raw") else question), line
     return reply.get("msg", ""), None
 
@@ -279,7 +287,7 @@ def _deck(ports, args, out, sleep, plain, commands=None):
     """Draw the terminal deck once per refresh until Ctrl+C or a `stop`: one out() call per frame. Typed lines
     (Enter) run through the command engine; the answer shows under the prompt."""
     clear = "" if plain else "\x1b[H\x1b[2J"
-    control = Control()
+    control = Control(args.project)
     actions, message, pending = _action_ports(ports, None, control), "", None
     try:
         while True:
@@ -296,7 +304,7 @@ def _deck(ports, args, out, sleep, plain, commands=None):
         return 0
 
 
-def main(argv=None, out=print, wait=None, sleep=None, commands=None):
+def main(argv=None, out=print, wait=None, sleep=None, commands=None, ask=None):
     ap = argparse.ArgumentParser(prog="homeport.py", description="Homeport: a live page for your local model service.")
     ap.add_argument("--port", type=int, default=None, help="the first port to try (default: the saved port, else 11436)")
     ap.add_argument("--once", action="store_true", help="print the verdict and the readings once, then exit")
@@ -306,9 +314,10 @@ def main(argv=None, out=print, wait=None, sleep=None, commands=None):
     ap.add_argument("command", nargs="?", choices=["stop"], help="stop: end the Homeport that is running")
     ap.add_argument("--background", action="store_true", help="print nothing (run.py and start at login use this)")
     ap.add_argument("--ollama-pid", type=int, default=None, help="the pid of the Ollama run.py started, so Homeport may restart it")
+    ap.add_argument("--project", default=None, help="a project folder: its memory index is saved when Homeport stops")
     args = ap.parse_args(argv)
     if args.command == "stop":
-        return _stop_running(out)
+        return _stop_running(out, ask=ask)
     ports = _ports()
     if args.once:
         return _print_once(ports, out)
@@ -348,13 +357,17 @@ def _stop_steps(control, live, servers, base, wrote_state):
 
     def wait_idle(seconds):
         end = time.monotonic() + seconds
-        while live is not None and live.tracker.in_flight and time.monotonic() < end:
+        while not control.cut and live is not None and live.tracker.in_flight and time.monotonic() < end:
             time.sleep(0.25)
+
+    def save_index():
+        if control.project:
+            life.index_memory(control.project, timeout=life.SAVE_TIMEOUT_S, keep_vectors=True)
 
     return types.SimpleNamespace(
         refuse_new=lambda: shut("relay", False), wait_idle=wait_idle, close_passthrough=lambda: shut("relay", True),
         loaded_by_us=lambda: control.loaded, unload=functools.partial(ollama.unload, base_url=base),
-        stop_ollama=life.stop_pid, save_index=lambda: None,
+        stop_ollama=life.stop_pid, save_index=save_index,
         delete_state=life.delete_state if wrote_state else (lambda: None),
         free_ports=lambda: (shut("page", False), shut("page", True)))
 
@@ -373,7 +386,18 @@ def _wait(control, wait):
         pass
 
 
-def _stop_running(out, sleep=None):
+def _wants_cut(saved, ask):
+    """True when an answer is being written and the person at the terminal says cut it. Waiting is the default."""
+    if "alt" not in (life.post_run(saved, "stop", False) or {}):
+        return False
+    try:
+        answer = ask("An answer is still being written. Cut it off now instead of waiting? [y/N] ")
+    except EOFError:
+        return False
+    return answer.strip().lower() in ("y", "yes")
+
+
+def _stop_running(out, sleep=None, ask=None):
     """`python homeport.py stop`: ask the running Homeport through the loopback API with the state file's token,
     fall back to a signal, then wait for its state file to go."""
     sleep = sleep or time.sleep
@@ -382,7 +406,8 @@ def _stop_running(out, sleep=None):
         life.delete_state()
         out("Homeport isn't running.")
         return 0
-    if not life.request_stop(saved):
+    send = life.request_cut if ask and _wants_cut(saved, ask) else life.request_stop
+    if not send(saved):
         life.signal_stop(saved["pid"])
     for _ in range(STOP_LOOKS):
         if life.read_state() is None or not life.pid_alive(saved["pid"]):
@@ -403,7 +428,7 @@ def _serve(args, ports, out, wait):
         return 0
     start = _start_port(args, ports)
     tracker = homeport_log.Tracker()
-    live, control = Live(tracker, _history(ports)), Control()
+    live, control = Live(tracker, _history(ports)), Control(args.project)
     snap = homeport_server.cached(lambda: _snapshot(ports, live))
     actions = _action_ports(ports, live, control)
     handlers = {"snapshot": snap, "view": lambda: {**homeport_view.build(snap()), "login": _login_view()},
@@ -430,4 +455,4 @@ def _serve(args, ports, out, wait):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(ask=input if sys.stdin and sys.stdin.isatty() else None))
