@@ -111,3 +111,6 @@ workspace/*
 
 # Upgrade-check memory ("stay" answers, 7 days)
 .antigravity_upgrade_state.json
+
+# Hero stills: rebuilt by assets/hero/build_hero.py
+/assets/hero/renders/
