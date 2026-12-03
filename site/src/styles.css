@@ -172,10 +172,6 @@ footer :is(a, p, li, code) { pointer-events: auto; }
 .stack-item.is-top .lstate { display: inline; color: var(--signal); font-weight: 700; }
 .stack-item.is-landing { opacity: 1; border-color: var(--chalk); box-shadow: 0 0 0 1.5px var(--chalk); }
 .stack-item.is-landing .lstate { display: inline; color: var(--chalk); font-weight: 700; }
-.stack-item[role="button"] { cursor: pointer; }
-.llogos { display: inline-flex; gap: 0.2rem; align-items: center; background: #14262d; border-radius: 0.3rem; padding: 0.15rem 0.25rem; }
-.llogos img { width: 1rem; height: 1rem; }
-.lchip { font-style: normal; font-size: 0.62rem; color: #dffcf8; border: 1px solid #5fe3d6; border-radius: 0.2rem; padding: 0 0.2rem; }
 .stack-note { margin: 0.7rem 0 0; font-size: 0.85rem; color: var(--soft); }
 
 /* Three pillars: sheets of paper with a little depth, offset so they do not read as a grid of clones. */
@@ -356,11 +352,6 @@ html.motion-off .tag, html.motion-off .btn, html.motion-off .step, html.motion-o
 @keyframes ha-dash { to { stroke-dashoffset: -20; } }
 @keyframes ha-run { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(276px); } }
 html.no-3d .hero-controls, html.no-3d .stack-note, html.no-3d .stack-readout { display: none; }
-.flat-stops { margin: 1.25rem 0 0; padding: 1rem 1.1rem 1rem 2.6rem; max-width: 38rem; background: var(--sheet); border: 1px solid var(--rule); }
-html.has-3d .hero-art, html.no-3d .hero-art { display: none; }
-@media (max-width: 61.99em) { html.has-3d .hero-copy { margin-top: 44vh; } }
-.flat-stops li { margin-bottom: 0.35rem; }
-.flat-stops .llogos { margin-left: 0.4rem; vertical-align: middle; }
 
 @media (min-width: 62em) {
   .hero { grid-template-columns: minmax(0, 38rem) minmax(0, 1fr); gap: 3rem; }
@@ -465,11 +456,6 @@ html.motion-off.reveal [data-reveal] { opacity: 1; transform: none; transition: 
 /* Wide screens: the drawing stays in view beside the guide. Only cards and panels get a solid sheet. */
 @media (min-width: 62em) {
   .guide { background: transparent; }
-  /* The hologram shows behind these sections: only the text boxes keep a backing. */
-  .arch, .limits, .faq { background: color-mix(in srgb, var(--sheet) 14%, transparent); border-block: 0; content-visibility: visible; }
-  .arch > :is(h2, h3, p, div, ul, ol), .limits > :is(h2, h3, p, ul), .faq > :is(h2, h3, p, div, details) {
-    background: var(--sheet); padding-inline: 1.25rem; max-width: 52rem; }
-  .arch > :is(h2, h3, p, div, ul, ol) { max-width: none; }
-  html.has-3d .hero-copy { background: color-mix(in srgb, var(--sheet) 94%, transparent); padding: 1.25rem; border: 1px solid var(--rule); }
+  .arch, .limits, .faq { background: color-mix(in srgb, var(--sheet) 82%, transparent); }
   .guide-head, .zero-cta { padding: 1.25rem 1.5rem; background: var(--sheet); border: 1px solid var(--rule); }
 }

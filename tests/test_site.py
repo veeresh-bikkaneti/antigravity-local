@@ -69,7 +69,7 @@ class SitePage(unittest.TestCase):
         self.assertTrue(page.title)
 
     def test_no_em_dashes_anywhere_in_site_source(self):
-        for f in [SITE / "index.html", *(p for p in (SITE / "src").rglob("*") if p.is_file())]:
+        for f in [SITE / "index.html", *(SITE / "src").glob("*")]:
             self.assertNotIn("—", f.read_text(encoding="utf-8"), f.name)
 
     def test_one_h1_and_no_skipped_heading_levels(self):
@@ -112,7 +112,7 @@ class SitePage(unittest.TestCase):
         self.assertIn("prefers-color-scheme: dark", css)  # light by default, dark variant follows the OS
 
     def test_every_step_focus_exists_in_the_scene(self):
-        scene = (SITE / "src" / "scene" / "index.js").read_text(encoding="utf-8")
+        scene = (SITE / "src" / "scene.js").read_text(encoding="utf-8")
         for value in set(page.focus_values):
             self.assertRegex(scene, r'(^|\s)"?%s"?:\s*\{' % re.escape(value), value)
 
@@ -235,7 +235,7 @@ class TextOverDrawing(unittest.TestCase):
 class OrbitHint(unittest.TestCase):
     def test_hint_matches_the_pass_through_behaviour(self):
         css = (SITE / "src" / "styles.css").read_text(encoding="utf-8")
-        scene = (SITE / "src" / "scene" / "index.js").read_text(encoding="utf-8")
+        scene = (SITE / "src" / "scene.js").read_text(encoding="utf-8")
         hint = re.search(r'class="stack-note">([^<]*)', HTML).group(1)
         self.assertIn("empty space", hint)
         self.assertRegex(css, r"main, footer \{ pointer-events: none; \}")  # wrappers let drags through
@@ -265,29 +265,6 @@ class WizardCopy(unittest.TestCase):
     def test_step_2_says_what_the_rows_show(self):
         step = HTML[HTML.index('id="step-2"'):HTML.index('id="step-3"')]
         self.assertIn("fits GPU, part on CPU or mostly CPU", step)
-
-
-class LogoTerms(unittest.TestCase):
-    """A logo file ships only when its owner's terms allow our use, or when we drew it."""
-
-    LOGOS = SITE / "public" / "brand" / "logos"
-
-    def test_only_cleared_logo_files_ship(self):
-        shipped = {f.stem for f in self.LOGOS.glob("*.svg")}
-        self.assertEqual(shipped, {"git", "html5", "code", "context"})
-
-    def test_page_and_steps_point_only_at_shipped_logos(self):
-        steps = (SITE / "src" / "steps.js").read_text(encoding="utf-8")
-        used = set(re.findall(r"brand/logos/(\w+)\.svg", HTML))
-        for group in re.findall(r"logos: \[([^\]]*)\]", steps):
-            used |= {m for m in re.findall(r'"([^"]+)"', group) if not m.startswith("txt:")}
-        self.assertEqual(used - {"homeport"}, {f.stem for f in self.LOGOS.glob("*.svg")})
-
-    def test_borrowed_logos_carry_their_credit(self):
-        notice = (self.LOGOS / "NOTICE.md").read_text(encoding="utf-8")
-        for credit in ("Jason Long", "World Wide Web Consortium",
-                       "https://creativecommons.org/licenses/by/3.0/"):
-            self.assertIn(credit, notice)
 
 
 class SiteFacts(unittest.TestCase):

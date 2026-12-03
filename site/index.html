@@ -22,16 +22,17 @@
 
   <canvas id="stage" aria-hidden="true"></canvas>
   <div id="labels" aria-hidden="true">
-    <span class="tag" data-anchor="install">Install</span>
-    <span class="tag" data-anchor="clone">Clone and run</span>
-    <span class="tag" data-anchor="env">Environment</span>
-    <span class="tag" data-anchor="server">Server</span>
-    <span class="tag" data-anchor="homeport">Homeport</span>
-    <span class="tag" data-anchor="pick">Model</span>
-    <span class="tag" data-anchor="context">Context</span>
-    <span class="tag" data-anchor="launch">Launch</span>
-    <span class="tag" data-anchor="onejob">One job</span>
-    <span class="tag" data-anchor="apps">Coding apps</span>
+    <span class="tag" data-anchor="person">You, at the keyboard</span>
+    <span class="tag" data-anchor="ollama">Ollama</span>
+    <span class="tag" data-anchor="model">Qwen model</span>
+    <span class="tag" data-anchor="repo">Repo · run.bat</span>
+    <span class="tag" data-anchor="app">Coding app</span>
+    <span class="tag" data-anchor="venv">venv terminal</span>
+    <span class="tag" data-anchor="agent">Agent</span>
+    <span class="tag" data-anchor="job">One job · Gate</span>
+    <span class="tag" data-anchor="workspace">Your files</span>
+    <span class="tag" data-anchor="editor">Editor</span>
+    <span class="tag tag-off" data-anchor="cloud">Cloud: not used</span>
   </div>
 
   <header class="bar">
@@ -85,21 +86,19 @@
           <button id="hero-reset" class="btn btn-hero" type="button">Reset</button>
         </div>
         <section class="stack-readout" aria-label="Stack readout - what the assembly is made of so far">
-          <div class="stack-head"><b>THE STACK</b><span id="stack-count">0 / 10</span></div>
+          <div class="stack-head"><b>THE STACK</b><span id="stack-count">0 / 8</span></div>
           <p class="stack-just" id="stack-just">Nothing stacked yet - layer 1 is the base.</p>
           <ol class="stack-list" id="stack-list">
-            <li class="stack-item" data-layer="10"><span class="lnum">10</span><span class="lname">Coding apps</span><span class="lstate"></span><span class="llogos" aria-hidden="true"><i class="lchip">VS Code</i><i class="lchip">Continue</i><i class="lchip">Antigravity</i><img src="brand/logos/code.svg" alt="" width="16" height="16"></span></li>
-            <li class="stack-item" data-layer="9"><span class="lnum">9</span><span class="lname">One job</span><span class="lstate"></span><span class="llogos" aria-hidden="true"><img src="brand/logos/html5.svg" alt="" width="16" height="16"></span></li>
-            <li class="stack-item" data-layer="8"><span class="lnum">8</span><span class="lname">Launch</span><span class="lstate"></span><span class="llogos" aria-hidden="true"><i class="lchip">pi</i><i class="lchip">opencode</i><i class="lchip">Claude</i><i class="lchip">Codex</i></span></li>
-            <li class="stack-item" data-layer="7"><span class="lnum">7</span><span class="lname">Context</span><span class="lstate"></span><span class="llogos" aria-hidden="true"><img src="brand/logos/context.svg" alt="" width="16" height="16"></span></li>
-            <li class="stack-item" data-layer="6"><span class="lnum">6</span><span class="lname">Model</span><span class="lstate"></span><span class="llogos" aria-hidden="true"><i class="lchip">Ollama</i><i class="lchip">Hugging Face</i></span></li>
-            <li class="stack-item" data-layer="5"><span class="lnum">5</span><span class="lname">Homeport</span><span class="lstate"></span><span class="llogos" aria-hidden="true"><img src="brand/homeport-mark.svg" alt="" width="16" height="16"></span></li>
-            <li class="stack-item" data-layer="4"><span class="lnum">4</span><span class="lname">Server</span><span class="lstate"></span><span class="llogos" aria-hidden="true"><i class="lchip">Ollama</i></span></li>
-            <li class="stack-item" data-layer="3"><span class="lnum">3</span><span class="lname">Environment</span><span class="lstate"></span><span class="llogos" aria-hidden="true"><i class="lchip">Python</i></span></li>
-            <li class="stack-item" data-layer="2"><span class="lnum">2</span><span class="lname">Clone and run</span><span class="lstate"></span><span class="llogos" aria-hidden="true"><i class="lchip">GitHub</i><i class="lchip">Python</i></span></li>
-            <li class="stack-item" data-layer="1"><span class="lnum">1</span><span class="lname">Install</span><span class="lstate"></span><span class="llogos" aria-hidden="true"><i class="lchip">Python</i><img src="brand/logos/git.svg" alt="" width="16" height="16"><i class="lchip">Ollama</i></span></li>
+            <li class="stack-item" data-layer="8"><span class="lnum">8</span><span class="lname">Editor</span><span class="lstate"></span></li>
+            <li class="stack-item" data-layer="7"><span class="lnum">7</span><span class="lname">One job · Gate</span><span class="lstate"></span></li>
+            <li class="stack-item" data-layer="6"><span class="lnum">6</span><span class="lname">Agent</span><span class="lstate"></span></li>
+            <li class="stack-item" data-layer="5"><span class="lnum">5</span><span class="lname">venv terminal</span><span class="lstate"></span></li>
+            <li class="stack-item" data-layer="4"><span class="lnum">4</span><span class="lname">Coding app</span><span class="lstate"></span></li>
+            <li class="stack-item" data-layer="3"><span class="lnum">3</span><span class="lname">Repo · run.bat</span><span class="lstate"></span></li>
+            <li class="stack-item" data-layer="2"><span class="lnum">2</span><span class="lname">Qwen model</span><span class="lstate"></span></li>
+            <li class="stack-item" data-layer="1"><span class="lnum">1</span><span class="lname">Ollama</span><span class="lstate"></span></li>
           </ol>
-          <p class="stack-note">Pick a stop to watch it again · Drag the empty space around the drawing to orbit · Ctrl + scroll there to zoom · Scrolling the guide builds the stack too.</p>
+          <p class="stack-note">Drag the empty space around the drawing to orbit · Ctrl + scroll there to zoom · Scrolling the guide builds the stack too. The cloud stays out of it - it is never connected.</p>
         </section>
       </div>
       <figure class="hero-art" aria-hidden="true">

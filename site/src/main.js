@@ -150,7 +150,7 @@ dimWhile("#faq", "top 85%");
    directly, in place - they never scroll the page. Page scroll still syncs
    the hologram through the triggers above; the two share the scene's goTo. ---- */
 // Layer labels come from steps.js - the one source of truth for the guide steps.
-const LAYER_SHORT = STEPS.map((s) => s.name);
+const LAYER_SHORT = STEPS.map((s) => s.short);
 const LAYER_NAMES = STEPS.map((s) => s.name);
 const stackList = $("#stack-list");
 const stackCount = $("#stack-count");
@@ -177,13 +177,6 @@ function updateStack({ count, top, landing, playing, event }) {
   if (event === "landed" && top >= 0) say(`Layer ${top + 1} of ${LAYER_NAMES.length} landed: ${LAYER_NAMES[top]}. ${count} layers stacked so far.`);
 }
 function wireHeroControls() {
-  for (const li of $$(".stack-item", stackList)) { // each stop is a button: click it to watch it again
-    li.tabIndex = 0;
-    li.setAttribute("role", "button");
-    const go = () => scene?.jump(Number(li.dataset.layer) - 1);
-    li.addEventListener("click", go);
-    li.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
-  }
   $("#hero-prev").addEventListener("click", () => scene?.stepTo(scene.getCount() - 1));
   $("#hero-next").addEventListener("click", () => scene?.stepTo(scene.getCount() + 1));
   $("#hero-play").addEventListener("click", () => scene?.play());
@@ -191,26 +184,11 @@ function wireHeroControls() {
   $("#hero-reset").addEventListener("click", () => scene?.reset());
 }
 
-/* ---- no WebGL: the ten stops as a plain list, with the same logos as the hologram ---- */
-function listStopsFlat() {
-  const list = document.createElement("ol");
-  list.className = "flat-stops";
-  list.setAttribute("aria-label", "The ten setup stops");
-  for (const [i, step] of STEPS.entries()) {
-    const li = document.createElement("li");
-    li.append(`${step.name}: ${step.line}`);
-    const logos = $(`.stack-item[data-layer="${i + 1}"] .llogos`);
-    if (logos) li.append(logos.cloneNode(true));
-    list.append(li);
-  }
-  $(".hero-art").after(list); // takes the old drawing's place
-}
-
 /* ---- the 3D drawing loads after the page has painted ---- */
 async function boot() {
   const canvas = $("#stage");
   try {
-    const { start } = await import("./scene/index.js");
+    const { start } = await import("./scene.js");
     scene = start({ canvas, tags: $$(".tag"), isPaused, onStack: updateStack });
     wireHeroControls();
     const rect = $(".guide").getBoundingClientRect();
@@ -224,7 +202,6 @@ async function boot() {
     console.warn("The 3D drawing is unavailable; the page still works without it.", err);
     canvas.remove();
     $("#labels")?.remove();
-    listStopsFlat();
     root.classList.add("no-3d"); // keep the flat hero drawing; hide controls that would do nothing
     $$(".hero-controls .btn").forEach((b) => { b.disabled = true; });
   }
