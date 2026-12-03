@@ -152,5 +152,41 @@ class SavingTheIndex(unittest.TestCase):
             self.assertEqual(index("pure_python_tfidf")["indexed"], 1)
 
 
+class DeckRewire(unittest.TestCase):
+    """The deck runs no pass-through of its own, but a background Homeport may be running one."""
+
+    def _actions(self):
+        ollama = types.SimpleNamespace(loaded_models=lambda: [{"name": "m"}], check_service=lambda: True,
+                                       installed_details=dict)
+        ports = types.SimpleNamespace(begin=lambda: None, ollama=ollama, gpu=types.SimpleNamespace(read_gpu=dict))
+        return homeport._action_ports(ports, None)
+
+    def _homeport(self, alive):
+        saved = {"pid": 5, "pass_port": 11999}
+        return mock.patch.multiple(homeport.life, read_state=lambda: dict(saved), pid_alive=lambda _pid: alive)
+
+    def test_the_running_pass_through_is_the_one_offered_and_written(self):
+        urls = []
+
+        def write(_name, _model, url):
+            urls.append(url)
+            return types.SimpleNamespace(changed=True)
+
+        with self._homeport(True), mock.patch.object(homeport.agent_setup, "write_config", write):
+            actions = self._actions()
+            self.assertEqual(actions.facts()["pass_port"], 11999)
+            self.assertTrue(actions.rewire("pi"))
+        self.assertEqual(urls, ["http://127.0.0.1:11999/v1"])
+
+    def test_a_dead_homeport_offers_no_pass_through(self):
+        with self._homeport(False):
+            self.assertIsNone(self._actions().facts()["pass_port"])
+
+    def test_tab_offers_the_configured_agents_like_the_page_does(self):
+        texts = {"pi": ['{"ollama": 1}'], "opencode": [None]}
+        with self._homeport(False), mock.patch.object(homeport, "_agent_texts", lambda: texts):
+            self.assertEqual(self._actions().choices()["rewire"], ["pi"])
+
+
 if __name__ == "__main__":
     unittest.main()

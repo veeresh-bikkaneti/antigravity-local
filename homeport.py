@@ -136,7 +136,15 @@ def _facts(ports, live, state=None):
             "loaded": loaded.get("name") if loaded else None, "owns_ollama": owns,
             "ollama_pid": state.get("ollama_pid") if owns else None, "installed": installed,
             "vram_after": functools.partial(_vram_after, loaded, total_mb),
-            "pass_port": live.port if live else None, "plan": _pull_plan}
+            "pass_port": _pass_port(live, state), "plan": _pull_plan}
+
+
+def _pass_port(live, state):
+    """This process's pass-through, else the one a running Homeport recorded (the deck has none of its own)."""
+    if live:
+        return live.port
+    pid = state.get("pid")
+    return state.get("pass_port") if pid and life.pid_alive(pid) else None
 
 
 def _installed(ports, vram_gb):
@@ -174,6 +182,12 @@ def _agent_texts():
     home = pathlib.Path.home()
     return {name: [life.read_text(path) for path, _merge in agent_config.targets(
         name, home, None, agent_setup.OPENCODE_SCHEMA, None)] for name in homeport_commands.REWIRABLE}
+
+
+def _rewirable():
+    """The agents already set up for a local model, else every agent Homeport can set up."""
+    found = homeport_tiles.agent_rows(_agent_texts(), None)
+    return [row["name"] for row in found] or homeport_commands.REWIRABLE
 
 
 def _extras(ports, snap, project, pass_port):
@@ -252,8 +266,9 @@ def _action_ports(ports, live, control=None):
         start=_start_ollama, login=lambda on: _set_login(ports, on),
         mark_loaded=mark_loaded, pull=lambda tag: life.start_pull(tag), read_log=_read_log,
         reindex=lambda: life.index_memory(control.project, timeout=life.REINDEX_TIMEOUT_S),
-        rewire=lambda name: _rewire(agent_setup.write_config, name, ports.ollama.loaded_models()[0]["name"], live.port),
-        choices=lambda: homeport_commands.choices(_facts(ports, live)["installed"], homeport_commands.REWIRABLE))
+        rewire=lambda name: _rewire(agent_setup.write_config, name, ports.ollama.loaded_models()[0]["name"],
+                                   _pass_port(live, _state())),
+        choices=lambda: homeport_commands.choices(_facts(ports, live)["installed"], _rewirable()))
 
 
 def _window(ports):
