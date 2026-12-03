@@ -632,7 +632,7 @@ class AnyBackend(unittest.TestCase):
         called = []
         code, text, ran = self.main_with(None, {}, check_ollama_service=lambda host: called.append(host) or True,
                                          select_and_pull_model=lambda *a, **k: "qwen2.5:14b")
-        self.assertEqual(called, ["http://localhost:11434"])
+        self.assertEqual(called, ["http://127.0.0.1:11434"])
         self.assertIsNone(code, text)
         self.assertEqual((ran["model"], ran["backend"]), ("qwen2.5:14b", None))
 
@@ -824,7 +824,7 @@ class RunAgent(unittest.TestCase):
                                                     out=banner.out))
         finally:
             run._SETUP_ONLY = saved
-        self.assertIn("Ready: m at http://localhost:11434/v1. Run python run.py in a terminal to chat.", buf.getvalue())
+        self.assertIn("Ready: m at http://127.0.0.1:11434/v1. Run python run.py in a terminal to chat.", buf.getvalue())
         self.assertNotIn("Launching", buf.getvalue())
         agent_built.assert_not_called()
 
