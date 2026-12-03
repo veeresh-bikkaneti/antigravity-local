@@ -8,7 +8,7 @@ digit-free except inside a model's own name. A reading that is missing says "not
 import re
 from datetime import datetime, timezone
 
-from agl.core import requests as request_math
+from agl.core import homeport_commands, requests as request_math
 
 SLOW_TOKENS_PER_S = 5  # under this many answer tokens a second, answers are called slow (same line as agl/app/probe.py:51)
 EVENT_LIMIT = 20
@@ -293,6 +293,7 @@ def build(snapshot, now=None) -> dict:
         "needs": _needs(state, name, spills, fill, ctx_len, alert_pct),
         "events": _events(rows),
         "requests": _requests(rows),
+        "commands": list(homeport_commands.COMMANDS),
         "tiles": {},
         "refresh_s": settings.get("refresh_s", 1),
     }

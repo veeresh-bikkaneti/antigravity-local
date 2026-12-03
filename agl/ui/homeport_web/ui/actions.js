@@ -1,0 +1,61 @@
+// Posting a command and showing the engine's answer. The page never builds a command or a sentence:
+// the words come back from the engine and go in with textContent.
+import { el } from "./dom.js";
+
+const SHOW_MS = 6000;
+let box = null;
+let timer = 0;
+
+function toastBox() {
+  if (!box) {
+    box = el("div", "toast");
+    box.setAttribute("role", "status");
+    box.setAttribute("aria-live", "polite");
+    box.hidden = true;
+    document.body.append(box);
+  }
+  return box;
+}
+
+// Show the engine's answer for a few seconds.
+export function say(message) {
+  const toast = toastBox();
+  toast.textContent = message;
+  toast.hidden = !message;
+  window.clearTimeout(timer);
+  timer = window.setTimeout(() => {
+    toast.hidden = true;
+  }, SHOW_MS);
+}
+
+// Show the engine's question with Yes and Cancel. Yes sends the same line again with confirm: true.
+export function ask(question, onYes) {
+  const toast = toastBox();
+  window.clearTimeout(timer);
+  toast.textContent = "";
+  const yes = el("button", "yes", "Yes");
+  const no = el("button", "no", "Cancel");
+  for (const btn of [yes, no]) btn.setAttribute("type", "button");
+  yes.addEventListener("click", () => {
+    toast.hidden = true;
+    onYes();
+  });
+  no.addEventListener("click", () => {
+    toast.hidden = true;
+  });
+  toast.append(el("span", "toast-q", question), yes, no);
+  toast.hidden = false;
+  yes.focus();
+}
+
+// One POST to the engine. The token goes only in a header; the browser adds the Origin itself.
+export async function post(token, line, confirm) {
+  const res = await fetch("/api/run", {
+    method: "POST",
+    cache: "no-store",
+    headers: { "Content-Type": "application/json", "X-Homeport-Token": token },
+    body: JSON.stringify({ line, confirm }),
+  });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  return res.json();
+}
