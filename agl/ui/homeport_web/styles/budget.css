@@ -1,0 +1,14 @@
+/* budget.css: VRAM and context bars. */
+.budget{min-width:0}
+.bars{display:grid;gap:14px}
+.bar{min-width:0;--tone:var(--teal)}
+.bar[data-tone]{--tone:var(--teal)}
+.bar[data-tone="blue"]{--tone:var(--blue)}
+.bar[data-tone="amber"]{--tone:var(--amber)}
+.bar[data-tone="red"]{--tone:var(--red)}
+.bar[data-tone="violet"]{--tone:var(--violet)}
+.bar[data-tone="muted"]{--tone:var(--muted)}
+.bar-label{display:block;font-weight:600}
+.track{height:12px;margin:6px 0;border:1px solid var(--line);background:var(--grid)}
+.fill{display:block;height:100%;max-width:100%;background:var(--tone)}
+.bar-raw{margin:0;font-size:.85rem;overflow-wrap:anywhere}

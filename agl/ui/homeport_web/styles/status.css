@@ -1,0 +1,10 @@
+/* status.css: state lamp and the one-line verdict. */
+.status{display:flex;gap:14px;align-items:flex-start;min-width:0}
+.lamp{flex:0 0 auto;width:14px;height:14px;margin-top:8px;border-radius:50%;border:1px solid var(--line);background:var(--ghost)}
+.status[data-state="GEN"] .lamp{background:var(--live)}
+.status[data-state="IDLE"] .lamp{background:var(--teal)}
+.status[data-state="LOADING"] .lamp{background:var(--blue)}
+.status[data-state="STOPPED"] .lamp{background:var(--muted)}
+.status-text{min-width:0}
+.status-word{display:block;font-size:1.5rem;letter-spacing:-.01em}
+.status-verdict{margin:2px 0 0;color:var(--muted);overflow-wrap:anywhere}

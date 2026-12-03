@@ -1,0 +1,11 @@
+/* needs.css: the needs list and the event log. */
+.needs{min-width:0}
+.needs-list{display:grid;gap:10px;margin-bottom:18px}
+.need{min-width:0;border-top:1px solid var(--line);padding-top:8px}
+.need-text{margin:0;overflow-wrap:anywhere}
+.events{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.event{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:4px 10px;align-items:baseline;min-width:0;border-top:1px solid var(--line);padding-top:4px;font-size:.88rem}
+.event-level{font-family:var(--mono);font-size:.75rem;text-transform:uppercase;color:var(--muted)}
+.event-text{min-width:0;overflow-wrap:anywhere}
+.event[data-level="warn"] .event-level{color:var(--amber)}
+.event[data-level="error"] .event-level{color:var(--red)}

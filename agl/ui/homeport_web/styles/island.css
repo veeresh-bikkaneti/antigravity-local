@@ -1,0 +1,18 @@
+/* island.css: the scene and the story lines under it. */
+.island{display:flex;flex-direction:column;gap:16px;min-width:0}
+.scene{display:block;width:100%;max-width:520px;height:auto;margin:0 auto}
+.scene .sky{fill:var(--sky1)}
+.scene .sea{fill:var(--sea2)}
+.scene .land{fill:var(--g2)}
+.scene .roof{fill:var(--roof)}
+.scene .wall{fill:var(--wall)}
+.scene .window{fill:var(--m4)}
+.scene .window[data-lit="yes"]{fill:var(--halo)}
+.scene .hull{fill:var(--hull)}
+.scene .sail{fill:var(--sail)}
+.island[data-state="GEN"] .boat{animation:sail-drift 5s ease-in-out infinite alternate}
+@keyframes sail-drift{from{transform:translateX(-30px)}to{transform:translateX(160px)}}
+.story{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.line{min-width:0;border-top:1px solid var(--rule);border-left:3px solid var(--tone,var(--muted));padding:8px 0 0 10px}
+.line-plain{margin:0;font-weight:600;overflow-wrap:anywhere}
+.line-raw{margin:2px 0 0;font-family:var(--mono);font-size:.85rem;color:var(--muted);overflow-wrap:anywhere}

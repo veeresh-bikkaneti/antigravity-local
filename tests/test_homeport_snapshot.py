@@ -5,6 +5,7 @@ import types
 import unittest
 
 from agl.app import homeport
+from agl.core import usage
 
 
 class FakeOllama:
@@ -55,7 +56,7 @@ class TestSnapshot(unittest.TestCase):
         self.assertEqual(snap["service_up"], up)
         json.dumps(snap)  # must be JSON-safe
         self.assertEqual(set(snap), {"state", "service_up", "model", "vram",
-                                     "context_fill", "gpu", "settings", "captions"})
+                                     "context_fill", "gpu", "settings", "captions", "in_flight"})
         self.assertTrue(snap["captions"])
         return snap
 
@@ -78,6 +79,38 @@ class TestSnapshot(unittest.TestCase):
         snap = self._check(True, [], "UNLOADED", saved={"theme": "dark", "nope": 1})
         self.assertEqual(snap["settings"]["theme"], "dark")
         self.assertNotIn("nope", snap["settings"])
+
+    def test_context_fill_is_none_without_a_request_log(self):
+        snap = self._check(True, [_row()], "IDLE")
+        self.assertIsNone(snap["context_fill"])
+
+    def test_context_fill_is_none_when_the_log_has_no_request_for_the_model(self):
+        requests = [{"model": "other", "prompt": 10, "answer": 10}]
+        snap = homeport.snapshot(_ports(True, [_row()]), requests=requests)
+        self.assertIsNone(snap["context_fill"])
+
+    def test_context_fill_is_the_real_percent_from_the_last_request(self):
+        requests = [{"model": "m", "prompt": 1, "answer": 1},
+                    {"model": "other", "prompt": 9000, "answer": 9000},
+                    {"model": "m", "prompt": 2048, "answer": 2048}]
+        snap = homeport.snapshot(_ports(True, [_row()]), requests=requests)
+        self.assertEqual(snap["context_fill"], 50)  # 4096 of 8192, newest request for "m"
+
+    def test_in_flight_defaults_to_zero_and_is_reported(self):
+        self.assertEqual(self._check(True, [_row()], "IDLE")["in_flight"], 0)
+        snap = homeport.snapshot(_ports(True, [_row()]), in_flight=2)
+        self.assertEqual(snap["in_flight"], 2)
+        self.assertEqual(snap["state"], "GEN")
+
+
+class TestGenState(unittest.TestCase):
+    def test_gen_only_when_a_request_is_in_flight(self):
+        self.assertEqual(usage.state(True, _row(), 1), "GEN")
+        self.assertEqual(usage.state(True, _row(), 0), "IDLE")
+        self.assertEqual(usage.state(True, _row()), "IDLE")
+        self.assertEqual(usage.state(True, _row(size=100, size_vram=0), 1), "LOADING")
+        self.assertEqual(usage.state(True, None, 1), "UNLOADED")
+        self.assertEqual(usage.state(False, _row(), 1), "STOPPED")
 
 
 if __name__ == "__main__":

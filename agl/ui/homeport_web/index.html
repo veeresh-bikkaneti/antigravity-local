@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" data-motion="auto" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Homeport</title>
+<meta name="description" content="Homeport command center, read only">
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/shell.css">
+<link rel="stylesheet" href="styles/status.css">
+<link rel="stylesheet" href="styles/island.css">
+<link rel="stylesheet" href="styles/path.css">
+<link rel="stylesheet" href="styles/budget.css">
+<link rel="stylesheet" href="styles/needs.css">
+<script type="module" src="shell/main.js"></script>
+</head>
+<body data-page="connecting">
+<div class="wrap">
+  <header class="top">
+    <h1>Homeport</h1>
+    <p class="muted" id="clock"></p>
+  </header>
+  <p class="notice" id="notice" aria-live="polite"></p>
+  <main id="deck" aria-label="Homeport web page">
+    <div class="cmdrow">
+      <div data-slot="status"></div>
+      <div data-slot="command-bar"></div>
+    </div>
+    <div data-slot="island"></div>
+    <div data-slot="path"></div>
+    <div class="grid2">
+      <div data-slot="timeline"></div>
+      <div data-slot="inspector"></div>
+    </div>
+    <div class="grid2">
+      <div data-slot="budget"></div>
+      <div data-slot="needs"></div>
+    </div>
+  </main>
+</div>
+<!-- Shell: layout and slots only. Each component fills its slot with mount() and update(view). -->
+</body>
+</html>

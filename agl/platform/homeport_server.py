@@ -1,0 +1,168 @@
+"""Homeport page server: a loopback HTTP server with a pure router. Standard library only.
+
+route() decides every reply from plain values and never touches a socket, so the rules are testable.
+serve() binds 127.0.0.1 and scans a few ports. make_handler() wires route() into http.server.
+"""
+
+import html
+import json
+import os
+import secrets
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+HOST = "127.0.0.1"
+MAX_BODY = 4096  # the run endpoint (a later step) reads at most this many bytes
+SECURITY = {
+    "Content-Security-Policy": "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Cache-Control": "no-store",
+}
+ASSET_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript",
+               ".css": "text/css", ".svg": "image/svg+xml"}
+API_PATHS = {"/api/view": "view", "/api/snapshot": "snapshot"}
+ALLOW = "GET, HEAD, POST"
+JSON_TYPE = "application/json"
+TEXT_TYPE = "text/plain; charset=utf-8"
+METHODS = ("GET", "HEAD", "POST", "PUT", "DELETE", "PATCH", "OPTIONS")
+PLACEHOLDER = (b"<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Homeport</title></head>"
+               b"<body><p>Homeport is starting.</p></body></html>")
+
+
+def new_token() -> str:
+    """The per-run token: random, made at start, never written into the code or the tests."""
+    return secrets.token_urlsafe(32)
+
+
+def cached(fn, clock=time.monotonic, ttl=1.0):
+    """A zero-argument getter that calls fn at most once per ttl seconds (by the injected clock)."""
+    lock = threading.Lock()
+    box = {}
+
+    def get():
+        with lock:
+            now = clock()
+            if "at" not in box or now - box["at"] >= ttl:
+                box["value"] = fn()
+                box["at"] = now
+            return box["value"]
+
+    return get
+
+
+def load_assets(folder) -> dict:
+    """{name: (bytes, content type)} for every web file under folder, subfolders included, keyed by its
+    forward-slash path ("shell/main.js"). Only the web suffixes load. A missing folder is empty."""
+    out = {}
+    for root, _dirs, files in os.walk(folder):
+        for fname in sorted(files):
+            ext = os.path.splitext(fname)[1].lower()
+            if ext not in ASSET_TYPES:
+                continue
+            path = os.path.join(root, fname)
+            with open(path, "rb") as fh:
+                out[os.path.relpath(path, folder).replace(os.sep, "/")] = (fh.read(), ASSET_TYPES[ext])
+    return out
+
+
+def _safe(name) -> bool:
+    return ".." not in name and "\\" not in name and not name.startswith("/")
+
+
+def _page(assets, token) -> bytes:
+    """index.html (or the placeholder) with the per-run token in a meta tag, right after <head>."""
+    body = assets["index.html"][0] if "index.html" in assets else PLACEHOLDER
+    meta = f'<meta name="homeport-token" content="{html.escape(token, quote=True)}">'.encode("utf-8")
+    if b"<head>" in body:
+        return body.replace(b"<head>", b"<head>" + meta, 1)
+    return meta + body
+
+
+def _json(value) -> bytes:
+    return json.dumps(value, ensure_ascii=False).encode("utf-8")
+
+
+def _get(path, handlers, assets, token):
+    if path in ("/", "/index.html"):
+        return 200, "text/html; charset=utf-8", _page(assets, token)
+    if path == "/healthz":
+        return 200, JSON_TYPE, _json({"status": "ok", "app": "homeport"})
+    if path in API_PATHS:
+        return 200, JSON_TYPE, _json(handlers[API_PATHS[path]]())
+    name = path[1:]
+    if name in assets and _safe(name):
+        data, ctype = assets[name]
+        return 200, ctype, data
+    return 404, TEXT_TYPE, b"Not found."
+
+
+def _reply(status, ctype, payload, extra=None, head=False):
+    headers = {"Content-Type": ctype, "Content-Length": str(len(payload)), **SECURITY, **(extra or {})}
+    return status, headers, (b"" if head else payload)
+
+
+def route(method, path, host, headers, body, *, handlers, assets, token, loopback_host):
+    """(status, headers, body bytes) for one request. Pure: no socket, no clock.
+
+    Foreign Host is 403. GET and HEAD serve the page, the API, the health check and allowlisted
+    assets. POST is 404 for now: the run endpoint is a later seam. Other methods are 405."""
+    if not loopback_host(host):
+        return _reply(403, TEXT_TYPE, b"Forbidden: Homeport answers only on localhost.")
+    if method == "POST":
+        return _reply(404, TEXT_TYPE, b"Not found.")
+    if method not in ("GET", "HEAD"):
+        return _reply(405, TEXT_TYPE, b"Method not allowed.", {"Allow": ALLOW})
+    status, ctype, payload = _get(path.split("?", 1)[0], handlers, assets, token)
+    return _reply(status, ctype, payload, head=method == "HEAD")
+
+
+def make_handler(*, handlers, assets, token, loopback_host):
+    """A BaseHTTPRequestHandler subclass that sends every request through route()."""
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):  # quiet: nothing is logged per request
+            pass
+
+        def _dispatch(self):
+            try:
+                length = min(int(self.headers.get("Content-Length") or 0), MAX_BODY)
+            except ValueError:
+                length = 0
+            body = self.rfile.read(length) if length > 0 else None
+            status, reply_headers, payload = route(
+                self.command, self.path, self.headers.get("Host"), dict(self.headers.items()), body,
+                handlers=handlers, assets=assets, token=token, loopback_host=loopback_host)
+            self.send_response(status)
+            for key, value in reply_headers.items():
+                self.send_header(key, value)
+            self.end_headers()
+            self.wfile.write(payload)
+
+    for method in METHODS:
+        setattr(Handler, f"do_{method}", Handler._dispatch)
+    return Handler
+
+
+class _LoopbackServer(ThreadingHTTPServer):
+    # On Windows SO_REUSEADDR lets a second socket bind a port that is already taken, so the scan
+    # would never skip it. Off there; on elsewhere it lets a restart reuse a port in TIME_WAIT.
+    allow_reuse_address = os.name != "nt"
+
+
+def serve(port, *, scan, handler, make_server=_LoopbackServer):
+    """Bind 127.0.0.1 on port, or the next `scan` ports on OSError. Returns (server, port actually bound).
+
+    The server runs serve_forever on a daemon thread. Raises the last OSError when no port is free."""
+    last = None
+    for candidate in range(port, min(port + scan, 65535) + 1):
+        try:
+            server = make_server((HOST, candidate), handler)
+        except OSError as exc:
+            last = exc
+            continue
+        server.daemon_threads = True
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        return server, candidate
+    raise last or OSError(f"no port free from {port}")

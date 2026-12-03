@@ -1,0 +1,235 @@
+"""Homeport view model: the words, lines, stations, budget and needs the page and the terminal draw.
+
+build() is pure: a snapshot in, one JSON-safe dict out. No I/O and no platform imports.
+Numbers live in "raw" text and in the station and budget readouts. Every "plain" sentence is
+digit-free except inside a model's own name. A reading that is missing says "not reported".
+"""
+
+import re
+from datetime import datetime, timezone
+
+WORDS = {"STOPPED": "Stopped", "UNLOADED": "Unloaded", "LOADING": "Loading", "IDLE": "Ready", "GEN": "Generating"}
+VERDICTS = {
+    "STOPPED": "Nothing is running. The local model service does not answer.",
+    "UNLOADED": "No model is in memory. The next request loads one.",
+    "LOADING": "{name} is moving into the graphics card.",
+    "IDLE": "{name} is loaded and waiting for the next request.",
+    "GEN": "{name} is writing an answer right now.",
+}
+NOTEBOOK_NUDGE_PCT = 55  # from this fill, a bigger notebook is offered (the mockup's threshold)
+SPILL_SENTENCE = "Part of the model spills into system memory, so answers are slower."
+FIT_SENTENCE = "The model fits on your graphics card."
+HOT_SENTENCE = "It is running hot. Check the laptop's vents."
+_FRACTION = re.compile(r"(\.\d{6})\d+")  # Ollama may send nanoseconds; Python reads microseconds
+
+
+def _aware(now):
+    """`now` as a timezone-aware datetime; None means the current time in UTC."""
+    if now is None:
+        return datetime.now(timezone.utc)
+    return now if now.tzinfo else now.replace(tzinfo=timezone.utc)
+
+
+def _parse_time(value):
+    """The expiry time as an aware datetime, or None when the text is missing or is not a time."""
+    if not isinstance(value, str):
+        return None
+    text = _FRACTION.sub(r"\1", value.strip())
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
+def _real(value):
+    """The reading as a float, or None when it is missing or not a number."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value)
+
+
+def _num(value, unit=""):
+    """A reading with its unit, or "not reported"."""
+    number = _real(value)
+    return "not reported" if number is None else f"{number:g}{unit}"
+
+
+def _gb(value):
+    """A byte count as GB with one decimal, or "not reported"."""
+    number = _real(value)
+    return "not reported" if number is None else f"{number / 1e9:.1f} GB"
+
+
+def _countdown(model, now):
+    """Minutes and seconds until Ollama unloads the model, or None when the expiry is not a time."""
+    expires = _parse_time(model.get("expires_at"))
+    if expires is None:
+        return None
+    seconds = max(0, int((expires - now).total_seconds()))
+    return f"{seconds // 60}:{seconds % 60:02d}"
+
+
+def _act(label, cmd):
+    return {"label": label, "cmd": cmd}
+
+
+def _line(key, tone, plain, raw="", action=None):
+    return {"key": key, "tone": tone, "plain": plain, "raw": raw, "action": action}
+
+
+def _notebook_action(fill, ctx_len, alert_pct):
+    """The one context command that fits the fill: a bigger notebook, or none."""
+    if fill >= alert_pct and ctx_len < 131072:
+        return _act("Bigger notebook", "context 128k")
+    if fill >= NOTEBOOK_NUDGE_PCT and ctx_len < 65536:
+        return _act("Give it a bigger notebook", "context 64k")
+    return None
+
+
+def _workshop(state, name, countdown):
+    label = name or "the model"
+    if state == "STOPPED":
+        return _line("workshop", "red", "Everything is switched off. Nothing is running, and nothing uses your graphics card.",
+                     "", _act("Start again", "start"))
+    if state == "UNLOADED":
+        action = _act("Open it now", f"switch {name}") if name else None
+        return _line("workshop", "amber", "The workshop is closed to free your graphics card. "
+                     "It reopens on the next question, which then waits a few seconds.", "", action)
+    if state == "LOADING":
+        return _line("workshop", "blue", f"A new worker, {label}, is moving into the workshop. "
+                     "Agents keep working while it loads.")
+    if state == "GEN":
+        return _line("workshop", "blue", "The workshop is writing an answer right now. Agents wait for it.")
+    raw = f"unloads in {countdown}" if countdown else ""
+    return _line("workshop", "blue", "The workshop is ready for the next question.", raw, _act("Keep it loaded", "keep"))
+
+
+def _notebook(fill, ctx_len, alert_pct):
+    if fill is None:
+        return _line("notebook", "muted", "How full the model's notebook is: not reported.")
+    raw = f"{fill}% of {ctx_len} tokens" if ctx_len else f"{fill}%"
+    action = _notebook_action(fill, ctx_len or 0, alert_pct)
+    if fill >= alert_pct:
+        return _line("notebook", "red", "The notebook is full, so the model may forget the start of the chat.",
+                     raw, action)
+    return _line("notebook", "amber", "The model's notebook is filling up. Once it is full, "
+                 "the model forgets the start of the chat.", raw, action)
+
+
+def _gpu_raw(gpu):
+    return (f"GPU {_num(gpu.get('temp_c'), ' C')}, load {_num(gpu.get('util_pct'), '%')}, "
+            f"VRAM {_num(gpu.get('vram_used_mb'), ' MB')} of {_num(gpu.get('vram_total_mb'), ' MB')}")
+
+
+def _card(spills, hot, ctx_len, gpu):
+    sentences = [SPILL_SENTENCE if spills else FIT_SENTENCE]
+    if hot:
+        sentences.append(HOT_SENTENCE)
+    action = _act("Use a smaller notebook", "context 32k") if spills and ctx_len > 32768 else None
+    tone = "red" if (spills or hot) else "teal"
+    return _line("card", tone, " ".join(sentences), _gpu_raw(gpu), action)
+
+
+def _stations(state, name, model, countdown, vram, gpu, hot, spills):
+    up = state != "STOPPED"
+    if not up:
+        ollama_sub = "Nothing answers on its port"
+    elif countdown is not None:
+        ollama_sub = f"unloads in {countdown} if idle"
+    elif model:
+        ollama_sub = "unload time not reported"
+    else:
+        ollama_sub = "No model loaded"
+    if not model:
+        model_sub, model_dot = "Nothing in memory", ("warn" if state == "UNLOADED" else "off")
+    else:
+        model_sub = f"{_num(vram.get('gpu_pct'), '% on the graphics card')}"
+        model_dot = "bad" if spills else "ok"
+    temp, util, power = _real(gpu.get("temp_c")), _real(gpu.get("util_pct")), _real(gpu.get("power_w"))
+    gpu_dot = "bad" if hot else ("off" if temp is None and util is None else "ok")
+    return [
+        {"id": "agents", "title": "Agents", "value": "not reported",
+         "sub": "No agent list in this build", "dot": "off"},
+        {"id": "pass", "title": "Pass-through", "value": "not reported",
+         "sub": "Not running in this build", "dot": "off"},
+        {"id": "ollama", "title": "Ollama", "value": "running" if up else "not reachable",
+         "sub": ollama_sub, "dot": "ok" if up else "bad"},
+        {"id": "model", "title": name or "No model", "value": WORDS[state], "sub": model_sub, "dot": model_dot},
+        {"id": "gpu", "title": "GPU", "value": _num(temp, " C"),
+         "sub": f"load {_num(util, '%')}, power {_num(power, ' W')}", "dot": gpu_dot},
+    ]
+
+
+def _budget(model, vram, fill, ctx_len, alert_pct):
+    has = bool(model)
+    spills = bool(vram.get("spills")) and has
+    vram_raw = f"{_gb(model.get('size_vram'))} on the card, of {_gb(model.get('size'))} in total" if has else ""
+    context = None
+    if fill is not None:
+        context = {"label": "Notebook", "pct": fill, "tone": "red" if fill >= alert_pct else "amber",
+                   "raw": f"{fill}% of {ctx_len} tokens" if ctx_len else f"{fill}%"}
+    return {
+        "vram": {"label": "Model on the graphics card", "pct": vram.get("gpu_pct") if has else 0,
+                 "tone": "red" if spills else "teal", "raw": vram_raw},
+        "context": context,
+        "ram": None,
+    }
+
+
+def _needs(state, name, spills, fill, ctx_len, alert_pct):
+    out = []
+    if state == "STOPPED":
+        out.append({"text": "Everything is stopped.", "action": _act("Start", "start")})
+    if state == "UNLOADED":
+        action = _act(f"Load {name}", f"switch {name}") if name else None
+        out.append({"text": "No model is loaded. The next request waits a few seconds.", "action": action})
+    if state not in ("STOPPED", "UNLOADED"):
+        if spills:
+            action = _act("Back to a smaller notebook", "context 32k") if ctx_len > 32768 else None
+            out.append({"text": "Part of the model runs on the CPU, so answers are slower.", "action": action})
+        if fill is not None and fill >= NOTEBOOK_NUDGE_PCT:
+            out.append({"text": "The notebook is filling up, so the model may forget the start of a long chat.",
+                        "action": _notebook_action(fill, ctx_len, alert_pct)})
+    return out
+
+
+def build(snapshot, now=None) -> dict:
+    """The page's view of one snapshot: state, word, verdict, lines, stations, budget, needs,
+    events, requests, tiles and refresh_s. JSON-safe. `now` makes the countdown testable."""
+    now = _aware(now)
+    state = snapshot.get("state") or "STOPPED"
+    model = snapshot.get("model") or {}
+    settings = snapshot.get("settings") or {}
+    gpu = snapshot.get("gpu") or {}
+    vram = snapshot.get("vram") or {}
+    fill = snapshot.get("context_fill")
+    alert_pct = settings.get("alert_context_pct", 85)
+    hot_at = settings.get("alert_gpu_c", 84)
+    name = model.get("name") or None
+    ctx_len = model.get("context_length") or 0
+    has_model = bool(model) and state != "UNLOADED" and state != "STOPPED"
+    countdown = _countdown(model, now) if has_model else None
+    temp = _real(gpu.get("temp_c"))
+    hot = temp is not None and temp >= hot_at
+    spills = bool(vram.get("spills")) and has_model
+
+    lines = [_workshop(state, name, countdown if state == "IDLE" else None)]
+    if has_model:
+        lines.append(_notebook(fill, ctx_len, alert_pct))
+        lines.append(_card(spills, hot, ctx_len, gpu))
+    return {
+        "state": state,
+        "word": WORDS.get(state, state),
+        "verdict": VERDICTS.get(state, "").replace("{name}", name or "The model"),
+        "lines": lines,
+        "stations": _stations(state, name, model or None, countdown, vram, gpu, hot, spills),
+        "budget": _budget(model, vram, fill if has_model else None, ctx_len, alert_pct),
+        "needs": _needs(state, name, spills, fill, ctx_len, alert_pct),
+        "events": [],
+        "requests": [],
+        "tiles": {},
+        "refresh_s": settings.get("refresh_s", 1),
+    }
