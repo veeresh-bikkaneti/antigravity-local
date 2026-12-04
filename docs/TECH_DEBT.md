@@ -31,7 +31,7 @@ agree. Sizes are relative effort for one focused PR, and Evidence says how firm 
 | check_test_moves whitelist | scripts/check_test_moves.py allows only import and patch-target removals; moving `run.X` test calls to the owner module (138 lines in the 6e follow-up, no assertion touched) is flagged | scripts/check_test_moves.py | open | S | tested |
 | run.py eager memory import | run.py imports memory at startup so build_ports can pass memory.index_for_probe; it used to import lazily inside the index call | shell | open | S | tested |
 | RealSigint test | win32-skipped on this machine; its stand_in now accepts the ports/out/input_fn kwargs, unverified until CI runs it on Linux | tests | CI | S | inferred |
-| banner reaches agent_setup via sys.modules | agl/ui/banner.py:167 gets agent_setup with `sys.modules.get("agent_setup")`, not an import, so the layer rules cannot see that dependency (pre-existing) | app (pass it in as a port) | open | S | inferred |
+| banner reaches agent_setup via sys.modules | Closed (Dec 4 audit, finding 2): banner and pick_menu no longer look modules up by name | app (pass it in as a port) | Closed | S | inferred |
 | banner and launch reads can disagree | the stage 4 banner (agl/ui/banner.py:174) and setup_run (agl/app/agent_session.py:101) each read the Ollama window, so the number shown and the number written can differ if the model reloads between them | app | open | S | inferred |
 | hardware probe on every read | agent_setup.py:196 live_window calls hardware.get_hardware_profile() each time with no cache, so every window read pays the GPU probe again | app | open | S | inferred |
 | HANDOFF.md vs checkpoint overlap | HANDOFF.md (written at a rate limit or before a compaction) and .agl/checkpoint.md (plan, done, next) both carry hand-off state. Both stay for now, and the checkpoint pointer names HANDOFF.md as extra reading. Decide later whether one should feed the other | app | open | S | judgment |
@@ -44,5 +44,8 @@ agree. Sizes are relative effort for one focused PR, and Evidence says how firm 
 | Linked .agl folder | Closed (feat/vortex-new-ui): a link that stays inside the project is followed; one that leaves it is read but never written | platform (agent_files.leaves_folder) | Closed | S | tested: tests/test_linked_agl.py, Windows junction; Linux symlink waits for CI |
 | Relay reply cut mid-answer | Not reproduced: the row logs Cut, in-flight returns to 0, the next request works | platform | no change | S | tested: tests/test_relay_cut.py |
 | .env.example LOCAL_LLM_BASE_URL comment | Still open: the file is read-blocked for agent sessions, so a person has to add the comment | docs | open | S | tested: read denied |
+| agl/ imports of root modules | Closed (Dec 4 audit, finding 1): root modules arrive through `AppPorts(roots=...)`; scripts/check_root_imports.py runs in CI | app | Closed | M | tested |
+| userdata.py under platform | Closed (Dec 4 audit, finding 5): moved to agl/platform/userdata.py, the root file re-exports it | platform | Closed | S | tested |
+| Duplicate HTTP helpers | Closed (Dec 4 audit, finding 3): the root functions already delegated to platform; only a private cross-module call remained, now the public `ollama.get_json` | platform | Closed | S | tested |
 
 Seed: ruff baseline at c90a615 plus the Phase 0 findings sweep, 2026-11-19. Architecture plan: all refactor roadmap phases (0 through 6e) are closed with the 6e follow-up; the open rows above are the leftovers.

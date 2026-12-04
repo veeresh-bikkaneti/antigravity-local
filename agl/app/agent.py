@@ -269,9 +269,7 @@ def handle_agent(args, model, base_api, interactive, *, ports, out):
         from agl.app import probe
         probe.check_or_update_memory(ports=ports, out=out)
 
-    agent_setup = getattr(ports, "agent_setup", None)
-    if agent_setup is None:
-        import agent_setup
+    agent_setup = ports.agent_setup
 
     cwd = ports.os.getcwd() if hasattr(ports, "os") else ""
     project_dir = getattr(ports, "PROJECT_DIR", "")
@@ -283,9 +281,7 @@ def handle_agent(args, model, base_api, interactive, *, ports, out):
 
     finder = None
     if getattr(args, "resume_from", None):
-        handoff = getattr(ports, "handoff", None)
-        if handoff is None:
-            import handoff
+        handoff = ports.handoff
 
         def finder(ident):
             try:

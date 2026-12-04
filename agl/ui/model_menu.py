@@ -6,6 +6,7 @@ import re
 
 from agl.core import capabilities
 from agl.core.menu import (
+    TAG_RE,
     CATALOG_VERIFIED,
     MEDIA_ROW_TAG,
     MORE_ROW_TAG,
@@ -19,7 +20,6 @@ from agl.core.menu import (
 )
 
 MAX_PICK_DIGITS = 6
-TAG_RE = re.compile(r"^[a-z0-9][a-z0-9._/-]*(:[a-z0-9._-]+)?$")
 
 
 FIT_TEXT = {"gpu": "fits in GPU", "split": "part on CPU", "too big": "too big"}

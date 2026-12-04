@@ -5,6 +5,7 @@ import argparse
 import os
 import sys
 
+import app_roots
 import memory
 import runlog
 from agl.app import agent, bootstrap, pick, ports as app_ports, probe as probe_app, server
@@ -13,6 +14,7 @@ from agl.ui import banner, pick_menu
 from agl.ui.cli_help import FLAGS
 
 banner.setup_console()
+banner.use_agent_setup(app_roots.agent_setup)
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 UPGRADE_STATE_FILE = os.path.join(PROJECT_DIR, ".antigravity_upgrade_state.json")
 _SETUP_ONLY = False
@@ -29,7 +31,7 @@ def build_ports():
         process,
         state,
         http,
-        project_dir=PROJECT_DIR,
+        roots=app_roots, project_dir=PROJECT_DIR,
         env_file=os.path.join(PROJECT_DIR, ".env"),
         upgrade_state_file=UPGRADE_STATE_FILE,
         setup_only=_SETUP_ONLY,

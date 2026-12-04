@@ -13,7 +13,7 @@ import re
 import socket
 import time
 
-import userdata
+from agl.platform import userdata
 
 LEDGER_NAME = "ledger.jsonl"
 REASON_CAP = 500

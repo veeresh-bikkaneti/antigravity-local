@@ -8,7 +8,7 @@ import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-import userdata
+from agl.platform import userdata
 
 FILE_NAME = "homeport-requests.jsonl"
 KEYS = ("t", "agent", "endpoint", "model", "prompt", "reused", "answer", "read_s", "write_s", "status")

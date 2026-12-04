@@ -12,6 +12,7 @@ from agl.core import capabilities
 # must return 200, and sizes come from the manifest layers. Nothing here has been run through this
 # project's agent loop yet, so the notes say what is reported, not what we measured.
 # The list itself is CATALOG, just below.
+TAG_RE = re.compile(r"^[a-z0-9][a-z0-9._/-]*(:[a-z0-9._-]+)?$")
 CATALOG_VERIFIED = "2026-11-15"
 
 
