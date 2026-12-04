@@ -1,31 +1,31 @@
 WEBVTT
 
-00:00:00,00 --> 00:00:06,53
-This is Homeport. It sets up a coding model on your own PC. No cloud account, no API key.
+00:00:00,00 --> 00:00:08,88
+Welcome to Homeport. I'll walk you through setting up a coding model on your own PC - no cloud account, no API key.
 
-00:00:06,88 --> 00:00:10,41
-First, install Python, Git and Ollama.
+00:00:08,93 --> 00:00:14,02
+First, let's install three things: Python, Git and Ollama.
 
-00:00:10,76 --> 00:00:16,80
-Clone the project and run run.sh. That one command does the rest.
+00:00:14,07 --> 00:00:19,54
+Now clone the project and run run.sh - that one command does the rest.
 
-00:00:17,15 --> 00:00:24,79
-Setup walks five steps, each in its own frame: Environment, Server, Model, Context and Launch.
+00:00:19,59 --> 00:00:29,02
+Watch with me: setup walks five steps, each in its own frame - Environment, Server, Model, Context and Launch.
 
-00:00:25,14 --> 00:00:29,98
-Once Ollama answers, Homeport starts on a free port and prints its address.
+00:00:29,07 --> 00:00:35,14
+Once Ollama answers, Homeport starts on a free port - look, it prints its address for you.
 
-00:00:30,33 --> 00:00:35,97
-Pick a model. The menu shows each model's size. Nothing downloads until you type y.
+00:00:35,19 --> 00:00:42,92
+Here's your one big choice: pick a model. The menu shows each model's size, and nothing downloads until you type y.
 
-00:00:36,32 --> 00:00:44,44
-Setup checks the model's context window. On this machine, the model keeps Ollama's default: 4,096 tokens.
+00:00:42,97 --> 00:00:50,89
+Next I check the model's context window. On this machine it keeps Ollama's default: 4,096 tokens.
 
-00:00:44,79 --> 00:00:52,71
-All five steps finish. Then the agent tries its first job: writing a web page. On this machine, the file does not appear.
+00:00:50,94 --> 00:00:59,53
+All five steps are done. Now the agent tries its first job - writing a web page. On this machine, the file does not appear.
 
-00:00:53,06 --> 00:01:00,57
-Homeport shows what the model is doing. Type help for its commands, and test for a short agent test.
+00:00:59,58 --> 00:01:06,54
+Homeport shows you what the model is doing. Type help to see its commands, and test for a short agent test.
 
-00:01:00,92 --> 00:01:06,99
-Point your coding app at the same model. Your code and your prompts go to the model on your own computer.
+00:01:06,59 --> 00:01:13,39
+Last step: point your coding app at the same model. From here on, your code and prompts stay on your own computer.
