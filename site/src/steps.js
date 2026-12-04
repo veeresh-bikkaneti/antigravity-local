@@ -5,7 +5,7 @@
 // "homeport" is our own mark, and "txt:Name" draws a name chip for a brand with no logo file.
 export const STEPS = [
   { key: "install", name: "Install", line: "Python, Git and Ollama on your PC", logos: ["txt:Python", "git", "txt:Ollama"], logo3d: "icon:install" },
-  { key: "clone", name: "Clone and run", line: "Clone from GitHub, then python run.py", logos: ["txt:GitHub", "txt:Python"], logo3d: "git" },
+  { key: "clone", name: "Clone and run", line: "Clone from GitHub, then run.bat", logos: ["txt:GitHub", "txt:Python"], logo3d: "git" },
   { key: "env", name: "Environment", line: "Step 1 of 5: Python venv and packages", logos: ["txt:Python"], logo3d: "icon:env" },
   { key: "server", name: "Server", line: "Step 2 of 5: Ollama answers on :11434", logos: ["txt:Ollama"], logo3d: "icon:server" },
   { key: "homeport", name: "Homeport", line: "The live page about your model opens", logos: ["homeport"], logo3d: "homeport" },

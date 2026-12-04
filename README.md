@@ -14,7 +14,7 @@ Read this guide on the website: https://veeresh-bikkaneti.github.io/antigravity-
 >
 > Prefer a guided tour? The [project site](https://veeresh-bikkaneti.github.io/antigravity-local/) walks through each step beside a drawing of your machine, with the architecture diagrams.
 >
-> Prefer to play it? [Play the zero-to-coding game](https://veeresh-bikkaneti.github.io/antigravity-local/game/) - a side-scroller that walks the same eight setup steps, from `run.bat` to Hello World in the editor. It is a walkthrough, not a substitute for running the setup yourself.
+> Prefer to play it? [Play the zero-to-coding game](https://veeresh-bikkaneti.github.io/antigravity-local/game/) - a side-scroller that walks the same ten stops, from `run.bat` to Hello World in the editor. It is a walkthrough, not a substitute for running the setup yourself.
 >
 > Prefer to watch? [Watch the one-minute demo](https://veeresh-bikkaneti.github.io/antigravity-local/#watch) on the site, or [open the MP4](site/public/media/brag.mp4): a real Homeport run, one chat to the local model, then `help` and `test`.
 >
