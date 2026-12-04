@@ -75,8 +75,8 @@ Homeport pulls the official `google-antigravity` SDK off Google Cloud Gemini and
 - It indexes the repository's memory when it starts, so the first start takes longer than later ones.
 
 ### Module 7: project site and zero-to-coding game (`site/`)
-- The GitHub Pages site is built with Vite and published from `site/dist`. The front page walks the seven setup steps beside a Three.js drawing of the machine, with the Archify diagrams.
-- The game is a static page at `site/public/game/index.html`, served at `/game/`. It plays the nine setup steps as a side-scroller (launcher, Ollama pull, model pull, serve, endpoint, Agent, Agent calls Ollama, workspace write, Memory + Editor), collecting each system's tool into a pocket, and ends with Hello World in the IDE. It is documentation: it runs no Ollama and writes no files.
+- The GitHub Pages site is built with Vite and published from `site/dist`. The front page walks ten stops (Install, Clone and run, Environment, Server, Homeport, Model, Context, Launch, One job and Coding apps) beside a Three.js drawing of the machine, with the Archify diagrams.
+- The game is a static page at `site/public/game/index.html`, served at `/game/`. It plays the same ten stops as a side-scroller, collecting each system's tool into a pocket, and ends with Hello World in the IDE. It is documentation: it runs no Ollama and writes no files.
 - Publishing rule: Vite copies `site/public/` verbatim into `site/dist`. A page placed directly under `site/` is not published.
 
 ---

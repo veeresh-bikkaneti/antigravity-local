@@ -31,6 +31,8 @@ from agl.core import ranking  # noqa: E402
 from agl.platform import config, hardware, hub, ollama, process, registry, state  # noqa: E402
 from agl.ui import banner, pick_menu  # noqa: E402
 from homeport_fakes import fake_homeport  # noqa: E402
+from env_fakes import color_env, no_hardware_probes  # noqa: E402
+from real_tool import real_tool  # noqa: E402
 
 
 os.environ["ANTIGRAVITY_NO_RUN_LOG"] = "1"  # tests must not write into the real logs/ folder
@@ -51,6 +53,7 @@ class _Tty(io.StringIO):
         return True
 
 
+@real_tool
 class Cli(unittest.TestCase):
     def run_py(self, *args):
         return subprocess.run([sys.executable, str(ROOT / "run.py"), *args], cwd=ROOT,
@@ -406,6 +409,7 @@ class ModelWizardInRun(unittest.TestCase):
         self.assertIn("current", text)
         self.assertIn("size unknown", text)
 
+    @color_env()
     def test_empty_machine_menu_printed_by_run_marks_the_tier_pick(self):
         """Goes through the pick use case, so dropping recommended= there fails this."""
         hw = {"ram_gb": 32.0, "vram_gb": 0.0, "gpu_name": "x"}
@@ -761,6 +765,7 @@ def fake_sdk(writes_file, chat_raises=False, content=DARK_PAGE):
     return mods, FakeAgent
 
 
+@no_hardware_probes()
 class RunAgent(unittest.TestCase):
     def setUp(self):
         # main() sets run._SETUP_ONLY for no-terminal runs and never resets it; keep other tests on the shell path.
@@ -967,6 +972,7 @@ class CatalogRefresh(unittest.TestCase):
         self.assertEqual(sizes["qwen3-coder-next:q4_K_M"], 52.0)
 
 
+@no_hardware_probes()
 class SharedMemory(unittest.TestCase):
     def setUp(self):
         fake_homeport(self)  # no real homeport.py, no browser tab
@@ -1012,6 +1018,7 @@ class SharedMemory(unittest.TestCase):
         self.assertLess(len(prompt), 6000)
 
 
+@no_hardware_probes()
 class StageWizard(unittest.TestCase):
     def setUp(self):
         fake_homeport(self)  # no real homeport.py, no browser tab
@@ -1040,6 +1047,7 @@ class StageWizard(unittest.TestCase):
                 run.main(["--plain", "--coding-apps", "qwen2.5:14b"])
         self.assertTrue(banner.is_plain())
 
+    @color_env()
     def test_without_plain_flag_banner_plain_mode_stays_off(self):
         banner.set_plain(False)
         self.addCleanup(banner.set_plain, False)
@@ -1101,6 +1109,7 @@ class StageWizard(unittest.TestCase):
         fake_agent.assert_not_called()
 
 
+@no_hardware_probes()
 class WizardD2(unittest.TestCase):
     def setUp(self):
         fake_homeport(self)  # no real homeport.py, no browser tab

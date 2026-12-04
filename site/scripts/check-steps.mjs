@@ -1,6 +1,6 @@
-// Drift checker for the ten hologram stops and the eight guide steps. src/steps.js is the single source of
+// Drift checker for the ten setup stops. src/steps.js is the single source of
 // truth; this script fails the build whenever the step data embedded anywhere
-// else drifts from it: the hero labels and stack readout in site/index.html,
+// else drifts from it: the strip under the hologram in site/index.html,
 // and the checkpoint list (HOPS) in site/public/game/index.html. It also
 // fails if scene.js or main.js ever declare their own step arrays again
 // instead of importing steps.js. Node built-ins only; no dependencies.
@@ -14,7 +14,7 @@ const problems = [];
 const expect = (ok, message) => { if (!ok) problems.push(message); };
 
 // --- the source of truth ---
-const { STEPS, GUIDE } = await import(pathToFileURL(join(siteRoot, "src", "steps.js")).href);
+const { STEPS } = await import(pathToFileURL(join(siteRoot, "src", "steps.js")).href);
 expect(STEPS.length === 10, `site/src/steps.js: expected 10 stops, found ${STEPS.length}`);
 for (const step of STEPS) {
   for (const mark of step.logos.filter((m) => !m.startsWith("txt:"))) {
@@ -22,57 +22,46 @@ for (const step of STEPS) {
     expect(existsSync(join(siteRoot, ...file)), `site/${file.join("/")}: logo listed by stop "${step.key}" is missing`);
   }
 }
-const stepAnchors = STEPS.map((s) => s.key);
+const stepAnchors = STEPS.map((s) => s.key); // the game names its scenes after these
 
-// scene.js and main.js must derive their step data from steps.js.
+// src/scene/ and main.js must derive their step data from steps.js.
 for (const file of ["src/scene/index.js", "src/main.js"]) {
   expect(/import\s+[^;]*steps\.js/.test(read(file)),
     `site/${file}: no "steps.js" import - step arrays must come from src/steps.js, not be declared again`);
 }
 
-// --- site/index.html: the hero labels and the stack readout ---
+// --- site/index.html: the strip under the hologram ---
 const indexHtml = read("index.html");
 
-// Hero labels: the .tag spans. The ten stop keys must appear in guide
-// order, and each tag's label must be the step's short.
-const labelsStart = indexHtml.indexOf('<div id="labels"');
-if (labelsStart < 0) problems.push('site/index.html: the hero labels block (<div id="labels">) was not found');
-else {
-  const labelsHtml = indexHtml.slice(labelsStart, indexHtml.indexOf("</div>", labelsStart));
-  const stepTags = [...labelsHtml.matchAll(/<span class="tag[^"]*" data-anchor="([^"]+)">([^<]*)<\/span>/g)]
-    .filter((m) => stepAnchors.includes(m[1]))
-    .map((m) => ({ anchor: m[1], label: m[2] }));
-  expect(stepTags.length === STEPS.length,
-    `site/index.html: found ${stepTags.length} step data-anchor hero tags, but steps.js has ${STEPS.length} steps`);
-  STEPS.forEach((step, i) => {
-    const tag = stepTags[i];
-    if (!tag) return;
-    expect(tag.anchor === step.key,
-      `site/index.html: hero data-anchor ${i + 1} is "${tag.anchor}", but steps.js step ${i + 1} anchors to "${step.key}"`);
-    expect(tag.label === step.name,
-      `site/index.html: hero label for anchor "${step.key}" is "${tag.label}", but steps.js short is "${step.name}"`);
-  });
-}
-
-// Stack readout: one .stack-item per step, layers counted top-down (10..1),
-// each .lname carrying the step's short.
-const listStart = indexHtml.indexOf('<ol class="stack-list"');
+// Strip: one .stack-item per stop, in guide order 1..10, each .lname carrying the step's name.
+const listStart = indexHtml.indexOf('<ol class="stack-list');
 if (listStart < 0) problems.push('site/index.html: the stack readout (<ol class="stack-list">) was not found');
 else {
   const listHtml = indexHtml.slice(listStart, indexHtml.indexOf("</ol>", listStart));
-  const stackItems = [...listHtml.matchAll(/<li class="stack-item" data-layer="(\d+)"><span class="lnum">\d+<\/span><span class="lname">([^<]*)<\/span>/g)]
+  const stackItems = [...listHtml.matchAll(/<li class="stack-item" data-layer="(\d+)">.*?<span class="lname">([^<]*)<\/span>/g)]
     .map((m) => ({ layer: Number(m[1]), lname: m[2] }));
-  expect(stackItems.length === STEPS.length,
-    `site/index.html: stack-list has ${stackItems.length} layers, but steps.js has ${STEPS.length} steps`);
-  const wantedLayers = STEPS.map((_, i) => STEPS.length - i).join(","); // 10,9,...,1: top of the stack first
+  const wantedLayers = STEPS.map((_, i) => i + 1).join(",");
   expect(stackItems.map((s) => s.layer).join(",") === wantedLayers,
     `site/index.html: stack-list data-layer order is [${stackItems.map((s) => s.layer).join(",")}], but steps.js guide order wants [${wantedLayers}]`);
   stackItems.forEach((item) => {
     const step = STEPS[item.layer - 1];
     if (!step) return;
     expect(item.lname === step.name,
-      `site/index.html: stack-list lname for layer ${item.layer} is "${item.lname}", but steps.js short is "${step.name}"`);
+      `site/index.html: stack-list lname for layer ${item.layer} is "${item.lname}", but steps.js name is "${step.name}"`);
   });
+}
+
+// Every stop flies one 3D logo: our own icon, or an SVG that exists on disk.
+const { iconSvg, isIcon } = await import(pathToFileURL(join(siteRoot, "src", "stage-icons.js")).href);
+for (const step of STEPS) {
+  const mark = step.logo3d;
+  if (!mark) { problems.push(`site/src/steps.js: stop "${step.key}" has no logo3d`); continue; }
+  if (isIcon(mark)) {
+    try { iconSvg(mark); } catch (err) { problems.push(`site/src/stage-icons.js: ${err.message}`); }
+  } else {
+    const file = mark === "homeport" ? ["public", "brand", "homeport-mark.svg"] : ["public", "brand", "logos", `${mark}.svg`];
+    expect(existsSync(join(siteRoot, ...file)), `site/${file.join("/")}: the 3D logo of stop "${step.key}" is missing`);
+  }
 }
 
 // --- site/public/game/index.html: the HOPS checkpoint list ---
@@ -85,19 +74,22 @@ if (hopsStart < 0 || orderStart <= hopsStart) {
   const hopsBlock = gameHtml.slice(hopsStart, orderStart);
   const hops = [...hopsBlock.matchAll(/\{\s*short:\s*'([^']*)'\s*,\s*step:\s*(\d+)\s*,/g)]
     .map((m) => ({ short: m[1], step: Number(m[2]) }));
-  expect(hops.length === GUIDE.length,
-    `site/public/game/index.html: HOPS has ${hops.length} checkpoints, but the guide in steps.js has ${GUIDE.length} steps`);
-  // Steps 1 and 2 keep the game's own approved on-screen phrasings.
-  const gameShorts = { 1: "Install Python, Git and Ollama", 2: "Choose a model (optional)" };
+  expect(hops.length === STEPS.length,
+    `site/public/game/index.html: HOPS has ${hops.length} checkpoints, but steps.js has ${STEPS.length} stops`);
+  // Stops 1 and 2 use the longer titles the guide cards show.
+  const gameShorts = { 1: "Install Python, Git and Ollama", 2: "Clone and run the bootstrap" };
   hops.forEach((hop, i) => {
-    const step = GUIDE[i];
+    const step = STEPS[i];
     if (!step) return;
     expect(hop.step === i + 1,
-      `site/public/game/index.html: HOPS entry ${i + 1} is step ${hop.step}, but steps.js guide order wants step ${i + 1} there`);
+      `site/public/game/index.html: HOPS entry ${i + 1} is step ${hop.step}, but steps.js order wants step ${i + 1} there`);
     const wanted = gameShorts[i + 1] ?? step.name;
     expect(hop.short === wanted,
       `site/public/game/index.html: HOPS step ${hop.step} short is "${hop.short}", but expected "${wanted}"`);
   });
+  const scenes = [...hopsBlock.matchAll(/scene:\s*'([^']*)'/g)].map((m) => m[1]).join(",");
+  expect(scenes === stepAnchors.join(","),
+    `site/public/game/index.html: HOPS scenes are [${scenes}], but steps.js wants [${stepAnchors.join(",")}]`);
 }
 
 // --- verdict ---
@@ -106,5 +98,5 @@ if (problems.length) {
   for (const problem of problems) console.error(`  - ${problem}`);
   process.exitCode = 1;
 } else {
-  console.log(`check-steps: ${STEPS.length} stops match the page, and ${GUIDE.length} guide steps match the game HOPS.`);
+  console.log(`check-steps: ${STEPS.length} stops match the page and the game HOPS.`);
 }

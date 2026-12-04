@@ -101,7 +101,8 @@ Takes about 3 minutes.
 You should see a version number. If you get "command not found", close the terminal and open a new one. The installer updates your PATH, and an old terminal doesn't know yet.
 
 ### Step 2: Download the agent coding model
-You can skip this step. Step 3 picks a model that fits your machine and offers to download it if you have none (nothing downloads until you type y), and it reuses any capable model you already have, so nothing downloads twice. On a normal terminal, step 3 shows a short menu and Enter takes the pick for your machine; `--yes` skips the menu and never downloads. If you want the default pick for your hardware, skip ahead.
+
+**Optional: you can skip this one.** Step 3 picks a model that fits your machine and offers to download it if you have none (nothing downloads until you type y), and it reuses any capable model you already have, so nothing downloads twice. On a normal terminal, step 3 shows a short menu and Enter takes the pick for your machine; `--yes` skips the menu and never downloads. If you want the default pick for your hardware, skip ahead.
 
 Want to choose the model yourself? Pull the one `run.py` would pick for your machine, or any tool-capable model. The download time depends on your connection.
 ```bash
@@ -162,9 +163,11 @@ Prefer a browser? `python run.py --serve` starts a memory search page on a free 
 
 The interactive shell lets you chat with your local agent about any project folder on your machine. Prefer working inside an editor? See [Use your local model from Antigravity or VS Code](README.md#use-your-local-model-from-antigravity-or-vs-code).
 
-Long tasks can outgrow the window, and that is normal. Stage 4 can offer a small file, `.agl/checkpoint.md`, that keeps your plan and progress in one place. Your coding app reads it first and updates it before it stops, so a fresh session can carry on where the last one left off. Say no and nothing changes.
+Long tasks can outgrow the window, and that is normal. Step 4 of 5 can offer a small file, `.agl/checkpoint.md`, that keeps your plan and progress in one place. Your coding app reads it first and updates it before it stops, so a fresh session can carry on where the last one left off. Say no and nothing changes.
 
 ### Before you start: activate the virtual environment
+
+Using `run.bat`, `run.ps1` or `run.sh`? Skip this: they handle the environment for you. You only need it when you run `code_agent.py` yourself.
 Do this once per terminal window, from inside the `antigravity-local` folder. After that, plain `python` is the right command for everything below.
 - Windows PowerShell: `.\venv\Scripts\Activate.ps1` (if PowerShell blocks scripts, run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` first)
 - Windows Command Prompt: `venv\Scripts\activate.bat`

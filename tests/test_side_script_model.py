@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from real_tool import real_tool  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ["code_agent.py", "agent_with_workspace.py", "test_local.py"]
@@ -25,6 +26,7 @@ def run_script(script_dir, cwd, name):
                           errors="replace", timeout=60)
 
 
+@real_tool
 class SideScriptModel(unittest.TestCase):
     def setUp(self):
         self.scripts = tempfile.TemporaryDirectory()

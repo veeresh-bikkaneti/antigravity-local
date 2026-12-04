@@ -1,17 +1,32 @@
 """scripts/check_docs.py must catch a dead anchor, an em dash, and an emoji heading."""
+import contextlib
+import io
+import runpy
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
+from unittest import mock
+
+from real_tool import real_tool  # noqa: E402
 
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "check_docs.py"
 
 
 def run(readme):
+    """The script's own main, in this interpreter: same exit code and printed text."""
     with tempfile.TemporaryDirectory() as d:
         (Path(d) / "README.md").write_text(readme, encoding="utf-8")
-        return subprocess.run([sys.executable, str(SCRIPT), "--root", d], capture_output=True, text=True)
+        out = io.StringIO()
+        code = 0
+        with mock.patch.object(sys, "argv", [str(SCRIPT), "--root", d]), contextlib.redirect_stdout(out):
+            try:
+                runpy.run_path(str(SCRIPT), run_name="__main__")
+            except SystemExit as stop:
+                code = stop.code if isinstance(stop.code, int) else int(stop.code is not None)
+        return types.SimpleNamespace(returncode=code, stdout=out.getvalue())
 
 
 class CheckDocs(unittest.TestCase):
@@ -29,6 +44,7 @@ class CheckDocs(unittest.TestCase):
     def test_emoji_heading_fails(self):
         self.assertEqual(run("# \U0001F680 Title\n").returncode, 1)
 
+    @real_tool
     def test_baseline_allows_a_new_heading_but_not_a_renamed_one(self):
         with tempfile.TemporaryDirectory() as d:
             def git(*a):

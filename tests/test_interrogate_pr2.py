@@ -30,6 +30,7 @@ import test_probe  # noqa: E402
 import test_run  # noqa: E402
 from agl.app import pick  # noqa: E402
 from agl.ui import banner, pick_menu  # noqa: E402
+from real_tool import real_tool  # noqa: E402
 
 T0 = 1_800_000_000.0
 URL = "https://huggingface.co/api/models?x=1"
@@ -449,6 +450,7 @@ class OllamaModels(unittest.TestCase):
 
 
 class Library(unittest.TestCase):
+    @real_tool
     def test_an_unclosed_li_flood_does_not_take_quadratic_time(self):
         import subprocess
         code = "import ollama_library as l; l.parse_library('<li>' * 100000)"

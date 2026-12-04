@@ -1,12 +1,13 @@
-import "@fontsource/shippori-mincho/latin-500.css";
+import "@fontsource/big-shoulders-display/latin-800";
 import "@fontsource/atkinson-hyperlegible-next/400.css";
 import "@fontsource/atkinson-hyperlegible-next/700.css";
+import "@fontsource/ibm-plex-mono/latin-500";
 import "./styles.css";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+// hologram feel, tuned for this page
+const motion = { fade: 0.42, arc: 1.15, camera: 3.2, pulse: 1.7, bounce: 0.06, trail: 16 };
 import { STEPS } from "./steps.js";
-
-gsap.registerPlugin(ScrollTrigger);
+import { markHtml } from "./stage-icons.js";
+import { start } from "./scene/index.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -18,22 +19,19 @@ const say = (msg) => { status.textContent = ""; requestAnimationFrame(() => { st
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const state = { paused: reduce.matches };
 const isPaused = () => state.paused;
+// The scene reads the OS setting once. If it asks for stillness, nothing flies, so offer no flight controls.
+const stillOnly = reduce.matches;
 const toggle = $("#motion-toggle");
-const heroPause = $("#hero-pause");
+toggle.hidden = stillOnly;
 let scene = null;
 function renderMotion() {
   toggle.setAttribute("aria-pressed", String(state.paused));
   toggle.textContent = state.paused ? "Resume motion" : "Pause motion";
-  if (heroPause) {
-    heroPause.setAttribute("aria-pressed", String(state.paused));
-    heroPause.textContent = state.paused ? "▶ Resume motion" : "❚❚ Pause motion";
-  }
   root.classList.toggle("motion-off", state.paused);
   scene?.redraw();
 }
 function setPaused(v) { state.paused = v; renderMotion(); say(state.paused ? "Motion paused" : "Motion playing"); }
 toggle.addEventListener("click", () => setPaused(!state.paused));
-heroPause?.addEventListener("click", () => setPaused(!state.paused));
 reduce.addEventListener("change", (e) => { state.paused = e.matches; renderMotion(); });
 renderMotion();
 
@@ -99,138 +97,46 @@ new IntersectionObserver((entries, obs) => {
   }
 }, { rootMargin: "900px 0px" }).observe($("#architecture"));
 
-/* ---- scroll story: the page works without any of this; it only adds the highlighting ---- */
-const steps = $$(".step");
-function activate(step) {
-  $$(".step.is-active").forEach((s) => s.classList.remove("is-active"));
-  step?.classList.add("is-active");
-  scene?.focus(step ? step.dataset.focus : "overview");
+/* ---- the hologram: strip, cards and the framed panes. Without WebGL the flat drawing and the strip stay. ---- */
+const stops = $$("#strip .stop"), cards = $$(".steps .step"), panes = $$(".deck");
+cards.forEach((card, i) => card.querySelector(".num")?.insertAdjacentHTML("afterend", `<span class="glyph">${markHtml(STEPS[i].logo3d)}</span>`));
+function paint({ stop, landed }) {
+  stops.forEach((el, i) => {
+    el.classList.toggle("done", landed[i]);
+    el.classList.toggle("now", i === stop);
+  });
 }
-const slide = (ox) => {
-  if (!scene) return;
-  gsap.to(scene.view, { ox, duration: isPaused() ? 0 : 1.8, ease: "sine.inOut", onUpdate: scene.refresh });
-};
-
-for (const step of steps) {
-  ScrollTrigger.create({ trigger: step, start: "top 62%", end: "bottom 38%", onToggle: (self) => { if (self.isActive) activate(step); } });
-}
-/* ---- section zoom: as each block comes into view, the camera zooms to the part
-   of the machine it is about. The guide steps above still win inside the guide.
-   Each trigger fires once when the section top crosses the line, so two sections
-   never fight over the camera. With motion paused (or reduced motion), focus()
-   jumps instead of gliding, so the text stays readable with no animation at all. ---- */
-const sectionFocus = [
-  ["#game", "person", 0],
-  [".pillars", "pillars", 0],
-  ["#limits", "cloud", 0],
-  ["#faq", "showcase", 0],
-  ["footer", "assembly", -0.24],
-];
-for (const [sel, focusName, ox] of sectionFocus) {
-  const zoom = () => { $$(".step.is-active").forEach((s) => s.classList.remove("is-active")); scene?.focus(focusName); slide(ox); };
-  ScrollTrigger.create({ trigger: sel, start: "top 55%", onEnter: zoom, onEnterBack: zoom });
-}
-ScrollTrigger.create({ trigger: ".hero", start: "top top", end: "bottom 55%", onToggle: (self) => { if (self.isActive) { activate(null); slide(-0.24); } } });
-/* Text sections dim the drawing (never fully hidden) while any of them is in view; only the hero slides it sideways. */
-const dimmers = new Set();
-function dimWhile(sel, start, onEnter) {
-  ScrollTrigger.create({ trigger: sel, start, end: "bottom 30%", onToggle: (self) => {
-    self.isActive ? dimmers.add(sel) : dimmers.delete(sel);
-    document.body.classList.toggle("dim-stage", dimmers.size > 0);
-    if (self.isActive && onEnter) onEnter();
-  } });
-}
-dimWhile(".guide", "top 70%", () => slide(0));
-dimWhile("#coding-apps", "top 85%", () => slide(0));
-dimWhile("#architecture", "top 85%", () => { $$(".step.is-active").forEach((s) => s.classList.remove("is-active")); scene?.focus("assembly"); slide(0); });
-dimWhile("#limits", "top 85%");
-dimWhile("#faq", "top 85%");
-
-/* ---- hero hologram controls + stack readout: the buttons drive the scene
-   directly, in place - they never scroll the page. Page scroll still syncs
-   the hologram through the triggers above; the two share the scene's goTo. ---- */
-// Layer labels come from steps.js - the one source of truth for the guide steps.
-const LAYER_SHORT = STEPS.map((s) => s.name);
-const LAYER_NAMES = STEPS.map((s) => s.name);
-const stackList = $("#stack-list");
-const stackCount = $("#stack-count");
-const stackJust = $("#stack-just");
-function updateStack({ count, top, landing, playing, event }) {
-  if (!stackList) return;
-  stackCount.textContent = `${count} / ${LAYER_NAMES.length}`;
-  if (landing >= 0) stackJust.innerHTML = `Now adding <b>layer ${landing + 1} · ${LAYER_SHORT[landing]}</b>…`;
-  else if (top >= 0) stackJust.innerHTML = `Just added: <b>layer ${top + 1} · ${LAYER_SHORT[top]}</b>`;
-  else stackJust.textContent = "Nothing stacked yet - layer 1 is the base.";
-  for (const li of $$(".stack-item", stackList)) {
-    const layer = Number(li.dataset.layer) - 1;
-    const st = $(".lstate", li);
-    li.classList.remove("is-in", "is-top", "is-landing");
-    if (landing === layer) { li.classList.add("is-landing"); st.textContent = "▼ LANDING"; }
-    else if (layer === top && top >= 0) { li.classList.add("is-top"); st.textContent = "TOP · JUST ADDED"; }
-    else if (layer < count) { li.classList.add("is-in"); st.textContent = ""; }
-    else st.textContent = "";
-  }
-  $("#hero-prev").disabled = count === 0;
-  $("#hero-next").disabled = count >= LAYER_NAMES.length;
-  $("#hero-replay").disabled = count === 0;
-  $("#hero-play").textContent = playing ? "⏸ Playing - tap to stop" : "▶ Play the assembly";
-  if (event === "landed" && top >= 0) say(`Layer ${top + 1} of ${LAYER_NAMES.length} landed: ${LAYER_NAMES[top]}. ${count} layers stacked so far.`);
-}
-function wireHeroControls() {
-  for (const li of $$(".stack-item", stackList)) { // each stop is a button: click it to watch it again
-    li.tabIndex = 0;
-    li.setAttribute("role", "button");
-    const go = () => scene?.jump(Number(li.dataset.layer) - 1);
-    li.addEventListener("click", go);
-    li.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
-  }
-  $("#hero-prev").addEventListener("click", () => scene?.stepTo(scene.getCount() - 1));
-  $("#hero-next").addEventListener("click", () => scene?.stepTo(scene.getCount() + 1));
-  $("#hero-play").addEventListener("click", () => scene?.play());
-  $("#hero-replay").addEventListener("click", () => scene?.replay());
-  $("#hero-reset").addEventListener("click", () => scene?.reset());
-}
-
-/* ---- no WebGL: the ten stops as a plain list, with the same logos as the hologram ---- */
-function listStopsFlat() {
-  const list = document.createElement("ol");
-  list.className = "flat-stops";
-  list.setAttribute("aria-label", "The ten setup stops");
-  for (const [i, step] of STEPS.entries()) {
-    const li = document.createElement("li");
-    li.append(`${step.name}: ${step.line}`);
-    const logos = $(`.stack-item[data-layer="${i + 1}"] .llogos`);
-    if (logos) li.append(logos.cloneNode(true));
-    list.append(li);
-  }
-  $(".hero-art").after(list); // takes the old drawing's place
-}
-
-/* ---- the 3D drawing loads after the page has painted ---- */
-async function boot() {
-  const canvas = $("#stage");
+function boot() {
+  const canvas = document.createElement("canvas");
+  canvas.setAttribute("aria-hidden", "true");
+  panes[0].append(canvas);
   try {
-    const { start } = await import("./scene/index.js");
-    scene = start({ canvas, tags: $$(".tag"), isPaused, onStack: updateStack });
-    wireHeroControls();
-    const rect = $(".guide").getBoundingClientRect();
-    const inGuide = rect.top < innerHeight * 0.7 && rect.bottom > innerHeight * 0.3;
-    scene.view.ox = inGuide ? 0.2 : -0.24;
-    scene.refresh();
-    scene.focus($(".step.is-active")?.dataset.focus ?? "overview");
-    ScrollTrigger.refresh();
-    root.classList.add("has-3d"); // the flat hero drawing steps aside on wide screens
+    scene = start({ canvas, panes, motion, isPaused, onStop: paint });
   } catch (err) {
     console.warn("The 3D drawing is unavailable; the page still works without it.", err);
     canvas.remove();
-    $("#labels")?.remove();
-    listStopsFlat();
-    root.classList.add("no-3d"); // keep the flat hero drawing; hide controls that would do nothing
-    $$(".hero-controls .btn").forEach((b) => { b.disabled = true; });
+    root.classList.add("no-3d");
+    return;
   }
+  root.classList.add("has-3d");
+  window.hologram = scene;
+  stops.forEach((b, i) => { b.disabled = stillOnly; b.addEventListener("click", () => scene.replay(i)); });
+  // In the guide, the hologram stacks up to the card being read.
+  const reading = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      cards.forEach((c) => c.classList.toggle("on", c === e.target));
+      scene.show(cards.indexOf(e.target));
+    }
+  }, { rootMargin: "-55% 0px -44% 0px" });
+  cards.forEach((c) => reading.observe(c));
+  new IntersectionObserver(([e]) => {
+    if (e.intersectionRatio <= 0.6) return;
+    cards.forEach((c) => c.classList.remove("on"));
+    scene.overview();
+  }, { threshold: [0.6] }).observe(panes[0]);
 }
-if ("requestIdleCallback" in window) requestIdleCallback(boot, { timeout: 1500 });
-else setTimeout(boot, 300);
+boot();
 
 /* ---- reveal: sections ease in the first time they reach the screen.
    Skipped entirely for reduced motion, so nothing ever starts hidden. ---- */

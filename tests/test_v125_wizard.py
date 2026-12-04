@@ -5,6 +5,7 @@ import unittest
 import model_wizard as mw
 import run
 from agl.platform import ollama
+from env_fakes import color_env  # noqa: E402
 
 
 class SpeedLabel(unittest.TestCase):
@@ -35,6 +36,7 @@ class Menu(unittest.TestCase):
         self.assertFalse(any(mw.LEGEND in l for l in lines))
         self.assertNotIn("?", "".join(l for l in rows))  # no guessed badges on the main menu
 
+    @color_env()
     def test_row_shape_name_speed_size_word_current(self):
         line = next(l for l in mw.render(self.menu(), "qwen2.5:14b") if "qwen2.5:14b" in l)
         self.assertRegex(line.strip(), r"^▸\s*\d+\s+qwen2\.5:14b\s+9\.0 GB\s+fits GPU\s+edits files\s+current$")

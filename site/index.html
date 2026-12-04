@@ -5,9 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Homeport: a coding agent that runs on your own machine</title>
   <meta name="description" content="Homeport runs the Google Antigravity SDK against a model on your own computer, served by Ollama. One command to set up, or one Docker image. Includes a step-by-step guide, the architecture diagrams, and a side-scrolling game that plays the same setup from zero to coding.">
-  <meta name="color-scheme" content="dark light">
-  <meta name="theme-color" content="#e4ddcf" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1d1d20" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#02040a">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Homeport: a coding agent that runs on your own machine">
   <meta property="og:description" content="Run the Google Antigravity SDK against a local model with Ollama. Step-by-step guide, Docker image, and architecture diagrams.">
@@ -18,90 +17,27 @@
 </head>
 <body>
   <a class="skip" href="#guide">Skip to the guide</a>
-  <div class="progress" aria-hidden="true"></div>
+<header><div class="wrap">
+  <a class="mark" href="#top"><img class="logo" src="brand/homeport-mark.svg" alt="" width="26" height="26">Homeport</a>
+  <nav aria-label="Page sections"><a href="#guide">Guide</a><a href="#coding-apps">Coding apps</a><a href="#watch">Watch</a><a href="#game">Game</a><a href="docs/">Docs</a><a href="#limits">Limits</a></nav>
+  <a class="gh" href="https://github.com/veeresh-bikkaneti/antigravity-local">GitHub</a><details class="menu"><summary>Menu</summary><div><a href="#guide">Guide</a><a href="#coding-apps">Coding apps</a><a href="#watch">Watch</a><a href="#game">Game</a><a href="docs/">Docs</a><a href="#limits">Limits</a><a href="https://github.com/veeresh-bikkaneti/antigravity-local">GitHub</a></div></details>
+</div></header>
 
-  <canvas id="stage" aria-hidden="true"></canvas>
-  <div id="labels" aria-hidden="true">
-    <span class="tag" data-anchor="install">Install</span>
-    <span class="tag" data-anchor="clone">Clone and run</span>
-    <span class="tag" data-anchor="env">Environment</span>
-    <span class="tag" data-anchor="server">Server</span>
-    <span class="tag" data-anchor="homeport">Homeport</span>
-    <span class="tag" data-anchor="pick">Model</span>
-    <span class="tag" data-anchor="context">Context</span>
-    <span class="tag" data-anchor="launch">Launch</span>
-    <span class="tag" data-anchor="onejob">One job</span>
-    <span class="tag" data-anchor="apps">Coding apps</span>
-  </div>
-
-  <header class="bar">
-    <a class="mark" href="#top"><img class="logo" src="brand/homeport-mark.svg" alt="" width="28" height="28">Homeport</a>
-    <nav aria-label="Page sections">
-      <a href="game/">Game</a>
-      <a href="#watch">Watch</a>
-      <a href="#guide">Guide</a>
-      <a href="#coding-apps">Coding apps</a>
-      <a href="docs/">Full guide</a>
-      <a href="#architecture">Architecture</a>
-      <a href="#limits">Limits</a>
-      <a href="#faq">Questions</a>
-      <a href="https://github.com/veeresh-bikkaneti/antigravity-local">GitHub</a>
-    </nav>
-    <button id="motion-toggle" class="motion" type="button" aria-pressed="false">Pause motion</button>
-  </header>
-
-  <main>
-    <section class="hero" id="top" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <ul class="chips" aria-label="At a glance">
-          <li>Local model</li>
-          <li>No API key</li>
-          <li>MIT license</li>
-        </ul>
-        <h1 id="hero-title">Your coding agent, on your own machine</h1>
-        <p class="lede">Homeport runs the Google Antigravity SDK against a model on your computer, served by Ollama. Setup needs no cloud account and no API key.</p>
-        <p class="actions">
-          <a class="btn btn-primary" href="#guide">Start the guide</a>
-          <a class="btn" href="docs/zero-to-coding.html">Zero to coding guide</a>
-          <a class="btn btn-game" href="game/">▶ Play the zero-to-coding game</a>
-          <a class="btn" href="https://github.com/veeresh-bikkaneti/antigravity-local">See the code on GitHub</a>
-        </p>
-        <p class="fine">Version 1.2.4. Tested on Windows 11. macOS and Linux are not tested yet.</p>
-        <div class="preflight">
-          <h2 class="preflight-title">Before you start</h2>
-          <ul>
-            <li>Windows 11 is the only system we tested natively.</li>
-            <li>About 10 GB of free disk for the 14B model, and 16 GB of RAM or more for comfort.</li>
-            <li>Python 3.11, 3.12 or 3.13, git, and <a href="https://ollama.com/download">Ollama for Windows, macOS, or Linux</a>. Step 1 shows how to install them.</li>
-            <li>Time: a few minutes of setup plus the model download, which is roughly 9 GB for the 14B model.</li>
-          </ul>
-        </div>
-        <div class="hero-controls" role="group" aria-label="Hologram controls">
-          <button id="hero-prev" class="btn btn-hero" type="button" disabled>← Prev step</button>
-          <button id="hero-next" class="btn btn-hero" type="button">Next step →</button>
-          <button id="hero-play" class="btn btn-hero" type="button">▶ Play the assembly</button>
-          <button id="hero-replay" class="btn btn-hero" type="button" disabled>↺ Replay step</button>
-          <button id="hero-pause" class="btn btn-hero" type="button" aria-pressed="false">❚❚ Pause motion</button>
-          <button id="hero-reset" class="btn btn-hero" type="button">Reset</button>
-        </div>
-        <section class="stack-readout" aria-label="Stack readout - what the assembly is made of so far">
-          <div class="stack-head"><b>THE STACK</b><span id="stack-count">0 / 10</span></div>
-          <p class="stack-just" id="stack-just">Nothing stacked yet - layer 1 is the base.</p>
-          <ol class="stack-list" id="stack-list">
-            <li class="stack-item" data-layer="10"><span class="lnum">10</span><span class="lname">Coding apps</span><span class="lstate"></span><span class="llogos" aria-hidden="true"><i class="lchip">VS Code</i><i class="lchip">Continue</i><i class="lchip">Antigravity</i><img src="brand/logos/code.svg" alt="" width="16" height="16"></span></li>
-            <li class="stack-item" data-layer="9"><span class="lnum">9</span><span class="lname">One job</span><span class="lstate"></span><span class="llogos" aria-hidden="true"><img src="brand/logos/html5.svg" alt="" width="16" height="16"></span></li>
-            <li class="stack-item" data-layer="8"><span class="lnum">8</span><span class="lname">Launch</span><span class="lstate"></span><span class="llogos" aria-hidden="true"><i class="lchip">pi</i><i class="lchip">opencode</i><i class="lchip">Claude</i><i class="lchip">Codex</i></span></li>
-            <li class="stack-item" data-layer="7"><span class="lnum">7</span><span class="lname">Context</span><span class="lstate"></span><span class="llogos" aria-hidden="true"><img src="brand/logos/context.svg" alt="" width="16" height="16"></span></li>
-            <li class="stack-item" data-layer="6"><span class="lnum">6</span><span class="lname">Model</span><span class="lstate"></span><span class="llogos" aria-hidden="true"><i class="lchip">Ollama</i><i class="lchip">Hugging Face</i></span></li>
-            <li class="stack-item" data-layer="5"><span class="lnum">5</span><span class="lname">Homeport</span><span class="lstate"></span><span class="llogos" aria-hidden="true"><img src="brand/homeport-mark.svg" alt="" width="16" height="16"></span></li>
-            <li class="stack-item" data-layer="4"><span class="lnum">4</span><span class="lname">Server</span><span class="lstate"></span><span class="llogos" aria-hidden="true"><i class="lchip">Ollama</i></span></li>
-            <li class="stack-item" data-layer="3"><span class="lnum">3</span><span class="lname">Environment</span><span class="lstate"></span><span class="llogos" aria-hidden="true"><i class="lchip">Python</i></span></li>
-            <li class="stack-item" data-layer="2"><span class="lnum">2</span><span class="lname">Clone and run</span><span class="lstate"></span><span class="llogos" aria-hidden="true"><i class="lchip">GitHub</i><i class="lchip">Python</i></span></li>
-            <li class="stack-item" data-layer="1"><span class="lnum">1</span><span class="lname">Install</span><span class="lstate"></span><span class="llogos" aria-hidden="true"><i class="lchip">Python</i><img src="brand/logos/git.svg" alt="" width="16" height="16"><i class="lchip">Ollama</i></span></li>
-          </ol>
-          <p class="stack-note">Pick a stop to watch it again · Drag the empty space around the drawing to orbit · Ctrl + scroll there to zoom · Scrolling the guide builds the stack too.</p>
-        </section>
+  <main class="wrap">
+  <section class="hero" id="top" aria-label="Introduction">
+    <div>
+      <div class="eyebrow rise" style="animation-delay:.05s"><span><b>●</b> Local model</span><span>No API key</span><span>MIT</span></div>
+      <h1 id="hero-title" class="rise" style="animation-delay:.15s">Your coding agent, <em>on your own machine</em></h1>
+      <p class="lede rise" style="animation-delay:.25s">Homeport runs the Google Antigravity SDK against a model on your computer, served by Ollama. No cloud account, no API key.</p>
+      <div class="ctas rise" style="animation-delay:.35s">
+        <a class="btn primary" href="#guide">Start the guide →</a>
+        <a class="btn ghost" href="game/index.html">▶ Play the game</a>
+        <a class="link" href="https://github.com/veeresh-bikkaneti/antigravity-local">Code on GitHub</a>
       </div>
+      <p class="fine rise" style="animation-delay:.45s">Version 1.2.4. Tested on Windows 11. macOS and Linux are not tested yet.</p>
+    </div>
+    <div class="rise" style="animation-delay:.3s">
+      <div class="deck" data-pane aria-label="The setup, as a hologram"></div>
       <figure class="hero-art" aria-hidden="true">
         <svg class="hero-art-svg" viewBox="0 0 520 560" xmlns="http://www.w3.org/2000/svg" focusable="false">
         <ellipse class="ha-shadow" cx="200" cy="510" rx="160" ry="25"/>
@@ -166,80 +102,47 @@
         <text class="ha-side" x="50" y="332" text-anchor="middle" transform="rotate(-90 50 332)">localhost:11434</text>
         </svg>
       </figure>
-    </section>
+      <div class="hero-controls" role="group" aria-label="Hologram controls"><button id="motion-toggle" class="btn ghost" type="button" aria-pressed="false">Pause motion</button></div>
+      <ol class="stack-list strip" id="strip">
+<li class="stack-item" data-layer="1"><button type="button" class="stop"><span class="n">01</span><span class="llogos" aria-hidden="true"><i class="lchip">Python</i><img src="brand/logos/git.svg" alt="" width="16" height="16"><i class="lchip">Ollama</i></span><span class="lname">Install</span></button></li>
+<li class="stack-item" data-layer="2"><button type="button" class="stop"><span class="n">02</span><span class="llogos" aria-hidden="true"><i class="lchip">GitHub</i><i class="lchip">Python</i></span><span class="lname">Clone and run</span></button></li>
+<li class="stack-item" data-layer="3"><button type="button" class="stop"><span class="n">03</span><span class="llogos" aria-hidden="true"><i class="lchip">Python</i></span><span class="lname">Environment</span></button></li>
+<li class="stack-item" data-layer="4"><button type="button" class="stop"><span class="n">04</span><span class="llogos" aria-hidden="true"><i class="lchip">Ollama</i></span><span class="lname">Server</span></button></li>
+<li class="stack-item" data-layer="5"><button type="button" class="stop"><span class="n">05</span><span class="llogos" aria-hidden="true"><img src="brand/homeport-mark.svg" alt="" width="16" height="16"></span><span class="lname">Homeport</span></button></li>
+<li class="stack-item" data-layer="6"><button type="button" class="stop"><span class="n">06</span><span class="llogos" aria-hidden="true"><i class="lchip">Ollama</i><i class="lchip">Hugging Face</i></span><span class="lname">Model</span></button></li>
+<li class="stack-item" data-layer="7"><button type="button" class="stop"><span class="n">07</span><span class="llogos" aria-hidden="true"><img src="brand/logos/context.svg" alt="" width="16" height="16"></span><span class="lname">Context</span></button></li>
+<li class="stack-item" data-layer="8"><button type="button" class="stop"><span class="n">08</span><span class="llogos" aria-hidden="true"><i class="lchip">pi</i><i class="lchip">opencode</i><i class="lchip">Claude</i><i class="lchip">Codex</i></span><span class="lname">Launch</span></button></li>
+<li class="stack-item" data-layer="9"><button type="button" class="stop"><span class="n">09</span><span class="llogos" aria-hidden="true"><img src="brand/logos/html5.svg" alt="" width="16" height="16"></span><span class="lname">One job</span></button></li>
+<li class="stack-item" data-layer="10"><button type="button" class="stop"><span class="n">10</span><span class="llogos" aria-hidden="true"><i class="lchip">VS Code</i><i class="lchip">Continue</i><i class="lchip">Antigravity</i><img src="brand/logos/code.svg" alt="" width="16" height="16"></span><span class="lname">Coding apps</span></button></li>
+</ol>
+    </div>
+  </section>
 
-    <section class="game" id="game" aria-labelledby="game-title">
-      <h2 id="game-title">Play the setup as a game</h2>
-      <p>Prefer to watch it happen? The zero-to-coding game walks the same eight steps as the guide as a side-scroller: install Ollama, pull the model, run the launcher, wire the coding-app endpoint, set up the virtual environment, chat with your agent, give it one job, and land in the editor. You collect each tool into a pocket as you clear its station, and it ends with the local model saying Hello World in the IDE.</p>
-      <p><a class="btn btn-game" href="game/">▶ Play the zero-to-coding game</a></p>
-    </section>
+  <div class="pre rise" style="animation-delay:.55s">
+    <div><b>Windows 11</b>The only system tested natively</div>
+    <div><b>~10 GB disk</b>For the 14B model. 8 GB RAM minimum, 16 GB or more recommended</div>
+    <div><b>Python · Git · Ollama</b>You install them in stop 1</div>
+    <div><b>Minutes</b>Setup, plus a ~9 GB model download</div>
+  </div>
 
-    <section class="watch" id="watch" aria-labelledby="watch-title">
-      <h2 id="watch-title">Watch it in one minute</h2>
-      <p>Homeport on a real PC, in a minute or less: one chat goes to the local model, and you watch it arrive.</p>
-      <video controls preload="metadata" poster="media/brag.jpg" aria-describedby="watch-transcript">
-        <source src="media/brag.mp4" type="video/mp4">
-        Your browser cannot play this video. <a href="media/brag.mp4">Download the MP4</a> or read the transcript below.
-      </video>
-      <details id="watch-transcript">
-        <summary>Read the transcript</summary>
-        <p>The video has no narration. The Homeport page opens in a browser.</p>
-        <p>One chat goes through Homeport's pass-through to the model installed on this PC: "Write a Python function that reverses a string."</p>
-        <p>When the answer is done, the request shows up in the timeline.</p>
-        <p>Next, <code>help</code> goes into the command bar, and Homeport lists the commands you can type.</p>
-        <p>Last, <code>test</code> asks the loaded model to pass a small agent test. A slower PC may still be working on it when the video ends.</p>
-      </details>
-      <p class="credit">Music: "Happy Beats / Business Moves Vol. 1" by Sascha Ende (<a href="https://ende.app/en">ende.app</a>), CC BY 4.0.</p>
-    </section>
-
-    <section class="pillars" id="pillars" aria-labelledby="pillars-title">
-      <h2 id="pillars-title">Three things we care about</h2>
-      <div class="sheets">
-        <div class="sheet">
-          <svg class="sheet-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M8 22 24 9l16 13v17H8z"/><rect x="19" y="27" width="10" height="12"/><circle cx="24" cy="20" r="2.5" class="dot"/></svg>
-          <h3>It stays here</h3>
-          <p>Your code and your prompts go to a model on your own computer. Setup needs no cloud account and no API key.</p>
-        </div>
-        <div class="sheet">
-          <svg class="sheet-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M24 7 43 40H5z"/><path d="M24 19v10"/><circle cx="24" cy="34" r="1.8" class="dot"/></svg>
-          <h3>It tells you when it fails</h3>
-          <p>If a task writes no file, the tool says so instead of reporting success. The limits are on this page, with numbers.</p>
-        </div>
-        <div class="sheet">
-          <svg class="sheet-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="6" y="10" width="36" height="28" rx="2"/><path d="m13 20 6 5-6 5M23 31h11"/></svg>
-          <h3>It starts small</h3>
-          <p>One command sets it up, or run one Docker image. Both pick a free port, so nothing fights with what you already run.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="guide" id="guide" aria-labelledby="guide-title">
-      <div class="guide-head">
-        <h2 id="guide-title">From zero to your first file</h2>
-        <p>Eight steps, in order. The drawing shows where each one happens on your machine.</p>
-      </div>
-
+  <section class="guide-wrap" id="guide">
+    <div class="kicker">The guide</div>
+    <h2>From zero to your first file</h2>
+    <p class="sub">You do stops 1, 2 and 10. One command does 3 to 9.</p>
+    <div class="guide">
+      <div class="deck" data-pane aria-label="The setup, as a hologram"></div>
       <ol class="steps">
-        <li class="step" id="step-1" data-step="1" data-focus="ollama">
+<li class="step" data-step="1" id="step-1" data-focus="install"><div class="head"><span class="num">1</span><h3>Install Python, Git and Ollama</h3></div><p>Install Python 3.11 or newer (3.12 recommended; tick "Add python.exe to PATH"), Git and Ollama. These three are the only things you install yourself.</p><div class="code"><pre><code>ollama --version</code></pre><button class="copy" type="button" aria-label="Copy command: ollama --version">Copy</button></div><details><summary>Full steps</summary>
           <h3>Install Python, Git and Ollama</h3>
-          <p>Open PowerShell (Start menu, type PowerShell) and run each command on this page there. First install Python 3.12 from <a href="https://www.python.org/downloads/">python.org</a> (tick "Add python.exe to PATH") and Git from <a href="https://git-scm.com/downloads">git-scm.com</a>. Then open a new PowerShell window. <code>python --version</code> and <code>git --version</code> should each print a version.</p>
+          <p>Open PowerShell (Start menu, type PowerShell) and run each command on this page there. First install Python 3.11 or newer (3.12 recommended) from <a href="https://www.python.org/downloads/">python.org</a> (tick "Add python.exe to PATH") and Git from <a href="https://git-scm.com/downloads">git-scm.com</a>. Then open a new PowerShell window. <code>python --version</code> and <code>git --version</code> should each print a version.</p>
           <p>Ollama is the program that holds the model and answers requests. Download it from <a href="https://ollama.com/download">ollama.com/download</a>, then check it works.</p>
           <div class="code"><pre><code>ollama --version</code></pre><button class="copy" type="button" aria-label="Copy command: ollama --version">Copy</button></div>
           <p class="check">You should see a version number. If the command is not found, open a new terminal.</p>
           <p class="time">About 3 minutes</p>
-        </li>
-
-        <li class="step" id="step-2" data-step="2" data-focus="model">
-          <h3>Choose a model (optional)</h3>
-          <p>Step 3 picks a model that fits your machine, so you can skip this. On a normal terminal it shows a short menu where every row says fits GPU, part on CPU or mostly CPU (an estimate from the model's size and your memory) and Enter takes the pick for your machine; <code>--yes</code> skips the menu and never downloads. Not on Ollama? LM Studio, llama.cpp and vLLM work too: point <code>LOCAL_LLM_BASE_URL</code> at them and nothing gets downloaded. Want a model from Hugging Face? Type <code>hf.co/user/repo:quant</code> in the menu. To choose one yourself, pull the model <code>run.py</code> would pick: <code>qwen2.5-coder:14b</code> with 15 GB or more of VRAM (your graphics card's own memory), <code>qwen2.5-coder:7b</code> with 8 GB of VRAM or 16 GB of RAM, and <code>llama3.2:3b</code> otherwise. If you pick a Gemma model, tool calling is off, so it can chat but not edit files.</p>
-          <div class="code"><pre><code>ollama pull qwen2.5-coder:14b</code></pre><button class="copy" type="button" aria-label="Copy command: ollama pull qwen2.5-coder:14b">Copy</button></div>
-          <p class="check">You should see the model in <code>ollama list</code>.</p>
-          <p class="time">Depends on your connection</p>
-        </li>
-
-        <li class="step" id="step-3" data-step="3" data-focus="repo">
-          <h3>Clone the repo and run setup</h3>
-          <p>One command runs five stages: ENVIRONMENT (a private Python folder for this project, plus the packages), SERVER (checks Ollama), MODEL (one numbered list, where Enter keeps your model and a typo just asks again), CONTEXT (says the window your model really runs with, and the largest window this GPU can hold on top of the weights) and LAUNCH. Each step is a Homeport setup frame. The title says <code>step N of 5</code>, and a strip names Environment, Server, Model, Context, and Launch. Then LEVEL CLEAR lists the model, the agent, the context window when one was read, the log, and what is next. A better model that fits is marked <code>best fit</code>. Your current row has an arrow, not a star. If no model is installed, it asks before it downloads one (about 9 GB for the 14B model).</p>
+        </details><div class="meta">You do this</div></li>
+<li class="step" data-step="2" id="step-2" data-focus="clone"><div class="head"><span class="num">2</span><h3>Clone and run the bootstrap</h3></div><p>Get the code, then run one command. It does stops 3 to 9 for you. On macOS or Linux run <code>chmod +x run.sh &amp;&amp; ./run.sh</code> (not tested yet).</p><div class="code"><pre><code>git clone https://github.com/veeresh-bikkaneti/antigravity-local.git
+cd antigravity-local
+run.bat</code></pre><button class="copy" type="button" aria-label="Copy command: git clone https://github.com/veeresh-bikkaneti/antigravity-local.git cd antigravity-local run.bat">Copy</button></div><details><summary>Full steps</summary><p>One command runs five stages: ENVIRONMENT (a private Python folder for this project, plus the packages), SERVER (checks Ollama), MODEL (one numbered list, where Enter keeps your model and a typo just asks again), CONTEXT (says the window your model really runs with, and the largest window this GPU can hold on top of the weights) and LAUNCH. Each step is a Homeport setup frame. The title says <code>step N of 5</code>, and a strip names Environment, Server, Model, Context, and Launch. Then LEVEL CLEAR lists the model, the agent, the context window when one was read, the log, and what is next. A better model that fits is marked <code>best fit</code>. Your current row has an arrow, not a star. If no model is installed, it asks before it downloads one (about 9 GB for the 14B model).</p>
           <div class="code"><pre><code>git clone https://github.com/veeresh-bikkaneti/antigravity-local.git
 cd antigravity-local
 python run.py</code></pre><button class="copy" type="button" aria-label="Copy the three setup commands">Copy</button></div>
@@ -247,17 +150,41 @@ python run.py</code></pre><button class="copy" type="button" aria-label="Copy th
           <p class="check">You should see a Homeport setup frame on each step (<code>step 1 of 5</code> through <code>step 5 of 5</code>), then a LEVEL CLEAR box, and then a <code>You&nbsp;&gt;</code> prompt. The box lists Model, Agent, Context when a window was read, Log, and Next. Type <code>exit</code> for now. On macOS and Linux, use <code>python3</code>. On Windows you can also run <code>.\run.ps1</code> or <code>run.bat</code>.</p>
           <p class="time">About 3 minutes the first time, not counting a model download. It goes quiet in the middle while packages install, and that is normal.</p>
           <p class="time">Prefer to do it by hand? <a href="docs/#step-by-step-manual-setup-optional-alternative">Manual setup</a>. Script blocked on Windows? See <a href="docs/#common-gotchas--troubleshooting">Set-ExecutionPolicy</a>.</p>
-          <p class="check">A common error: <code>Connection refused</code> on <code>:11434</code> means Ollama is not running, so start the app or run <code>ollama serve</code>.</p>
-        </li>
-
-        <li class="step" id="step-4" data-step="4" data-focus="app">
+          <p class="check">A common error: <code>Connection refused</code> on <code>:11434</code> means Ollama is not running, so start the app or run <code>ollama serve</code>.</p></details><div class="meta">You do this</div></li>
+<li class="step" data-step="3" id="step-3" data-focus="env"><div class="head"><span class="num">3</span><h3>Environment</h3></div><p>Step 1 of 5: makes a private Python folder, installs the packages and writes <code>.env</code> if it is missing. It goes quiet for a bit; that is normal.</p><details><summary>Full steps</summary><p>Needed only when you skip <code>run.bat</code>. Do it once per terminal window, from inside the <code>antigravity-local</code> folder.</p>
+          <p class="shell">Windows PowerShell</p>
+          <div class="code"><pre><code>.\venv\Scripts\Activate.ps1</code></pre><button class="copy" type="button" aria-label="Copy the PowerShell activation command">Copy</button></div>
+          <p class="shell">macOS and Linux</p>
+          <div class="code"><pre><code>source venv/bin/activate</code></pre><button class="copy" type="button" aria-label="Copy the macOS and Linux activation command">Copy</button></div>
+          <p class="check">Your prompt now starts with <code>(venv)</code>. If PowerShell blocks the script, <a href="docs/zero-to-coding.html#before-you-start-activate-the-virtual-environment">the guide has the one-line fix</a>.</p>
+          <p class="time">10 seconds</p>
+          <p class="time">Activation blocked by PowerShell? <a href="docs/#common-gotchas--troubleshooting">Set-ExecutionPolicy fix</a>.</p></details><div class="meta">run.bat does this. Nothing to type.</div></li>
+<li class="step" data-step="4" id="step-4" data-focus="server"><div class="head"><span class="num">4</span><h3>Server</h3></div><p>Step 2 of 5: checks that Ollama answers on <code>:11434</code>, and starts it if it is down.</p><div class="meta">run.bat does this. Nothing to type.</div></li>
+<li class="step" data-step="5" id="step-5" data-focus="homeport"><div class="head"><span class="num">5</span><h3>Homeport</h3></div><p>A live page about your local model opens on a free port, and the terminal prints its address. Your browser opens it once; a second run reuses it. <code>--no-monitor</code> skips it.</p><div class="meta">run.bat does this. Nothing to type.</div></li>
+<li class="step" data-step="6" id="step-6" data-focus="pick"><div class="head"><span class="num">6</span><h3>Model</h3></div><p>Step 3 of 5: your installed models plus a few to download, each marked by fit. Press Enter to keep the pick. Nothing downloads until you type <code>y</code>.</p><details><summary>Full steps</summary><p><code>run.bat</code> picks a model that fits your machine here, so you can skip this. On a normal terminal it shows a short menu where every row says fits GPU, part on CPU or mostly CPU (an estimate from the model's size and your memory) and Enter takes the pick for your machine; <code>--yes</code> skips the menu and never downloads. Not on Ollama? LM Studio, llama.cpp and vLLM work too: point <code>LOCAL_LLM_BASE_URL</code> at them and nothing gets downloaded. Want a model from Hugging Face? Type <code>hf.co/user/repo:quant</code> in the menu. To choose one yourself, pull the model <code>run.py</code> would pick: <code>qwen2.5-coder:14b</code> with 15 GB or more of VRAM (your graphics card's own memory), <code>qwen2.5-coder:7b</code> with 8 GB of VRAM or 16 GB of RAM, and <code>llama3.2:3b</code> otherwise. If you pick a Gemma model, tool calling is off, so it can chat but not edit files.</p>
+          <div class="code"><pre><code>ollama pull qwen2.5-coder:14b</code></pre><button class="copy" type="button" aria-label="Copy command: ollama pull qwen2.5-coder:14b">Copy</button></div>
+          <p class="check">You should see the model in <code>ollama list</code>.</p>
+          <p class="time">Depends on your connection</p></details><div class="meta">run.bat does this. Nothing to type.</div></li>
+<li class="step" data-step="7" id="step-7" data-focus="context"><div class="head"><span class="num">7</span><h3>Context</h3></div><p>Step 4 of 5: says the window your model really runs with, and may offer a copy with a larger one. The copy reuses your weights.</p><div class="meta">run.bat does this. Nothing to type.</div></li>
+<li class="step" data-step="8" id="step-8" data-focus="launch"><div class="head"><span class="num">8</span><h3>Launch</h3></div><p>Step 5 of 5: starts the built-in shell. Want pi, opencode, codex or Claude Code instead? Add <code>--agent</code> and its name to that same command.</p><details><summary>Full steps</summary><p>Open the coding shell on a workspace folder. Type a request in plain English. Creating a new file works most of the time. Editing an existing file does not, so read <a href="#limits">the limits below</a> before you point it at real code.</p>
+          <div class="code"><pre><code>python code_agent.py --workspace ./workspace</code></pre><button class="copy" type="button" aria-label="Copy command: python code_agent.py --workspace ./workspace">Copy</button></div>
+          <p class="check">A banner shows your model and workspace, then a <code>CodeAgent [You] &gt;</code> prompt. Try <code>/files</code>, then <code>/wiki</code>, then <code>exit</code>. <code>/clear</code> starts a fresh session.</p>
+          <p class="check">If you see <code>No module named 'google'</code>, you are outside the virtual environment, so activate it (stop 3) and try again.</p>
+          <p class="time">1 minute</p>
+          <p class="time">Odd characters crash it on Windows? <a href="docs/#4-windows-unicodeencodeerror-charmap-codec-cant-encode-character">UnicodeEncodeError fix</a>. Want to check the pieces one by one? <a href="docs/#step-6-test-your-agent">Test scripts</a>.</p></details><div class="meta">run.bat does this. Nothing to type.</div></li>
+<li class="step" data-step="9" id="step-9" data-focus="onejob"><div class="head"><span class="num">9</span><h3>One job</h3></div><p>In a real terminal the agent writes <code>workspace/index.html</code>, the file is checked, and you get a <code>You &gt;</code> chat.</p><details><summary>Full steps</summary><p>Hand the agent a single task and let it finish without chatting.</p>
+          <div class="code"><pre><code>python code_agent.py --workspace ./my-project --task "Create hello.py that prints hi"</code></pre><button class="copy" type="button" aria-label="Copy the one-shot task command">Copy</button></div>
+          <p class="check">You should see <code>Task completed. Created 1, changed 0.</code> and the new file listed. If you see a warning instead, the model answered without writing a file. Run the command again.</p>
+          <p class="time">Under a minute</p>
+          <p class="time">Want a search UI and API instead? <a href="docs/#serve-it-search-ui--api-on-a-free-port-local-or-docker">Serve it, local or Docker</a>.</p></details><div class="meta">run.bat does this. Nothing to type.</div></li>
+<li class="step" data-step="10" id="step-10" data-focus="apps"><div class="head"><span class="num">10</span><h3>Coding apps</h3></div><p>Afterwards, point VS Code, Continue, Antigravity's terminal or your own code at the same model.</p><div class="code"><pre><code>python run.py --coding-apps</code></pre><button class="copy" type="button" aria-label="Copy command: python run.py --coding-apps">Copy</button></div><details><summary>Full steps</summary>
           <h3>Use your model in a coding app</h3>
-          <p>Your pick is saved as <code>LOCAL_LLM_MODEL</code> in <code>.env</code>, so every app uses the same model. Pick one agent below. Each command adds only an Ollama entry to that app's config, and it asks before it installs anything. Coding apps want a 64k context window. If stage 4 says yours is smaller, it offers to make a copy of the model with the largest window your GPU can hold. The copy reuses your weights, so nothing downloads.</p>
+          <p>Your pick is saved as <code>LOCAL_LLM_MODEL</code> in <code>.env</code>, so every app uses the same model. Pick one agent below. Each command adds only an Ollama entry to that app's config, and it asks before it installs anything. Coding apps want a 64k context window. If step 4 of 5 says yours is smaller, it offers to make a copy of the model with the largest window your GPU can hold. The copy reuses your weights, so nothing downloads.</p>
           <div class="agent-cards">
             <div class="agent-card">
               <h4>Built-in shell</h4>
               <p>Our own pair-programmer shell. Nothing extra to install.</p>
-              <div class="code"><pre><code>python code_agent.py --workspace .</code></pre><button class="copy" type="button" aria-label="Copy command: python code_agent.py --workspace .">Copy</button></div>
+              <div class="code"><pre><code>python code_agent.py --workspace ./workspace</code></pre><button class="copy" type="button" aria-label="Copy command: python code_agent.py --workspace ./workspace">Copy</button></div>
             </div>
             <div class="agent-card">
               <h4>pi</h4>
@@ -290,45 +217,10 @@ python run.py</code></pre><button class="copy" type="button" aria-label="Copy th
             <li><strong>Terminal agents:</strong> <code>python run.py --agent pi</code>, or <code>opencode</code>, <code>codex</code>, or <a href="#agent-claude"><code>claude</code></a> (see the claude card above).</li>
             <li><strong>Antigravity:</strong> no documented local-model setting in the app. Run the terminal line in its built-in terminal.</li>
             <li><strong>Gemini CLI:</strong> no local models. Only a LiteLLM proxy gets there, and that is experimental and untested by us.</li>
-            <li><strong>Your own code:</strong> base URL <code>http://localhost:11434/v1</code> and your model tag. <a href="#coding-apps">Steps for every app are in the Coding apps section below.</a></li>
+            <li><strong>Your own code:</strong> base URL <code>http://localhost:11434/v1</code> and your model tag. <a href="docs/coding-apps.html">Steps for every app are in the coding apps guide.</a></li>
           </ul>
           <p class="time">Short version any time: <code>python run.py --coding-apps</code>.</p>
-        </li>
-
-        <li class="step" id="step-5" data-step="5" data-focus="venv">
-          <h3>Activate the virtual environment</h3>
-          <p>Do this once per terminal window, from inside the <code>antigravity-local</code> folder.</p>
-          <p class="shell">Windows PowerShell</p>
-          <div class="code"><pre><code>.\venv\Scripts\Activate.ps1</code></pre><button class="copy" type="button" aria-label="Copy the PowerShell activation command">Copy</button></div>
-          <p class="shell">macOS and Linux</p>
-          <div class="code"><pre><code>source venv/bin/activate</code></pre><button class="copy" type="button" aria-label="Copy the macOS and Linux activation command">Copy</button></div>
-          <p class="check">Your prompt now starts with <code>(venv)</code>. If PowerShell blocks the script, <a href="docs/zero-to-coding.html#before-you-start-activate-the-virtual-environment">the guide has the one-line fix</a>.</p>
-          <p class="time">10 seconds</p>
-          <p class="time">Activation blocked by PowerShell? <a href="docs/#common-gotchas--troubleshooting">Set-ExecutionPolicy fix</a>.</p>
-        </li>
-
-        <li class="step" id="step-6" data-step="6" data-focus="agent">
-          <h3>Chat with your agent</h3>
-          <p>Open the coding shell on a workspace folder. Type a request in plain English. Creating a new file works most of the time. Editing an existing file does not, so read <a href="#limits">the limits below</a> before you point it at real code.</p>
-          <div class="code"><pre><code>python code_agent.py --workspace ./workspace</code></pre><button class="copy" type="button" aria-label="Copy command: python code_agent.py --workspace ./workspace">Copy</button></div>
-          <p class="check">A banner shows your model and workspace, then a <code>CodeAgent [You] &gt;</code> prompt. Try <code>/files</code>, then <code>/wiki</code>, then <code>exit</code>. <code>/clear</code> starts a fresh session.</p>
-          <p class="check">If you see <code>No module named 'google'</code>, you are outside the virtual environment, so activate it (step 5) and try again.</p>
-          <p class="time">1 minute</p>
-          <p class="time">Odd characters crash it on Windows? <a href="docs/#4-windows-unicodeencodeerror-charmap-codec-cant-encode-character">UnicodeEncodeError fix</a>. Want to check the pieces one by one? <a href="docs/#step-6-test-your-agent">Test scripts</a>.</p>
-        </li>
-
-        <li class="step" id="step-7" data-step="7" data-focus="job">
-          <h3>Give it one job</h3>
-          <p>Hand the agent a single task and let it finish without chatting.</p>
-          <div class="code"><pre><code>python code_agent.py --workspace ./my-project --task "Create hello.py that prints hi"</code></pre><button class="copy" type="button" aria-label="Copy the one-shot task command">Copy</button></div>
-          <p class="check">You should see <code>Task completed. Created 1, changed 0.</code> and the new file listed. If you see a warning instead, the model answered without writing a file. Run the command again.</p>
-          <p class="time">Under a minute</p>
-          <p class="time">Want a search UI and API instead? <a href="docs/#serve-it-search-ui--api-on-a-free-port-local-or-docker">Serve it, local or Docker</a>.</p>
-        </li>
-
-        <li class="step" id="step-8" data-step="8" data-focus="editor">
-          <h3>Use it from your editor or the browser</h3>
-          <p>Start a search page on a free port, or run it in Docker (the <a href="docs/#serve-it-search-ui--api-on-a-free-port-local-or-docker">full guide has the three Docker commands</a>). For VS Code there are four routes:</p>
+        <p>Start a search page on a free port, or run it in Docker (the <a href="docs/#serve-it-search-ui--api-on-a-free-port-local-or-docker">full guide has the three Docker commands</a>). For VS Code there are four routes:</p>
           <ul>
             <li><strong>Our shell in the built-in terminal.</strong> Open Terminal, then New Terminal, activate the venv and run <code>python code_agent.py --workspace .</code>. No extension needed.</li>
             <li><strong>The Ollama extension</strong> (<code>Ollama.ollama</code>). Pick your model under Ollama in Chat. <a href="#app-vscode">Steps</a></li>
@@ -339,13 +231,13 @@ python run.py</code></pre><button class="copy" type="button" aria-label="Copy th
           <div class="code"><pre><code>python run.py --serve</code></pre><button class="copy" type="button" aria-label="Copy command: python run.py --serve">Copy</button></div>
           <p class="check">You should see <code>Serving on http://127.0.0.1:</code> followed by a port number. Open that address. A port is just a numbered door on your computer, and this command picks one that is free. The page has no login, so keep it on your machine.</p>
           <p class="time">Under a minute. <a href="docs/#use-your-local-model-from-antigravity-or-vs-code">Full details in the full guide</a></p>
-          <p class="time">Using LM Studio or vLLM? <a href="docs/#advanced-using-custom-research-harnesses--servers">Other backends</a>. Done for the day? <a href="docs/#stop--clean-up-teardown">Stop and clean up</a>.</p>
-        </li>
-      </ol>
-      <p class="zero-cta">Want something to build now? The <a href="docs/zero-to-coding.html">Zero to coding guide</a> walks through 3 end-to-end coding recipes: a FastAPI backend, unit tests for existing code, and a legacy-code refactor.</p>
-    </section>
+          <p class="time">Using LM Studio or vLLM? <a href="docs/#advanced-using-custom-research-harnesses--servers">Other backends</a>. Done for the day? <a href="docs/#stop--clean-up-teardown">Stop and clean up</a>.</p></details><div class="meta">You do this</div></li>
+</ol>
+    </div>
+    <p class="zero-cta">Want something to build now? The <a href="docs/zero-to-coding.html">Zero to coding guide</a> walks through 3 end-to-end coding recipes: a FastAPI backend, unit tests for existing code, and a legacy-code refactor.</p>
+  </section>
 
-    <section class="faq apps" id="coding-apps" aria-labelledby="apps-title">
+  <section class="faq coding" id="coding-apps" aria-labelledby="apps-title">
       <h2 id="apps-title">Connect your coding app</h2>
       <p>Ollama holds the model, and every app below knocks on its door at <code>http://localhost:11434</code>. Apps that speak the OpenAI style use <code>http://localhost:11434/v1</code>. Start Ollama first, and check your model with <code>ollama list</code>. Checked 2026-11-18. Confidence tags: High means three or more primary sources agree, Moderate means two sources or one primary source, Low means secondary or conflicting.</p>
       <p>Coding tools want a 64k context window, and Ollama's default is 4k on a PC with under 24 GB of VRAM. Run the line for your shell (PowerShell on Windows, bash on macOS and Linux), or use the context slider in the Ollama app, then check with <code>ollama ps</code>. Source: Ollama's context length docs [Moderate].</p>
@@ -431,7 +323,50 @@ python run.py</code></pre><button class="copy" type="button" aria-label="Copy th
       <p>Short version with your model filled in: <code>python run.py --coding-apps</code>. <a href="docs/coding-apps.html">Full doc with every source link</a>. Not covered: Cline steps (not re-checked today), Claude Desktop, and an Antigravity command-line tool called <code>agy</code> (we found nothing).</p>
     </section>
 
-    <section class="arch" id="architecture" aria-labelledby="arch-title">
+  <div class="duo"><section class="watch" id="watch" aria-labelledby="watch-title">
+      <h2 id="watch-title">Watch it in one minute</h2>
+      <p>Homeport on a real PC, in a minute or less: one chat goes to the local model, and you watch it arrive.</p>
+      <video controls preload="metadata" poster="media/brag.jpg" aria-describedby="watch-transcript">
+        <source src="media/brag.mp4" type="video/mp4">
+        Your browser cannot play this video. <a href="media/brag.mp4">Download the MP4</a> or read the transcript below.
+      </video>
+      <details id="watch-transcript">
+        <summary>Read the transcript</summary>
+        <p>The video has no narration. The Homeport page opens in a browser.</p>
+        <p>One chat goes through Homeport's pass-through to the model installed on this PC: "Write a Python function that reverses a string."</p>
+        <p>When the answer is done, the request shows up in the timeline.</p>
+        <p>Next, <code>help</code> goes into the command bar, and Homeport lists the commands you can type.</p>
+        <p>Last, <code>test</code> asks the loaded model to pass a small agent test. A slower PC may still be working on it when the video ends.</p>
+      </details>
+      <p class="credit">Music: "Happy Beats / Business Moves Vol. 1" by Sascha Ende (<a href="https://ende.app/en">ende.app</a>), CC BY 4.0.</p>
+    </section><section class="game" id="game" aria-labelledby="game-title">
+      <h2 id="game-title">Play the setup as a game</h2>
+      <p>Prefer to watch it happen? The zero-to-coding game walks the same ten steps as the guide as a side-scroller: install Ollama, pull the model, run the launcher, wire the coding-app endpoint, set up the virtual environment, chat with your agent, give it one job, and land in the editor. You collect each tool into a pocket as you clear its station, and it ends with the local model saying Hello World in the IDE.</p>
+      <p><a class="btn btn-game" href="game/">▶ Play the zero-to-coding game</a></p>
+    </section></div>
+
+  <section class="pillars" id="pillars" aria-labelledby="pillars-title">
+      <h2 id="pillars-title">Three things we care about</h2>
+      <div class="sheets">
+        <div class="sheet">
+          <svg class="sheet-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M8 22 24 9l16 13v17H8z"/><rect x="19" y="27" width="10" height="12"/><circle cx="24" cy="20" r="2.5" class="dot"/></svg>
+          <h3>It stays here</h3>
+          <p>Your code and your prompts go to a model on your own computer. Setup needs no cloud account and no API key.</p>
+        </div>
+        <div class="sheet">
+          <svg class="sheet-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M24 7 43 40H5z"/><path d="M24 19v10"/><circle cx="24" cy="34" r="1.8" class="dot"/></svg>
+          <h3>It tells you when it fails</h3>
+          <p>If a task writes no file, the tool says so instead of reporting success. The limits are on this page, with numbers.</p>
+        </div>
+        <div class="sheet">
+          <svg class="sheet-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="6" y="10" width="36" height="28" rx="2"/><path d="m13 20 6 5-6 5M23 31h11"/></svg>
+          <h3>It starts small</h3>
+          <p>One command sets it up, or run one Docker image. Both pick a free port, so nothing fights with what you already run.</p>
+        </div>
+      </div>
+    </section>
+
+  <section class="arch" id="architecture" aria-labelledby="arch-title">
       <h2 id="arch-title">How it fits together</h2>
       <p class="arch-lede">These four diagrams were generated with Archify. Open one full size to explore it.</p>
 
@@ -463,7 +398,7 @@ python run.py</code></pre><button class="copy" type="button" aria-label="Copy th
       </noscript>
     </section>
 
-    <section class="limits" id="limits" aria-labelledby="limits-title">
+  <div class="split"><section class="limits" id="limits" aria-labelledby="limits-title">
       <h2 id="limits-title">What it cannot do yet</h2>
       <p>These are measured limits from our own tests, not guesses.</p>
       <ul>
@@ -473,8 +408,7 @@ python run.py</code></pre><button class="copy" type="button" aria-label="Copy th
         <li>Only Windows 11 was tested. Native macOS and Linux, and the VS Code extension steps, are not tested yet. VS Code's built-in Ollama provider is deprecated, so the steps use the Ollama extension.</li>
       </ul>
       <p><a href="https://github.com/veeresh-bikkaneti/antigravity-local/releases/tag/v1.2.4">Read the v1.2.4 release notes</a></p>
-    </section>
-    <section class="faq" id="faq" aria-labelledby="faq-title">
+    </section><section class="faq" id="faq" aria-labelledby="faq-title">
       <h2 id="faq-title">Questions people ask</h2>
       <details>
         <summary>Do I need a GPU?</summary>
@@ -512,11 +446,11 @@ python run.py</code></pre><button class="copy" type="button" aria-label="Copy th
         <summary>Does it work on macOS or Linux?</summary>
         <p>The Docker image runs on Linux and passes its tests in CI. The native setup was tested only on Windows 11. We expect macOS and Linux to work, and we have not checked.</p>
       </details>
-    </section>
+    </section></div>
   </main>
 
   <footer>
-    <p>Homeport 1.2.4, MIT license. Built on <a href="https://ollama.com">Ollama</a> and the <a href="https://github.com/google-antigravity/antigravity-sdk-python">Google Antigravity SDK</a>. Diagrams by <a href="https://github.com/tt-a1i/archify">Archify</a>. This page uses <a href="https://threejs.org">Three.js</a> and <a href="https://gsap.com">GSAP</a>. <a href="game/">Play the zero-to-coding game</a>.</p>
+    <p>Homeport 1.2.4, MIT license. Built on <a href="https://ollama.com">Ollama</a> and the <a href="https://github.com/google-antigravity/antigravity-sdk-python">Google Antigravity SDK</a>. Diagrams by <a href="https://github.com/tt-a1i/archify">Archify</a>. This page uses <a href="https://threejs.org">Three.js</a>. <a href="game/">Play the zero-to-coding game</a>.</p>
   </footer>
 
   <div id="status" class="sr" role="status" aria-live="polite"></div>

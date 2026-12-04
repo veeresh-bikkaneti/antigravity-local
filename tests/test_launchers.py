@@ -4,12 +4,14 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from real_tool import real_tool  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
 @unittest.skipUnless(os.name == "nt", "run.bat is Windows only")
 class RunBat(unittest.TestCase):
+    @real_tool
     def test_header_switches_to_utf8_before_anything_runs(self):
         # Run the real header of run.bat (everything before the first REM step), then probe the result.
         lines = (ROOT / "run.bat").read_text(encoding="utf-8").splitlines()

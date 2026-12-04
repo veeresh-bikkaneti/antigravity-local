@@ -4,6 +4,7 @@ import unittest
 from unittest import mock
 
 import agl.app.server
+from env_fakes import color_env  # noqa: E402
 
 
 class FakeOllama:
@@ -31,6 +32,7 @@ class FakePorts:
 
 
 class TestServer(unittest.TestCase):
+    @color_env()
     def test_check_ollama_service_connected_returns_true(self):
         fake_ports = FakePorts(responds=True)
         out = mock.Mock()

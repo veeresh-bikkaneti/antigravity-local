@@ -13,6 +13,7 @@ from agl.app import checkpoint_offer  # noqa: E402
 from agl.core import checkpoint as ck  # noqa: E402
 from agl.core.agent_config import AgentSetupError  # noqa: E402
 from agl.platform import agent_files  # noqa: E402
+from real_tool import real_tool  # noqa: E402
 
 NOW = "2026-11-27T10:00:00+00:00"
 OLD = "2026-11-26T10:00:00+00:00"
@@ -231,6 +232,7 @@ class CheckpointOfferTests(unittest.TestCase):
         self.assertTrue(any("over the size limit" in line and "was not rewritten" in line for line in self.lines))
 
 
+@real_tool
 class GitTracksTests(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()

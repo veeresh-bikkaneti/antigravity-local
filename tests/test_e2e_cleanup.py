@@ -8,6 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import e2e  # noqa: E402
+from real_tool import real_tool  # noqa: E402
 
 CHAIN = ("import subprocess,sys;"
          "subprocess.call([sys.executable,'-c','import os,time;print(os.getpid(),flush=True);time.sleep(120)'])")
@@ -18,6 +19,7 @@ def alive(pid):
     return str(pid) in out
 
 
+@real_tool
 @unittest.skipUnless(os.name == "nt", "POSIX run.py uses execv, so there is no child chain to orphan")
 class StopKillsTree(unittest.TestCase):
     def test_stop_kills_grandchild(self):

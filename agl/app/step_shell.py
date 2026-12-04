@@ -62,6 +62,9 @@ async def _run(task: str, *, io: Any, new_agent: Any, workspace: Any, window: in
             "Run `git rm --cached .agl/checkpoint.md` (this keeps your file), add .agl/ to .gitignore, "
             "then run this again. Nothing was written.")
         return "tracked"
+    if io.leaves_project(workspace):
+        out(f"Not changed: {io.checkpoint_path(workspace)} points outside the project folder. Nothing was written.")
+        return "outside"
     out(f"Step mode. Window: {window} tokens. Each step is a fresh chat.")
     if task and _open_position(io, workspace) is None:
         out("Planning. Nothing runs until you type y.")

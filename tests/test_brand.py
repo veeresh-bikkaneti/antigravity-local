@@ -90,10 +90,10 @@ class Logo(unittest.TestCase):
 
 
 class PagesAgreeWithRunPy(unittest.TestCase):
-    def test_step_2_uses_the_words_the_picker_prints(self):
+    def test_the_model_step_uses_the_words_the_picker_prints(self):
         from agl.ui import model_menu
         home = read("site/index.html")
-        step = home[home.index('id="step-2"'):home.index('id="step-3"')]
+        step = home[home.index('id="step-6"'):home.index('id="step-7"')]
         for word in model_menu._SPEED_FIT.values():
             self.assertIn(word, step)
 

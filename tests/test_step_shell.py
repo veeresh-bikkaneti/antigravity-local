@@ -36,6 +36,9 @@ class FakeIO:
     def write_checkpoint(self, workspace, text):
         self.texts.append(text)
 
+    def leaves_project(self, workspace):
+        return False
+
     def is_tracked(self, workspace):
         return self.tracked
 

@@ -26,8 +26,16 @@ def read_checkpoint(workspace):
 
 
 def write_checkpoint(workspace, text):
-    """Write the checkpoint atomically, creating .agl/ when needed."""
+    """Write the checkpoint atomically, creating .agl/ when needed. A linked .agl/ that leaves the project is
+    refused with OSError."""
+    if leaves_project(workspace):
+        raise OSError(f"{checkpoint_path(workspace)} points outside the project folder")
     agent_files.write_text_atomic(checkpoint_path(workspace), text)
+
+
+def leaves_project(workspace):
+    """True when .agl/ is a link that leads outside the project."""
+    return agent_files.leaves_folder(checkpoint_path(workspace), workspace)
 
 
 def is_tracked(workspace):

@@ -35,12 +35,12 @@ def text_y(markup, label):
 
 
 class Drawing(unittest.TestCase):
-    def test_wide_screens_see_the_drawing_beside_the_guide(self):
-        wide = media("min-width: 62em")
-        self.assertRegex(wide, r"\.guide \{ background: transparent;")
-        self.assertRegex(wide, r"\.arch, \.limits, \.faq \{ background: color-mix\([^;]*transparent\)")
-        self.assertRegex(wide, r"\.guide-head, \.zero-cta \{[^}]*background: var\(--sheet\)")
-        self.assertIn(".guide, .arch, .limits, .faq { background: var(--sheet);", CSS)  # phones keep it
+    def test_the_hologram_pane_stays_beside_the_cards(self):
+        self.assertRegex(CSS, r"\.guide \{ display: grid; grid-template-columns: minmax\(0, 6fr\) minmax\(0, 6fr\);")
+        self.assertRegex(CSS, r"\.guide \.deck \{ position: sticky;")
+        narrow = media("max-width: 900px")  # one column there, with the pane pinned above the cards
+        self.assertRegex(narrow, r"\.guide \{ grid-template-columns: minmax\(0,1fr\); }")
+        self.assertRegex(narrow, r"\.guide \.deck \{ position: sticky;")
 
     def test_cloud_label_is_clear_of_the_editor_label(self):
         shift = float(re.search(r'<g transform="translate\(0,(-\d+)\)"><!-- layers 5-8', HOME).group(1))
@@ -53,15 +53,12 @@ class Drawing(unittest.TestCase):
 
 class Words(unittest.TestCase):
     def test_one_model_name_everywhere(self):
-        game_step = GAME[GAME.index("{short:'Choose a model"):GAME.index("{short:'Clone the repo")]
         limits = HOME[HOME.index('id="limits"'):HOME.index('id="faq"')]
-        step_2 = HOME[HOME.index('id="step-2"'):HOME.index('id="step-3"')]
-        self.assertIn("cmd:'ollama pull %s'" % MODEL, game_step)
-        self.assertIn("9 GB", game_step)
-        self.assertIn(":14b · ~9 GB", GAME)
-        self.assertIn(MODEL.upper(), STEPS)
+        model_step = HOME[HOME.index('id="step-6"'):HOME.index('id="step-7"')]
         self.assertIn(MODEL, limits)
-        self.assertIn("<code>ollama pull %s</code>" % MODEL, step_2)
+        self.assertIn("<code>ollama pull %s</code>" % MODEL, model_step)
+        self.assertIn(MODEL, read("README.md"))
+        self.assertIn(MODEL, read("docs/FLOWS.md"))
 
     def test_the_folder_is_called_venv(self):
         for text in (HOME, STEPS, GAME):
@@ -71,7 +68,7 @@ class Words(unittest.TestCase):
         for rel in ("README.md", "docs/FLOWS.md", "site/index.html", "site/public/game/index.html"):
             self.assertNotRegex(read(rel), r"(?i)\bnine[ -](setup )?(steps|stations|hoops)", rel)
         listed = read("README.md").split("## Play the setup as a game")[1].split("Each station")[0]
-        self.assertEqual(len(re.findall(r"(?m)^\d\. ", listed)), len(re.findall(r"\{short:'", GAME)))
+        self.assertEqual(len(re.findall(r"(?m)^\d+\. ", listed)), len(re.findall(r"\{short:'", GAME)))
         self.assertNotRegex(GAME, r"(?i)>HARNESS<|Antigravity Harness")
 
 
@@ -96,8 +93,16 @@ class Chrome(unittest.TestCase):
         self.assertIn("e.key==='Escape'", GAME)
         self.assertIn("toggleMotion()", GAME)  # motion still switches from Settings
 
-    def test_the_phone_nav_shows_that_it_scrolls(self):
-        self.assertRegex(media("max-width: 61.99em"), r"\.bar nav \{[^}]*mask-image: linear-gradient\(")
+    def test_phones_get_a_menu_button_with_every_nav_link(self):
+        self.assertRegex(media("max-width: 900px"), r"nav \{ display: none; }")
+        self.assertRegex(media("min-width: 901px"), r"\.menu \{ display: none; }")
+        nav = HOME[HOME.index('<nav aria-label="Page sections">'):HOME.index("</nav>")]
+        menu = HOME[HOME.index('<details class="menu"><summary>Menu</summary>'):]
+        menu = menu[:menu.index("</details>")]
+        links = re.findall(r'href="([^"]+)"', nav)
+        self.assertTrue(links)
+        for href in links:
+            self.assertIn('href="%s"' % href, menu)
 
 
 class DocsPages(unittest.TestCase):

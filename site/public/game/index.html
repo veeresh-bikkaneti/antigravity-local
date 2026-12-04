@@ -77,12 +77,12 @@ a.cbtn{display:inline-flex;align-items:center;justify-content:center;text-decora
 .screen-tag b{color:var(--amber-hi)}
 .screen-tag .score{color:var(--amber)}
 .level-viewport{position:relative;height:432px;overflow:hidden;background:#070706}
-.world{position:absolute;left:0;top:0;width:2700px;height:380px;will-change:transform}
+.world{position:absolute;left:0;top:0;width:3386px;height:380px;will-change:transform}
 .world.glide{transition:transform 1.1s var(--ease)}
-.world svg{width:2700px;height:380px;display:block}
-.world-front{position:absolute;left:0;top:0;width:2700px;height:380px;pointer-events:none;z-index:3;will-change:transform}
+.world svg{width:3386px;height:380px;display:block}
+.world-front{position:absolute;left:0;top:0;width:3386px;height:380px;pointer-events:none;z-index:3;will-change:transform}
 .world-front.glide{transition:transform 1.1s var(--ease)}
-.world-front svg{width:2700px;height:380px;display:block}
+.world-front svg{width:3386px;height:380px;display:block}
 
 /* hoops / checkpoints */
 .hoop .ring{fill:rgba(255,161,31,.05);stroke:#4c4433;stroke-width:7;transition:stroke .4s}
@@ -364,7 +364,7 @@ body.motion-off .blockcursor,body.motion-off .bulb,body.motion-off .bob-anim,bod
     <a class="tb-link exit-link" href="../#guide">Guide</a>
     <span class="tb-current" aria-current="page">Game</span>
   </nav>
-  <div class="stage" id="stage" tabindex="0" role="application" aria-label="You are the player, over a person's shoulder at his desk. His computer is projected on the big screen in front of him, which fills the frame: a Mario-style level with a start line, eight hoops in order, and a finish flag at the Editor. The runner on the screen is Muse — a rounded cream plush character with a smooth face plate, glossy black eyes, pink blush cheeks, stubby arms and short legs with rounded feet. Each hoop shows the big symbol of the system it touches, and clearing a hoop collects that tool into the pocket under the screen. At the finish the view switches to the IDE, with all eight tools ready and the local model saying Hello, World. One Play button runs the whole level.">
+  <div class="stage" id="stage" tabindex="0" role="application" aria-label="You are the player, over a person's shoulder at his desk. His computer is projected on the big screen in front of him, which fills the frame: a Mario-style level with a start line, ten hoops in order, and a finish flag at the Editor. The runner on the screen is Muse — a rounded cream plush character with a smooth face plate, glossy black eyes, pink blush cheeks, stubby arms and short legs with rounded feet. Each hoop shows the big symbol of the system it touches, and clearing a hoop collects that tool into the pocket under the screen. At the finish the view switches to the IDE, with all eight tools ready and the local model saying Hello, World. One Play button runs the whole level.">
     <div class="slide-text">
       <p class="kicker" id="stKicker"></p>
       <h1 class="pixel" id="stHead"></h1>
@@ -387,7 +387,7 @@ body.motion-off .blockcursor,body.motion-off .bulb,body.motion-off .bob-anim,bod
         <div class="screen-tag"><span>The big screen — <b>projected live from his PC · the level is the workflow</b></span><span class="packetstat" id="packetStat">PACKET · <b>run.bat</b></span><span class="score" id="scoreText">SCORE 0000</span></div>
         <div class="level-viewport" id="viewport">
           <div class="world" id="world">
-            <svg viewBox="0 0 2700 380" aria-hidden="true">
+            <svg viewBox="0 0 3386 380" aria-hidden="true">
               <defs>
                 <pattern id="bricks" width="46" height="22" patternUnits="userSpaceOnUse">
                   <rect width="46" height="22" fill="#171106"/>
@@ -399,22 +399,22 @@ body.motion-off .blockcursor,body.motion-off .bulb,body.motion-off .bob-anim,bod
               </defs>
               <!-- far silhouettes: distant chips and traces, for depth -->
               <g opacity=".5">
-                <path d="M0 90 H520 L570 130 H1200 L1250 90 H2700" fill="none" stroke="#221d12" stroke-width="3"/>
+                <path d="M0 90 H520 L570 130 H1200 L1250 90 H3386" fill="none" stroke="#221d12" stroke-width="3"/>
                 <g fill="#100e08" stroke="#262216"><rect x="640" y="48" width="64" height="64"/><rect x="1560" y="36" width="84" height="84"/><rect x="2280" y="52" width="58" height="58"/></g>
                 <g fill="#ffa11f" opacity=".3"><circle cx="520" cy="90" r="3.5"/><circle cx="1250" cy="90" r="3.5"/><circle cx="2050" cy="150" r="3.5"/></g>
-                <path d="M0 168 H340 M2360 178 H2700" stroke="#1d190f" stroke-width="3"/>
+                <path d="M0 168 H340 M2360 178 H3386" stroke="#1d190f" stroke-width="3"/>
               </g>
               <!-- ground: running surface at y=238, brick front face below -->
-              <rect x="0" y="238" width="2700" height="142" fill="url(#bricks)"/>
-              <rect x="0" y="226" width="2700" height="12" fill="#2e2110"/>
-              <rect x="0" y="226" width="2700" height="3" fill="#ffa11f" opacity=".35"/>
+              <rect x="0" y="238" width="3386" height="142" fill="url(#bricks)"/>
+              <rect x="0" y="226" width="3386" height="12" fill="#2e2110"/>
+              <rect x="0" y="226" width="3386" height="3" fill="#ffa11f" opacity=".35"/>
               <rect id="groundLit" x="0" y="226" width="170" height="12" fill="#ffa11f" opacity=".55"/>
               <g id="hoops"></g>
             </svg>
             <div class="mavatar" id="mavatar"></div>
           </div>
           <div class="world-front" id="worldFront">
-            <svg viewBox="0 0 2700 380" aria-hidden="true"><g id="farcs"></g></svg>
+            <svg viewBox="0 0 3386 380" aria-hidden="true"><g id="farcs"></g></svg>
           </div>
           <div class="float-score" id="floatScore">+1000</div>
           <div class="game-start" id="gameStart">GAME START!</div>
@@ -493,7 +493,7 @@ body.motion-off .blockcursor,body.motion-off .bulb,body.motion-off .bob-anim,bod
             </div>
             <div class="ide-promptline"><span class="prompt">CodeAgent [You] &gt;</span> say hello to the world</div>
             <div class="ide-hello"><span id="ideHello"></span><span class="blockcursor" aria-hidden="true"></span></div>
-            <p class="ide-note">The payoff: everything Muse collected on the run — the CLI, Ollama, the model, the server, the endpoint plug, the Agent, the file, memory — is in the pocket and loaded here, ready. This is what the whole level was for.</p>
+            <p class="ide-note">The payoff: everything Muse collected on the run — the three installs, the CLI, the environment, the server, Homeport, the model, its window, the Agent, the file, your editor — is in the pocket and loaded here, ready. This is what the whole level was for.</p>
             <p class="ide-note"><strong>Watch it work:</strong> after step 2, <code>python run.py</code> also starts Homeport, a live page that shows your model at work. <code>--no-monitor</code> skips it and <code>--monitor</code> shows it in the terminal. <a href="../docs/homeport.html" target="_blank" rel="noopener">Homeport guide</a></p>
             <p class="ide-note"><strong>Use your model in a coding app:</strong> <code>python run.py --agent &lt;app&gt;</code> (pi, opencode, codex or claude), or Ollama's own <code>ollama launch &lt;app&gt; --model &lt;your model&gt;</code>. Your pick stays saved as <code>LOCAL_LLM_MODEL</code> in <code>.env</code>. VS Code uses the Ollama extension, Antigravity has no documented local-model setting (use its terminal), and Gemini CLI needs a LiteLLM proxy. <a href="../#coding-apps">Steps on the guide page</a>, or the <a href="../docs/coding-apps.html" target="_blank" rel="noopener">doc on GitHub</a></p>
           </div>
@@ -555,7 +555,7 @@ body.motion-off .blockcursor,body.motion-off .bulb,body.motion-off .bob-anim,bod
           <h2 class="gtitle">LEVEL CLEAR!</h2>
           <div class="gstats">
             <div>FINAL SCORE&nbsp;&nbsp;<b id="resScore">0000</b></div>
-            <div>TOOLS IN POCKET&nbsp;&nbsp;<b id="resTools">0 / 8</b></div>
+            <div>TOOLS IN POCKET&nbsp;&nbsp;<b id="resTools">0 / 10</b></div>
             <div>RUN TIME&nbsp;&nbsp;<b id="resTime">0:00</b></div>
             <div>RANK&nbsp;&nbsp;<span class="grank" id="resRank">—</span></div>
           </div>
@@ -573,7 +573,7 @@ body.motion-off .blockcursor,body.motion-off .bulb,body.motion-off .bob-anim,bod
 
       <!-- THE POCKET: a visible inventory that fills as each tool is collected -->
       <div class="inventory" id="inventory" aria-label="Muse's pocket — the tools collected along the run">
-        <div class="inv-head"><span>Muse's <b>pocket</b> — tools collected on the run</span><span class="inv-count" id="invCount">TOOLS 0 / 8</span></div>
+        <div class="inv-head"><span>Muse's <b>pocket</b> — tools collected on the run</span><span class="inv-count" id="invCount">TOOLS 0 / 10</span></div>
         <div class="inv-slots" id="invSlots"></div>
       </div>
     </div>
@@ -592,7 +592,7 @@ body.motion-off .blockcursor,body.motion-off .bulb,body.motion-off .bob-anim,bod
       <button type="button" class="cbtn" id="btnSettings">⚙ Settings</button>
       <p class="play-status" id="status" role="status"></p>
     </div>
-    <div class="steplist" id="steplist" aria-label="The eight checkpoints"></div>
+    <div class="steplist" id="steplist" aria-label="The ten checkpoints"></div>
   </div>
 </div>
 
@@ -604,55 +604,65 @@ var MOTION_OFF=false, toggleMotion=function(){};
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function pad(n){return (n<10?'0':'')+n;}
 function pad4(n){var s=String(n);while(s.length<4)s='0'+s;return s;}
-var WORLD_W=2700, GROUND_FEET=142; /* avatar bottom offset: feet rest on the y=238 surface */
+var WORLD_W=3386, GROUND_FEET=142; /* avatar bottom offset: feet rest on the y=238 surface */
 function hx(i){ return 170+i*343; }
 
-/* ================= the level: eight hoops, start to destination ================= */
+/* ================= the level: ten hoops, one per setup stop ================= */
 var HOPS=[
- {short:'Install Python, Git and Ollama',step:1,scene:'install',hoop:'INSTALL',sub:'the engine comes down',head:['Pull the','engine down.'],
+ {short:'Install Python, Git and Ollama',step:1,scene:'install',hoop:'INSTALL',sub:'three things you install',head:['Pull the','engine down.'],
   kicker:'Checkpoint 1 · Install Python, Git and Ollama',
-  arrow:'install Ollama → check the version → the engine is in',
-  body:'Before anything can be served, the engine has to land on this machine. Ollama comes down from the sky in a shower of glowing points, and the big llama in the hoop is the system he is touching. Python and Git come first on a bare PC; the check below proves Ollama answers.',
-  cmd:'ollama --version',where:'PowerShell · prints the Ollama version',result:'✓ Ollama is installed on this PC. Next: choose the brain.'},
- {short:'Choose a model (optional)',step:2,scene:'model',hoop:'CHOOSE MODEL',sub:'the pick for this PC',head:['Pull the','9 GB brain.'],
-  kicker:'Checkpoint 2 · Choose a model (optional)',
-  arrow:'ollama pull → the crate comes down the conveyor → model on the shelf',
-  body:'An engine with no model is an empty arcade cabinet. Setup picks a model that fits this PC, so this step is optional. To choose one yourself, pull it: a crate of weights drops in from the branch overhead and lands on the shelf.',
-  cmd:'ollama pull qwen2.5-coder:14b',where:'optional; setup shows a menu and Enter takes the pick for your machine',result:'✓ Model on the shelf. Next: clone the repo and run setup.'},
- {short:'Clone the repo and run setup',step:3,scene:'command',hoop:'RUN SETUP',sub:'ollama serve · listening on :11434',head:['Spin the','wheel.'],
-  kicker:'Checkpoint 3 · Clone the repo and run setup',
-  arrow:'clone the repo → run.py spins the wheel → the server is up and the level starts',
-  body:'One command runs five stages: environment, server, model, context and launch. Each one is a Homeport setup frame, step N of 5, with those five names on a strip. The wheel spins and the game starts. Along the way the Ollama server wakes up and listens on localhost:11434, and the harness learns that address. Then LEVEL CLEAR lists the model, the agent, the context window when one was read, the log, and what to run next.',
-  cmd:'git clone https://github.com/veeresh-bikkaneti/antigravity-local.git  ·  cd antigravity-local  ·  python run.py',where:'your terminal · on macOS and Linux use python3',result:'✓ WHEEL SPUN: setup ran and the server is listening. Next: plug in a coding app.'},
- {short:'Use your model in a coding app',step:4,scene:'app',hoop:'CODING APP',sub:'wired to your model',head:['Plug in the','coding app.'],
-  kicker:'Checkpoint 4 · Use your model in a coding app',
-  arrow:'pick an agent → its config gets an Ollama entry → the plug clicks in',
-  body:'Your pick is saved as LOCAL_LLM_MODEL, so every app uses the same model. Pick one agent: pi, opencode, codex or claude. The command adds only an Ollama entry to that app’s config, and it asks before it installs anything.',
-  cmd:'python run.py --agent pi',where:'also opencode, codex or claude; asks before installing',result:'✓ The app is wired to your local model. Next: activate the virtual environment.'},
- {short:'Activate the virtual environment',step:5,scene:'venv',hoop:'VENV',sub:'a private Python folder',head:['Light the','terminal.'],
-  kicker:'Checkpoint 5 · Activate the virtual environment',
-  arrow:'activate the venv → the prompt shows (venv) → the packages are in reach',
-  body:'Do this once per terminal window, from inside the antigravity-local folder. The mast lights up with signal rings: from now on this terminal can see the packages the project installed for itself.',
-  cmd:'.\\venv\\Scripts\\Activate.ps1  ·  source venv/bin/activate',where:'PowerShell on Windows · the second line is for macOS and Linux',result:'✓ The venv is active. Next: chat with your agent.'},
- {short:'Chat with your agent',step:6,scene:'chat',hoop:'CHAT',sub:'endpoint :11434/v1',head:['Wake the','agent.'],
-  kicker:'Checkpoint 6 · Chat with your agent',
-  arrow:'start the agent → it loads the endpoint and its tools → ready for orders',
-  body:'The agent starts inside the harness already knowing the endpoint (http://localhost:11434/v1) and the tools it may use. At its desk it waits for a prompt. Type exit when you are done.',
-  cmd:'python code_agent.py --workspace ./workspace',where:'the built-in pair-programmer shell',result:'✓ Agent online: endpoint loaded, tools registered, waiting for a prompt. Next: give it one job.'},
- {short:'Give it one job',step:7,scene:'job',hoop:'ONE JOB',sub:'agent calls Ollama · tool_call',head:['The file','lands.'],
-  kicker:'Checkpoint 7 · Give it one job',
-  arrow:'the agent calls Ollama → a tool_call comes back → policy check → the file is written',
-  body:'He gives the agent one task. It sends the prompt and its tools to the model on this PC, and a tool_call rides back. The Policy Gate lets exactly one kind of run through: a write scoped to the workspace. The stamp comes down, APPROVED, and the file lands.',
-  cmd:'python code_agent.py --workspace ./my-project --task "Create hello.py that prints hi"',where:'one-shot task mode',result:'✓ APPROVED: the file was written to the workspace. Last: the editor or the browser.'},
- {short:'Use it from your editor or the browser',step:8,scene:'editor',hoop:'EDITOR',sub:'FINISH · banked & open',head:['Bank it.','Code it.'],
-  kicker:'Checkpoint 8 · Use it from your editor or the browser',
-  arrow:'bank the run in memory → serve the search page → CodeAgent [You] >',
-  body:'Last station, two jobs. The run is banked into memory so the next run starts from knowledge, not from zero. Then the search page opens on a free port, and the Editor door blasts open with the local model ready to code.',
-  cmd:'python run.py --serve',where:'starts a search page on a free port',result:'✓ LEVEL CLEAR — +8,000. Run banked; pocket full: all eight tools collected. The POV switches to the IDE and the local model says "Hello, World!"'}
+  arrow:'install Python, Git and Ollama → check the version → the engine is in',
+  body:'Python 3.11 or newer (3.12 recommended; tick “Add python.exe to PATH”), Git and Ollama: these three are the only things you install yourself. Ollama is the program that holds the model and answers requests, and it comes down from the sky in a shower of glowing points.',
+  cmd:'ollama --version',where:'PowerShell; prints the Ollama version',result:'✓ The three tools are on this PC. Next: clone the repo and run it.'},
+ {short:'Clone and run the bootstrap',step:2,scene:'clone',hoop:'CLONE + RUN',sub:'one command from here',head:['Spin the','wheel.'],
+  kicker:'Checkpoint 2 · Clone and run the bootstrap',
+  arrow:'clone the repo → run.bat spins the wheel → stops 3 to 9 run themselves',
+  body:'Get the code, then run one command. It does stops 3 to 9 for you, so from here until the last stop you mostly watch. On macOS or Linux use chmod +x run.sh && ./run.sh (not tested yet).',
+  cmd:'git clone https://github.com/veeresh-bikkaneti/antigravity-local.git  ·  cd antigravity-local  ·  run.bat',where:'PowerShell on Windows',result:'✓ WHEEL SPUN: the bootstrap is running. Next: step 1 of 5, the environment.'},
+ {short:'Environment',step:3,scene:'env',hoop:'ENVIRONMENT',sub:'step 1 of 5',head:['Wire the','environment.'],
+  kicker:'Checkpoint 3 · Environment',
+  arrow:'a private Python folder → the packages → .env, if it is missing',
+  body:'Step 1 of 5 makes a private Python folder, installs the packages and writes .env if it is missing. It goes quiet for a bit; that is normal.',
+  cmd:'step 1 of 5: Python venv and packages',where:'run.bat does this; nothing to type',auto:true,result:'✓ Environment ready. Next: the server.'},
+ {short:'Server',step:4,scene:'server',hoop:'SERVER',sub:'step 2 of 5 · :11434',head:['Light the','mast.'],
+  kicker:'Checkpoint 4 · Server',
+  arrow:'check :11434 → start Ollama if it is down → the signal is up',
+  body:'Step 2 of 5 checks that Ollama answers on :11434, and starts it if it is down. The mast lights up with signal rings.',
+  cmd:'step 2 of 5: Ollama answers on :11434',where:'run.bat does this; nothing to type',auto:true,result:'✓ The server is answering. Next: Homeport opens.'},
+ {short:'Homeport',step:5,scene:'homeport',hoop:'HOMEPORT',sub:'the live page',head:['Open the','Homeport.'],
+  kicker:'Checkpoint 5 · Homeport',
+  arrow:'a free port → a live page → the terminal prints its address',
+  body:'A live page about your local model opens on a free port, and the terminal prints its address. Your browser opens it once; a second run reuses it. Add --no-monitor to skip it.',
+  cmd:'Homeport opens; the terminal prints the address',where:'run.bat does this; nothing to type',auto:true,result:'✓ Homeport is live. Next: pick the model.'},
+ {short:'Model',step:6,scene:'pick',hoop:'MODEL',sub:'step 3 of 5',head:['Pick the','brain.'],
+  kicker:'Checkpoint 6 · Model',
+  arrow:'a short menu → Enter keeps the pick → it downloads only after y',
+  body:'Step 3 of 5 shows your installed models plus a few to download, each marked by fit. Press Enter to keep the pick. Nothing downloads until you type y; then a crate of weights drops in and lands on the shelf.',
+  cmd:'step 3 of 5: press Enter, then y if it asks to download',where:'the menu waits for you',result:'✓ Model picked. Next: the context window.'},
+ {short:'Context',step:7,scene:'context',hoop:'CONTEXT',sub:'step 4 of 5',head:['Measure the','window.'],
+  kicker:'Checkpoint 7 · Context',
+  arrow:'read the real window → maybe offer a larger copy → same weights',
+  body:'Step 4 of 5 says the window your model really runs with, and may offer a copy with a larger one. The copy reuses your weights.',
+  cmd:'step 4 of 5: window check, optional larger copy',where:'run.bat does this; answer only if it offers a copy',auto:true,result:'✓ Window checked. Next: launch.'},
+ {short:'Launch',step:8,scene:'launch',hoop:'LAUNCH',sub:'step 5 of 5',head:['Wake the','agent.'],
+  kicker:'Checkpoint 8 · Launch',
+  arrow:'start the built-in shell → or add --agent for another one',
+  body:'Step 5 of 5 starts the built-in shell. Want pi, opencode, codex or Claude Code instead? Add --agent and its name to that same command.',
+  cmd:'step 5 of 5: the built-in shell starts',where:'run.bat does this; nothing to type',auto:true,result:'✓ Agent online. Next: its one job.'},
+ {short:'One job',step:9,scene:'onejob',hoop:'ONE JOB',sub:'write, then check',head:['The file','lands.'],
+  kicker:'Checkpoint 9 · One job',
+  arrow:'the agent writes workspace/index.html → the file is checked → You > chat',
+  body:'In a real terminal the agent writes workspace/index.html, the file is checked, and you get a You > chat. The stamp comes down, CHECKED, and the file lands.',
+  cmd:'workspace/index.html is written and checked',where:'run.bat does this; nothing to type',auto:true,result:'✓ CHECKED: the file is in the workspace. Last: your coding apps.'},
+ {short:'Coding apps',step:10,scene:'apps',hoop:'CODING APPS',sub:'FINISH · your editor',head:['Bank it.','Code it.'],
+  kicker:'Checkpoint 10 · Coding apps',
+  arrow:'list the apps → point yours at the same model → CodeAgent [You] >',
+  body:'Afterwards, point VS Code, Continue, Antigravity’s terminal or your own code at the same model. The Editor door blasts open with the local model ready to code.',
+  cmd:'python run.py --coding-apps',where:'prints the steps for each app',result:'✓ LEVEL CLEAR: +10,000. Pocket full: all ten tools collected. The POV switches to the IDE and the local model says “Hello, World!”'}
 ];
-/* the scene art below was drawn in an older hoop order; ORDER maps each new checkpoint to its old art */
-var ORDER=[1,2,0,4,3,5,7,8];
-var WHEEL_AT=HOPS.findIndex(function(h){ return h.scene==='command'; });
+/* ORDER maps each stop to its art piece; the art arrays below keep their drawing order */
+var ORDER=[1,0,4,3,6,2,9,5,7,8];
+var WHEEL_AT=HOPS.findIndex(function(h){ return h.scene==='clone'; });
 
 /* checkpoint props, drawn behind each hoop (local coords, ground surface y=238) */
 var PROPS=[
@@ -675,7 +685,7 @@ var PROPS=[
  /* 5 endpoint config: plug + cable + harness box */
  '<path d="M-96 210 C-56 190 -30 226 -2 204" fill="none" stroke="#ffa11f" stroke-width="3.4"/>'+
  '<g transform="translate(-104 196) rotate(-24)"><rect x="-9" y="0" width="18" height="22" rx="3" fill="#e8e8e2"/><rect x="-6" y="-9" width="4.4" height="10" fill="#9c9c96"/><rect x="2" y="-9" width="4.4" height="10" fill="#9c9c96"/></g>'+
- '<rect x="26" y="182" width="86" height="46" rx="5" fill="#121008" stroke="#ffa11f" stroke-width="2"/><text x="69" y="202" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffa11f" font-family="monospace">CODING</text><text x="69" y="217" text-anchor="middle" font-size="8.5" fill="#8f8f89" font-family="monospace">APP</text><circle cx="34" cy="192" r="3" fill="#7fe0b2"/>'+
+ '<rect x="26" y="182" width="86" height="46" rx="5" fill="#121008" stroke="#ffa11f" stroke-width="2"/><text x="69" y="202" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffa11f" font-family="monospace">VENV</text><text x="69" y="217" text-anchor="middle" font-size="8.5" fill="#8f8f89" font-family="monospace">.env</text><circle cx="34" cy="192" r="3" fill="#7fe0b2"/>'+
  '<g class="perm-gate"><rect x="6" y="150" width="5" height="88" fill="#565650"/><rect x="17" y="150" width="5" height="88" fill="#565650"/><rect x="28" y="150" width="5" height="88" fill="#565650"/><rect x="2" y="144" width="36" height="7" fill="#3d3d34"/></g>',
  /* 6 agent: desk + monitor */
  '<rect x="-58" y="204" width="116" height="9" fill="#3a2c17"/><rect x="-48" y="213" width="7" height="25" fill="#2b2010"/><rect x="41" y="213" width="7" height="25" fill="#2b2010"/>'+
@@ -694,7 +704,9 @@ var PROPS=[
  '<text x="0" y="110" text-anchor="middle" font-size="9" fill="#7fe0b2" font-family="monospace">&lt;/&gt; EDITOR</text>'+
  '<line x1="82" y1="238" x2="82" y2="96" stroke="#9c9c96" stroke-width="4"/>'+
  '<g class="finish-flag"><rect x="82" y="96" width="46" height="30" fill="url(#checkers)" stroke="#3d3d34"/></g>'+
- '<text x="82" y="86" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e8e8e2" font-family="monospace">FINISH</text>'
+ '<text x="82" y="86" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e8e8e2" font-family="monospace">FINISH</text>',
+  /* 10 context: the window and its ruler */
+  '<rect x="-62" y="146" width="124" height="80" rx="4" fill="#101010" stroke="#ffa11f" stroke-width="2.2"/><path d="M-62 164 H62" stroke="#7a5410" stroke-width="1.6"/><path d="M-48 190 H20 M-48 202 H36 M-48 214 H4" stroke="#8f8f89" stroke-width="2.4"/><path d="M-62 234 H62 M-62 228 v10 M62 228 v10 M0 230 v6" stroke="#7fe0b2" stroke-width="2"/><text x="0" y="159" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffa11f" font-family="monospace">CONTEXT</text>'
 ];
 
 /* the BIG symbol of the system each hoop touches — floats inside the top of the ring,
@@ -717,20 +729,22 @@ var SYMBOLS=[
  /* 8 · workspace write: the file */
  '<path d="M-12 -18 h15 l9 9 v27 h-24 Z" fill="#f3e9d2"/><path d="M3 -18 v9 h9" fill="#d9cdb2"/><path d="M-6 -2 H7 M-6 4 H7 M-6 10 L2 10" stroke="#8a7f6c" stroke-width="2.2"/>',
  /* 9 · the Editor: the code window */
- '<rect x="-22" y="-16" width="44" height="32" rx="4" fill="#101010" stroke="#7fe0b2" stroke-width="2.4"/><text x="0" y="7" text-anchor="middle" font-size="13" font-weight="700" fill="#7fe0b2" font-family="monospace">&lt;/&gt;</text>'
+ '<rect x="-22" y="-16" width="44" height="32" rx="4" fill="#101010" stroke="#7fe0b2" stroke-width="2.4"/><text x="0" y="7" text-anchor="middle" font-size="13" font-weight="700" fill="#7fe0b2" font-family="monospace">&lt;/&gt;</text>',
+  /* 10 · the context window */
+  '<rect x="-22" y="-17" width="44" height="34" rx="4" fill="#101010" stroke="#ffa11f" stroke-width="2.4"/><path d="M-22 -7 H22" stroke="#ffa11f" stroke-width="2"/><path d="M-13 3 H8 M-13 10 H13" stroke="#7fe0b2" stroke-width="2.4"/>'
 ];
 /* sky-drops for the two pulls: glowing points + the item itself fall in from the sky
    when the hoop becomes current, and the plush collects them as he jumps through. */
 var DROPITEMS={
  0:'<g class="dropitem"><g fill="#ffb84d"><circle cx="-26" cy="104" r="2.6"/><circle cx="-10" cy="92" r="2"/><circle cx="8" cy="98" r="2.8"/><circle cx="24" cy="108" r="2.2"/><circle cx="0" cy="116" r="2"/><circle cx="-18" cy="124" r="2.2"/><circle cx="17" cy="130" r="2.4"/></g><rect x="-18" y="140" width="36" height="27" rx="3" fill="#1a1406" stroke="#ffa11f" stroke-width="2.2"/><text x="0" y="157" text-anchor="middle" font-size="8" font-weight="700" fill="#ffa11f" font-family="monospace">OLLAMA</text></g>',
- 1:'<g class="dropitem"><g fill="#ffb84d"><circle cx="-24" cy="100" r="2.4"/><circle cx="-6" cy="90" r="2"/><circle cx="12" cy="96" r="2.6"/><circle cx="26" cy="106" r="2.2"/><circle cx="-14" cy="118" r="2"/></g><rect x="-17" y="132" width="34" height="26" rx="3" fill="#1a1406" stroke="#ffa11f" stroke-width="2.2"/><text x="0" y="149" text-anchor="middle" font-size="8.5" font-weight="700" fill="#ffa11f" font-family="monospace">9 GB</text></g>'
+ 5:'<g class="dropitem"><g fill="#ffb84d"><circle cx="-24" cy="100" r="2.4"/><circle cx="-6" cy="90" r="2"/><circle cx="12" cy="96" r="2.6"/><circle cx="26" cy="106" r="2.2"/><circle cx="-14" cy="118" r="2"/></g><rect x="-17" y="132" width="34" height="26" rx="3" fill="#1a1406" stroke="#ffa11f" stroke-width="2.2"/><text x="0" y="149" text-anchor="middle" font-size="8.5" font-weight="700" fill="#ffa11f" font-family="monospace">9 GB</text></g>'
 };
 
 /* ================= the guards: one enemy per station, built from that station's system =================
    Each guard telegraphs (the red ! + shake) before Muse acts — readable first, hit second.
    How Muse clears them: grapple the lock / the daemon / the gatekeeper / the wisp,
    hurl a prop at the sleeper / the rust bot, blast the heavy crate and the Warden,
-   fly the packet to the Core and back, and show the Policy Gate its workspace pass. */
+   fly the packet to the Core and back, and show the file checker its workspace pass. */
 function tele(x,y){ return '<text class="tele" x="'+x+'" y="'+y+'" text-anchor="middle" font-size="27" font-weight="700" fill="#ff5347" font-family="monospace">!</text>'; }
 function eshadow(x){ return '<ellipse cx="'+x+'" cy="234" rx="21" ry="3.5" fill="rgba(0,0,0,.5)"/>'; }
 var ENEMIES=[
@@ -748,16 +762,18 @@ var ENEMIES=[
  '<g class="enemy">'+tele(88,116)+eshadow(88)+'<g class="bob-anim"><path d="M88 138 l9 12 l13 -3 l-4 13 l11 7 l-12 6 l3 13 l-13 -4 l-7 11 l-7 -11 l-13 4 l3 -13 l-12 -6 l11 -7 l-4 -13 l13 3Z" fill="#1d1607" stroke="#ffa11f" stroke-width="2.2"/><circle cx="81" cy="164" r="3.2" fill="#ff5347"/><circle cx="95" cy="164" r="3.2" fill="#ff5347"/><path d="M80 178 q8 -5 16 0" fill="none" stroke="#ff5347" stroke-width="2.4" stroke-linecap="round"/></g></g>',
  /* 6 · the Firewall Imp on the wire — it blocks the call until it is grappled aside */
  '<g class="enemy">'+tele(90,118)+eshadow(90)+'<path d="M68 156 l-5 -13 l13 7 M112 156 l5 -13 l-13 7" fill="#ff5347"/><rect x="66" y="156" width="48" height="60" rx="6" fill="#1c0f08" stroke="#ff5347" stroke-width="2.4"/><path d="M66 176 h48 M66 195 h48 M84 156 v20 M97 176 v19 M79 195 v21" stroke="#7a2d20" stroke-width="1.8"/><circle cx="82" cy="167" r="3.2" fill="#ff5347"/><circle cx="98" cy="167" r="3.2" fill="#ff5347"/><path d="M80 206 l6 -5 l7 5 l7 -5" fill="none" stroke="#ff5347" stroke-width="2.4" stroke-linejoin="round"/><rect x="73" y="216" width="10" height="9" fill="#26241f"/><rect x="97" y="216" width="10" height="9" fill="#26241f"/></g>',
- /* 7 · the Policy Gate shield bot — it does not fight, it inspects */
- '<g class="enemy">'+tele(92,122)+eshadow(92)+'<rect x="72" y="160" width="42" height="56" rx="9" fill="#171512" stroke="#9c9c96" stroke-width="2.2"/><circle cx="85" cy="180" r="3.2" fill="#ffa11f"/><circle cx="101" cy="180" r="3.2" fill="#ffa11f"/><path d="M84 196 h18" stroke="#9c9c96" stroke-width="2.4" stroke-linecap="round"/><path d="M64 166 h20 v30 a10 12 0 0 1 -20 0Z" fill="#241c08" stroke="#ffa11f" stroke-width="2.4"/><text x="74" y="186" text-anchor="middle" font-size="10" font-weight="700" fill="#ffa11f" font-family="monospace">§</text><g class="perm-stamp"><rect x="46" y="128" width="86" height="23" rx="3" fill="none" stroke="#7fe0b2" stroke-width="2.6" transform="rotate(-7 89 140)"/><text x="89" y="145" text-anchor="middle" font-size="12.5" font-weight="700" fill="#7fe0b2" font-family="monospace" transform="rotate(-7 89 140)">APPROVED</text></g><rect x="79" y="216" width="10" height="9" fill="#26241f"/><rect x="97" y="216" width="10" height="9" fill="#26241f"/></g>',
+ /* 7 · the file checker shield bot — it does not fight, it inspects */
+ '<g class="enemy">'+tele(92,122)+eshadow(92)+'<rect x="72" y="160" width="42" height="56" rx="9" fill="#171512" stroke="#9c9c96" stroke-width="2.2"/><circle cx="85" cy="180" r="3.2" fill="#ffa11f"/><circle cx="101" cy="180" r="3.2" fill="#ffa11f"/><path d="M84 196 h18" stroke="#9c9c96" stroke-width="2.4" stroke-linecap="round"/><path d="M64 166 h20 v30 a10 12 0 0 1 -20 0Z" fill="#241c08" stroke="#ffa11f" stroke-width="2.4"/><text x="74" y="186" text-anchor="middle" font-size="10" font-weight="700" fill="#ffa11f" font-family="monospace">§</text><g class="perm-stamp"><rect x="46" y="128" width="86" height="23" rx="3" fill="none" stroke="#7fe0b2" stroke-width="2.6" transform="rotate(-7 89 140)"/><text x="89" y="145" text-anchor="middle" font-size="12.5" font-weight="700" fill="#7fe0b2" font-family="monospace" transform="rotate(-7 89 140)">CHECKED</text></g><rect x="79" y="216" width="10" height="9" fill="#26241f"/><rect x="97" y="216" width="10" height="9" fill="#26241f"/></g>',
  /* 8 · THE WARDEN — the Editor door's miniboss. Three tells, then it goes down. */
- '<g class="enemy">'+tele(98,92)+eshadow(98)+'<path d="M76 128 l-12 -14 M120 128 l12 -14" stroke="#ffa11f" stroke-width="4.4" stroke-linecap="round"/><rect x="66" y="126" width="64" height="72" rx="10" fill="#171204" stroke="#ffa11f" stroke-width="3"/><circle cx="86" cy="152" r="4.6" fill="#ff5347"/><circle cx="110" cy="152" r="4.6" fill="#ff5347"/><path d="M82 172 l10 -6 l8 6 l8 -6 l6 6" fill="none" stroke="#ff5347" stroke-width="3" stroke-linejoin="round"/><rect x="84" y="182" width="28" height="9" fill="#0d0800" stroke="#7a5410"/><path d="M66 150 L44 178 M130 150 L152 178" stroke="#171204" stroke-width="11" stroke-linecap="round"/><rect x="76" y="198" width="13" height="13" fill="#26241f"/><rect x="107" y="198" width="13" height="13" fill="#26241f"/></g>'
+ '<g class="enemy">'+tele(98,92)+eshadow(98)+'<path d="M76 128 l-12 -14 M120 128 l12 -14" stroke="#ffa11f" stroke-width="4.4" stroke-linecap="round"/><rect x="66" y="126" width="64" height="72" rx="10" fill="#171204" stroke="#ffa11f" stroke-width="3"/><circle cx="86" cy="152" r="4.6" fill="#ff5347"/><circle cx="110" cy="152" r="4.6" fill="#ff5347"/><path d="M82 172 l10 -6 l8 6 l8 -6 l6 6" fill="none" stroke="#ff5347" stroke-width="3" stroke-linejoin="round"/><rect x="84" y="182" width="28" height="9" fill="#0d0800" stroke="#7a5410"/><path d="M66 150 L44 178 M130 150 L152 178" stroke="#171204" stroke-width="11" stroke-linecap="round"/><rect x="76" y="198" width="13" height="13" fill="#26241f"/><rect x="107" y="198" width="13" height="13" fill="#26241f"/></g>',
+  /* 9 · the Narrow Window, squeezing the prompt */
+  '<g class="enemy">'+tele(92,124)+eshadow(92)+'<rect x="74" y="164" width="36" height="52" rx="8" fill="#171512" stroke="#9c9c96" stroke-width="2.2"/><circle cx="85" cy="182" r="3" fill="#ff5347"/><circle cx="99" cy="182" r="3" fill="#ff5347"/><path d="M82 200 H102" stroke="#9c9c96" stroke-width="2.4"/></g>'
 ];
 PROPS=ORDER.map(function(k){ return PROPS[k]; });
 SYMBOLS=ORDER.map(function(k){ return SYMBOLS[k]; });
 ENEMIES=ORDER.map(function(k){ return ENEMIES[k]; });
-var ACTIONS=['grapple','blast','grapple','grapple','throw','grapple','stamp','blast'];
-var CARRY=['the install command','Ollama — the engine','qwen2.5-coder:14b','the launcher, live','the endpoint, wired',':11434, listening','tool_call → write_to_file','index.html + the run log'];
+var ACTIONS=['grapple','grapple','grapple','throw','packet','blast','throw','grapple','stamp','blast'];
+var CARRY=['the install command','run.bat','.env + packages',':11434, listening','the Homeport address','the model you picked','the real window','the launcher, live','workspace/index.html','your model, in your editor'];
 
 /* build hoops + front arcs */
 var hoopsG=document.getElementById('hoops'), farcsG=document.getElementById('farcs');
@@ -797,7 +813,7 @@ farcsG.appendChild(ropeHook);
    the body blob, so nothing can detach: face stays on top, legs stay at the bottom, and
    each foot's sole ends at y≈96 — the bottom of the avatar box, i.e. the ground line.
    The face swaps per hoop via data-expr: determined, surprised, effort, relief, celebration. */
-var EXPR=['effort','surprised','determined','determined','relief','determined','effort','celebration'];
+var EXPR=['effort','determined','surprised','relief','determined','surprised','determined','relief','effort','celebration'];
 var BODY_D='M40 4 C57 4 67 17 67 36 C67 55 61 74 40 74 C19 74 13 55 13 36 C13 17 23 4 40 4Z';
 function eyePair(r){
   return '<circle cx="31.5" cy="32" r="'+r+'" fill="#141210"/><circle cx="48.5" cy="32" r="'+r+'" fill="#141210"/>'+
@@ -869,7 +885,7 @@ HOPS.forEach(function(h,i){
 });
 
 /* ================= the pocket: tools, icons, collecting ================= */
-var TOOLS=['Ollama llama','Model · 9 GB','CLI · run.bat','Endpoint plug','Server :11434','The Agent','index.html file','Memory + Editor'];
+var TOOLS=['Python · Git · Ollama','CLI · run.bat','.env + venv','Server :11434','Homeport page','Model on disk','Context window','The Agent','index.html file','Your editor'];
 function iconSVG(i){
   var inner=[
    '<rect x="3" y="5" width="18" height="14" rx="2" fill="#0d0800" stroke="#ffa11f" stroke-width="1.7"/><text x="12" y="15.5" text-anchor="middle" font-size="8" font-weight="700" fill="#7fe0b2" font-family="monospace">&gt;_</text>',
@@ -880,7 +896,8 @@ function iconSVG(i){
    '<rect x="5" y="8.5" width="14" height="10.5" rx="3" fill="#101010" stroke="#ffa11f" stroke-width="1.6"/><path d="M12 8.5 V5" stroke="#ffa11f" stroke-width="1.6"/><circle cx="12" cy="3.8" r="1.4" fill="#ffa11f"/><circle cx="9.3" cy="13" r="1.2" fill="#7fe0b2"/><circle cx="14.7" cy="13" r="1.2" fill="#7fe0b2"/><path d="M9.8 16.2 Q12 17.4 14.2 16.2" stroke="#7fe0b2" fill="none" stroke-width="1.3"/>',
    '<path d="M5.5 10 a6.8 6.8 0 0 1 10 -4.4" fill="none" stroke="#ffa11f" stroke-width="1.7"/><path d="M16 2.8 v3.2 h-3.2" fill="#ffa11f"/><path d="M18.5 14 a6.8 6.8 0 0 1 -10 4.4" fill="none" stroke="#7fe0b2" stroke-width="1.7"/><path d="M8 21.2 v-3.2 h3.2" fill="#7fe0b2"/>',
    '<path d="M7 3.5 h6.5 L18 8 v12.5 H7 Z" fill="#f3e9d2"/><path d="M13.5 3.5 V8 H18" fill="#d9cdb2"/><path d="M9.5 12 H15.5 M9.5 15 H15.5" stroke="#8a7f6c" stroke-width="1.4"/>',
-   '<rect x="3.5" y="5" width="17" height="14" rx="2" fill="#101010" stroke="#7fe0b2" stroke-width="1.6"/><text x="12" y="15.5" text-anchor="middle" font-size="7" font-weight="700" fill="#7fe0b2" font-family="monospace">&lt;/&gt;</text>'
+   '<rect x="3.5" y="5" width="17" height="14" rx="2" fill="#101010" stroke="#7fe0b2" stroke-width="1.6"/><text x="12" y="15.5" text-anchor="middle" font-size="7" font-weight="700" fill="#7fe0b2" font-family="monospace">&lt;/&gt;</text>',
+   '<rect x="3.5" y="5" width="17" height="14" rx="2" fill="#101010" stroke="#ffa11f" stroke-width="1.6"/><path d="M3.5 9 H20.5 M7 13 H14 M7 16 H17" stroke="#7fe0b2" stroke-width="1.5"/>'
   ][ORDER[i]];
   return '<svg viewBox="0 0 24 24" aria-hidden="true">'+inner+'</svg>';
 }
@@ -893,7 +910,7 @@ HOPS.forEach(function(h,i){
 function invUpdate(){
   var n=0; invSlots.forEach(function(s){ if(s.classList.contains('got')) n++; });
   invCountEl.textContent='TOOLS '+n+' / '+HOPS.length+(n===HOPS.length?' — POCKET FULL · ALL READY':'');
-  invCountEl.classList.toggle('full',n===9);
+  invCountEl.classList.toggle('full',n===HOPS.length);
 }
 function markGot(i){
   var s=invSlots[i]; if(!s) return;
@@ -976,7 +993,7 @@ var CKPT_KEY='ag-local-game-checkpoint-v1';
 function saveCheckpoint(){
   if(!booted || visited<0) return;
   try{
-    sessionStorage.setItem(CKPT_KEY, JSON.stringify({v:1, cur:cur, visited:visited,
+    sessionStorage.setItem(CKPT_KEY, JSON.stringify({v:2, cur:cur, visited:visited,
       score:(visited+1)*1000,
       /* tools from visited, not from the slot classes: collect() only marks
          a slot 'got' after its fly animation lands, so reading the classes
@@ -989,8 +1006,8 @@ function loadCheckpoint(){
   try{
     var raw=sessionStorage.getItem(CKPT_KEY); if(!raw) return null;
     var c=JSON.parse(raw);
-    if(!c || c.v!==1 || typeof c.visited!=='number' || c.visited<0 || c.visited>8) return null;
-    if(!Array.isArray(c.tools) || c.tools.length!==9) return null;
+    if(!c || c.v!==2 || typeof c.visited!=='number' || c.visited<0 || c.visited>=HOPS.length) return null;
+    if(!Array.isArray(c.tools) || c.tools.length!==HOPS.length) return null;
     return c;
   }catch(e){ return null; }
 }
@@ -1052,7 +1069,7 @@ function renderText(){
   document.getElementById('fullStep').href='../#step-'+h.step;
   elCounter.textContent=pad(cur+1)+' / '+pad(HOPS.length);
   elCmdWhere.textContent=h.where;
-  document.getElementById('cmdLabel').innerHTML='You type — <b>the command</b>';
+  document.getElementById('cmdLabel').innerHTML=h.auto?'The bootstrap runs — <b>you watch</b>':'You type — <b>the command</b>';
   elCmdResult.textContent='';
   if(resultTimer)clearTimeout(resultTimer);
   typeInto(elTyped,h.arrow,22);
@@ -1426,7 +1443,7 @@ function fmtTime(ms){ var s=Math.floor(ms/1000); return Math.floor(s/60)+':'+('0
 function showResults(){
   if(!resultsScreen) return;
   var got=0; invSlots.forEach(function(s){ if(s.classList.contains('got'))got++; });
-  document.getElementById('resScore').textContent=pad4(Math.min(8000,(visited+1)*1000));
+  document.getElementById('resScore').textContent=pad4(Math.min(HOPS.length,visited+1)*1000);
   document.getElementById('resTools').textContent=got+' / '+HOPS.length+(got===HOPS.length?' — POCKET FULL':'');
   document.getElementById('resTime').textContent=fmtTime(Date.now()-runStart);
   document.getElementById('resRank').textContent=replaysUsed===0?'S':(replaysUsed<=2?'A':'B');
