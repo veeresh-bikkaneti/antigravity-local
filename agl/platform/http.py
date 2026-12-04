@@ -5,15 +5,21 @@ keyword-only argument with no default so every caller keeps its own current defa
 import http.client
 import json
 import urllib.error
+import urllib.parse
 import urllib.request
+
+# The most get_json and get_text will read. The biggest known reply, a Hugging Face search, is already capped
+# at 3,000,000 bytes by agl/platform/hub.py.
+MAX_BYTES = 16 * 1024 * 1024
 
 
 class _SameHostOnly(urllib.request.HTTPRedirectHandler):
-    """Follow a redirect only when it stays on the host we asked. Anything else is an error, not a new host."""
+    """Follow a redirect only when it stays on the host we asked and does not drop from https to http.
+    Anything else is an error, not a new host."""
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        from urllib.parse import urlsplit
-        if urlsplit(newurl).netloc != urlsplit(req.full_url).netloc:
+        old, new = urllib.parse.urlsplit(req.full_url), urllib.parse.urlsplit(newurl)
+        if new.netloc != old.netloc or (old.scheme == "https" and new.scheme == "http"):
             return None
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
@@ -37,7 +43,10 @@ def open_url(url, *, timeout, method=None, headers=None, data=None, opener=None)
     """The one place a request is opened. A plain GET (no data, method, headers or opener) keeps urlopen's
     exact old call shape, a bare url, so a test or caller that watches urlopen sees what it saw before; the
     Request is built only when data, method, headers or an opener need it. `opener` is None (urllib.request.urlopen),
-    a urlopen-style callable, or an opener with .open. HTTP errors raise through; the caller decides what they mean."""
+    a urlopen-style callable, or an opener with .open. HTTP errors raise through; the caller decides what they mean.
+    Only http and https URLs are opened; anything else is a ValueError."""
+    if urllib.parse.urlsplit(url).scheme not in ("http", "https"):
+        raise ValueError("only http and https URLs are opened")
     if opener is None and data is None and method is None and not headers:
         return _urlopen(url, timeout=timeout)
     request = urllib.request.Request(url, data=data, method=method, headers=headers or {})
@@ -48,11 +57,26 @@ def open_url(url, *, timeout, method=None, headers=None, data=None, opener=None)
     return opener.open(request, timeout=timeout)
 
 
+def _read_capped(resp):
+    """The whole body, or ValueError past MAX_BYTES. A reader that takes no size (a wrapped reply that caps
+    itself) is read whole and then checked."""
+    try:
+        body = resp.read(MAX_BYTES + 1)
+    except TypeError:
+        body = resp.read()
+    if len(body) > MAX_BYTES:
+        raise ValueError("reply bigger than MAX_BYTES: not trusted")
+    left = getattr(resp, "length", None)
+    if isinstance(left, int) and left > 0:  # read(size) returns a short body quietly; say it was cut
+        raise http.client.IncompleteRead(body, left)
+    return body
+
+
 def get_json(url, *, timeout, headers=None, data=None, opener=None):
     """The parsed JSON of the reply. `timeout` has no default on purpose: the caller passes its own.
     `data` is a POST body (a GET when it is None); `opener` as in open_url."""
     with open_url(url, timeout=timeout, headers=headers, data=data, opener=opener) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+        return json.loads(_read_capped(resp).decode("utf-8"))
 
 
 def get_text(url, timeout):
@@ -60,7 +84,7 @@ def get_text(url, timeout):
     try:
         with open_url(url, timeout=timeout) as resp:
             if resp.status == 200:
-                return resp.read().decode("utf-8")
+                return _read_capped(resp).decode("utf-8")
     except Exception:
         pass
     return None

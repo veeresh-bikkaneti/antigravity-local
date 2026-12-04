@@ -61,6 +61,38 @@ class SameHostOnly(unittest.TestCase):
     def test_a_redirect_to_the_same_host_is_followed(self):
         self.assertIsNotNone(self._redirect("https://registry.ollama.ai/v2/llama/manifests/latest"))
 
+    def test_a_redirect_from_https_down_to_http_is_refused(self):
+        self.assertIsNone(self._redirect("http://registry.ollama.ai/v2/llama/manifests/latest"))
+
+
+class Schemes(unittest.TestCase):
+    def test_only_http_and_https_urls_are_opened(self):
+        with mock.patch.object(http, "_urlopen") as opened:
+            for url in ("file:///etc/passwd", "ftp://host/x", "data:text/plain,x", "127.0.0.1:11434"):
+                with self.assertRaises(ValueError, msg=url):
+                    http.open_url(url, timeout=1)
+        opened.assert_not_called()
+
+
+class ReadCap(unittest.TestCase):
+    def _reply(self, body):
+        class Sized(_Reply):
+            def read(self, size=-1):
+                return self._body if size < 0 else self._body[:size]
+
+        return lambda request, timeout=None: Sized(body)
+
+    def test_a_reply_over_the_cap_is_refused(self):
+        with mock.patch.object(http, "MAX_BYTES", 8), mock.patch.object(http, "_urlopen", self._reply(b'"123456789"')):
+            with self.assertRaises(ValueError):
+                http.get_json("http://127.0.0.1:1/", timeout=1)
+            self.assertIsNone(http.get_text("http://127.0.0.1:1/", 1))
+
+    def test_a_reply_at_the_cap_is_read(self):
+        with mock.patch.object(http, "MAX_BYTES", 8), mock.patch.object(http, "_urlopen", self._reply(b'"123456"')):
+            self.assertEqual(http.get_json("http://127.0.0.1:1/", timeout=1), "123456")
+            self.assertEqual(http.get_text("http://127.0.0.1:1/", 1), '"123456"')
+
 
 if __name__ == "__main__":
     unittest.main()

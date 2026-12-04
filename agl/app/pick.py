@@ -101,7 +101,7 @@ def _installed_candidates(names, details, hw, entries, *, ports=None):
         if status == "pass":
             badges = capabilities.confirm_tools(badges)
         size = d["size_gb"] if d else None
-        fit_headroom = getattr(model_wizard, "FIT_HEADROOM", 0.1)
+        fit_headroom = getattr(model_wizard, "FIT_HEADROOM", menu.FIT_HEADROOM)
         name_score = capability_rank_key(name) if capability_rank_key else 0.0
         pool.append({
             "tag": name,
@@ -259,7 +259,7 @@ def _upgrade_candidates(installed, hw, free_vram, free_ram, *, ports):
             gb, label = size, "catalog"
         else:
             continue
-        headroom = getattr(model_wizard, "FIT_HEADROOM", 0.1)
+        headroom = getattr(model_wizard, "FIT_HEADROOM", menu.FIT_HEADROOM)
         fit = model_wizard.fit_label(gb, free_vram, free_ram, headroom=headroom)
         if fit != "too big":
             rows.append({"tag": tag, "gb": gb, "label": label, "note": note, "fit": fit})
