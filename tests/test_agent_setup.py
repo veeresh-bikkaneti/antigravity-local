@@ -25,6 +25,7 @@ import agl.app.bootstrap
 import agl.app.probe
 import agl.app.server
 from agl.app import pick
+from real_tool import real_tool  # noqa: E402
 
 URL = "http://localhost:11434/v1"
 MODEL = "qwen2.5-coder:14b"
@@ -685,6 +686,7 @@ class ClaudeDoctor(Home):
             self.write(".claude/settings.json", json.dumps({"model": model}))
             self.assertEqual(self.doctor()[0], 0, model)
 
+    @real_tool
     def test_settings_at_the_git_root_are_found_when_run_from_a_subfolder(self):
         import shutil
         import subprocess
@@ -808,6 +810,7 @@ class ClaudeFlags(unittest.TestCase):
             with self.subTest(argv=argv):
                 self.bad(argv)
 
+    @real_tool
     def test_doctor_runs_without_the_venv_or_ollama(self):
         import subprocess
         had_venv = (ROOT / "venv").exists()
@@ -935,6 +938,7 @@ class RunPyHooks(unittest.TestCase):
             run.main(["--agent", "pi"])
         self.assertEqual(cm.exception.code, 3)
 
+    @real_tool
     def test_help_lists_the_flag_and_does_not_touch_the_venv(self):
         import subprocess
         had_venv = (ROOT / "venv").exists()

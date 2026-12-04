@@ -5,6 +5,7 @@ import subprocess
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
+from real_tool import real_tool  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -306,6 +307,7 @@ class SiteFacts(unittest.TestCase):
         for word in re.findall(r"\b(" + "|".join(w.capitalize() for w in WORDS) + r") steps,", HTML):
             self.assertEqual(WORDS[word.lower()], self.home_steps(), word)
 
+    @real_tool
     def test_version_label_is_the_latest_git_tag_and_no_stale_1_0_0(self):
         tag = latest_tag()
         if not tag:

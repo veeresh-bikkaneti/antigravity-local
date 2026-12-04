@@ -12,6 +12,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from real_tool import real_tool  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 TEXT = "hybrid memory retrieval fuses lexical and semantic ranking"
@@ -52,10 +53,12 @@ def run(code, seed, *args):
 
 
 class FallbackEmbeddingDeterminism(unittest.TestCase):
+    @real_tool
     def test_same_text_same_vector_across_processes(self):
         a, b = json.loads(run(EMBED, 1)), json.loads(run(EMBED, 2))
         self.assertEqual(a, b)
 
+    @real_tool
     def test_index_in_one_process_search_in_another(self):
         with tempfile.TemporaryDirectory() as d:
             db = str(Path(d) / "i.sqlite")

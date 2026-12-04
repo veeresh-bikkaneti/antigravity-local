@@ -4,6 +4,7 @@ import io
 import subprocess
 import unittest
 from pathlib import Path
+from real_tool import real_tool  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -12,6 +13,7 @@ def git(*args):
     return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True)
 
 
+@real_tool
 class DemoArtifact(unittest.TestCase):
     def test_demo_output_is_not_tracked(self):
         self.assertEqual(git("ls-files", "workspace/index.html").stdout.strip(), "")
@@ -21,6 +23,7 @@ class DemoArtifact(unittest.TestCase):
         self.assertEqual(git("check-ignore", "workspace/.gitkeep").returncode, 1)
 
 
+@real_tool
 class GeneratedTooling(unittest.TestCase):
     """Files that ruflo and the session hooks generate must stay out of git; tracked tooling must not."""
 
@@ -55,6 +58,7 @@ class CiRunsEveryTest(unittest.TestCase):
                          ".github/workflows/docker.yml: " + ", ".join("tests." + m for m in missing))
 
 
+@real_tool
 class CommitTrailers(unittest.TestCase):
     """No AI co-author trailers. The commit-msg hook (sh) and scripts/check_commit_trailers.py (CI) read one
     pattern file, so both are tested against the same messages."""

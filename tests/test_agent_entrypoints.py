@@ -3,10 +3,12 @@ import os
 import subprocess
 import sys
 import unittest
+from real_tool import real_tool  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
+@real_tool
 class TestEntrypointHelp(unittest.TestCase):
     def _help(self, script):
         # -I + empty cwd import path: the SDK is not installed in CI/dev boxes without it,
@@ -35,6 +37,7 @@ class TestEntrypointHelp(unittest.TestCase):
 
 
 class TestClear(unittest.TestCase):
+    @real_tool
     def test_clear_recreates_agent_session(self):
         code = """
 import sys, types, asyncio, builtins, tempfile

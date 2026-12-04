@@ -14,6 +14,8 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import model_wizard  # noqa: E402
+from env_fakes import color_env  # noqa: E402
+from real_tool import real_tool  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 GOLDEN = Path(__file__).resolve().parent / "golden"
@@ -28,13 +30,16 @@ class WizardMenuGolden(unittest.TestCase):
         lines = model_wizard.render(model_wizard.build_menu([], vram_gb, ram_gb), None)
         return "\n".join(lines) + "\n"
 
+    @color_env()
     def test_menu_16gb_vram_128gb_ram(self):
         self.assertEqual(self._render(16.0, 128.0), expected("menu_16gb_128gb.txt"))
 
+    @color_env()
     def test_menu_0gb_vram_8gb_ram(self):
         self.assertEqual(self._render(0.0, 8.0), expected("menu_0gb_8gb.txt"))
 
 
+@real_tool
 class RunHelpGolden(unittest.TestCase):
     def test_run_help(self):
         env = dict(os.environ, COLUMNS="80", PYTHONUTF8="1")

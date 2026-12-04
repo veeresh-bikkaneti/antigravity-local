@@ -19,6 +19,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import handoff  # noqa: E402
+from real_tool import real_tool  # noqa: E402
 
 
 def fake_git(args_out=None):
@@ -258,6 +259,7 @@ class Safety(Base):
         self.assertEqual(Path(str(first) + ".2").read_text(encoding="utf-8"), "second\n")
 
 
+@real_tool
 @unittest.skipUnless(shutil.which("git"), "needs git")
 class TrackedHandoff(Base):
     """A real temp repo, a real git: the check is `git ls-files --error-unmatch`, so test the real thing."""
