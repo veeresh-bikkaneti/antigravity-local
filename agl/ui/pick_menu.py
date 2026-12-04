@@ -5,9 +5,9 @@ Imports app and core only (no platform, no root modules).
 """
 import os
 import re
-import sys
 
 from agl.core import capabilities, menu, ranking
+from agl.core import ledger as core_ledger
 
 _SAFE_TAG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/:@+-]*$")
 _WARNED = set()
@@ -42,11 +42,7 @@ def find_candidate(name, pool, *, norm_fn=None):
 def ledger_warning(tag, entries, *, ports=None, out=print) -> None:
     """Warns, never refuses: a model that failed the probe can still be picked."""
     ledger_mod = getattr(ports, "ledger", None) if ports else None
-    if ledger_mod and hasattr(ledger_mod, "status"):
-        st = ledger_mod.status(tag, entries)
-    else:
-        lm = sys.modules.get("ledger")
-        st = lm.status(tag, entries) if lm and hasattr(lm, "status") else None
+    st = getattr(ledger_mod, "status", core_ledger.status)(tag, entries)
     if st == "fail":
         hint = f" Check again with: python run.py --probe {tag}" if _SAFE_TAG_RE.fullmatch(str(tag)) else ""
         out(f"       Warning: {printable_tag(tag)} failed a tool-call probe on this PC, so it may not work as a coding agent."
@@ -69,11 +65,7 @@ def hf_tag_problem(tag, *, ports=None, out=print):
     if mw and hasattr(mw, "hf_check"):
         status, detail = mw.hf_check(tag)
     else:
-        mw_mod = sys.modules.get("model_wizard")
-        if mw_mod and hasattr(mw_mod, "hf_check"):
-            status, detail = mw_mod.hf_check(tag)
-        else:
-            status, detail = "ok", ()
+        status, detail = "ok", ()
     if status == "bad_tag":
         return f"       '{tag}' is not a Hugging Face tag. Use hf.co/{{username}}/{{repository}}:{{quantization}}."
     if status == "missing":
@@ -99,8 +91,6 @@ def typed_tag_problem(tag, installed_models, *, ports=None, out=print):
     if is_installed and is_installed(tag, installed_models):
         return None
     mw = getattr(ports, "model_wizard", None) if ports else None
-    if mw is None:
-        mw = sys.modules.get("model_wizard")
     is_hf = getattr(mw, "is_hf_tag", lambda t: str(t).startswith("hf.co/"))
     if is_hf(tag):
         return hf_tag_problem(tag, ports=ports, out=out)
@@ -124,7 +114,7 @@ def _resolve_default(pool, configured, installed_models, ports, norm_fn):
 
 def _build_menu_object(display_names, vram_gb, ram_gb, free_vram, free_ram, pool, scan_library, upgrade, installed_info, ports, norm_fn, tier, best):
     """Construct the interactive menu object from catalog, library, and installed models."""
-    dl_size = getattr(ports, "download_size", None) or sys.modules.get("download_size")
+    dl_size = getattr(ports, "download_size", None)
     if dl_size and hasattr(dl_size, "new_lookup_window"):
         dl_size.new_lookup_window()
     size_of = getattr(dl_size, "resolve", lambda tag: None) if dl_size else (lambda tag: None)
@@ -135,7 +125,7 @@ def _build_menu_object(display_names, vram_gb, ram_gb, free_vram, free_ram, pool
     get_info = getattr(ports, "get_installed_info", lambda: {})
     info = get_info() if installed_info is None else installed_info
 
-    mw = getattr(ports, "model_wizard", None) or sys.modules.get("model_wizard")
+    mw = getattr(ports, "model_wizard", None)
     build_menu = getattr(mw, "build_menu", menu.build_menu)
     return build_menu(
         display_names,
@@ -159,7 +149,7 @@ def ask_which_model(display_names, installed_models, vram_gb, ram_gb, free_vram=
     if pool is None:
         inst_cands = getattr(ports, "_installed_candidates", None)
         pool = inst_cands(display_names, {}, {"vram_gb": vram_gb, "ram_gb": ram_gb}, []) if inst_cands else []
-    mw = getattr(ports, "model_wizard", None) or sys.modules.get("model_wizard")
+    mw = getattr(ports, "model_wizard", None)
     norm_fn = getattr(mw, "_norm", menu._norm)
     best = ranking.best_for_agent(pool)
     hw_tier = getattr(ports, "hardware_tier_model", lambda v, r: None)
@@ -230,7 +220,7 @@ def select_openai_model(base_url, requested_model=None, interactive=False, *, po
         default = by_name.get(configured) or max(ids, key=rank_key)
         chosen = default
         if interactive:
-            mw = getattr(ports, "model_wizard", None) or sys.modules.get("model_wizard")
+            mw = getattr(ports, "model_wizard", None)
             menu_obj = mw.build_menu(ids, 0.0, 0.0, backend="openai")
             picked = mw.choose(menu_obj, default, backend="openai")
             chosen = by_name.get((picked or "").lower())

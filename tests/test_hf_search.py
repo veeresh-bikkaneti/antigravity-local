@@ -7,6 +7,7 @@ import tempfile
 import unittest
 import urllib.error
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import hf_search  # noqa: E402
@@ -241,6 +242,14 @@ class BlankToken(Base):
         net = Net({"a": 1})
         self.fetch(net, token="  hf_x  ", ttl=0)
         self.assertEqual(net.requests[0].get_header("Authorization"), "Bearer hf_x")
+
+
+class Delegation(unittest.TestCase):
+    def test_fetch_json_hands_every_argument_to_the_hub_helper(self):
+        with mock.patch.object(hf_search.hub, "fetch_json", return_value=([1], "net")) as got:
+            out = hf_search.fetch_json(URL, cache_dir="cache", now=None, opener=None, sleep=None, token="t", ttl=5, accept=None)
+        self.assertEqual(out, ([1], "net"))
+        got.assert_called_once_with(URL, cache_dir="cache", now=None, opener=None, sleep=None, token="t", ttl=5, accept=None)
 
 
 if __name__ == "__main__":

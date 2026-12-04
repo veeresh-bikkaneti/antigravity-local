@@ -16,18 +16,15 @@ def _open_error(exc, path):
     """Keep the original text (sqlite's own words, when it spoke), and name the index path."""
     return type(exc)(f"{exc} ({path}). {_NEXT_STEP}")
 
+DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent.parent / ".memory" / "index.sqlite"
+
 
 class MemoryDatabase:
     """Manages SQLite tables and FTS5 virtual indices."""
 
     def __init__(self, db_path=None):
         if db_path is None:
-            import sys
-            mem = sys.modules.get("memory")
-            if mem and hasattr(mem, "DB_PATH"):
-                db_path = mem.DB_PATH
-            else:
-                db_path = Path(__file__).resolve().parent.parent.parent / ".memory" / "index.sqlite"
+            db_path = DEFAULT_DB_PATH
         self.db_path = Path(db_path)  # a str has no .parent; mkdir needs a Path
         try:
             self.db_path.parent.mkdir(parents=True, exist_ok=True)

@@ -30,6 +30,8 @@ jobs:
         run: pip install -r requirements-dev.txt
       - name: Arch guardrails
         run: python scripts/check_arch.py
+      - name: Root import guard
+        run: python scripts/check_root_imports.py
       - name: Unit tests
         run: python -m unittest discover -s tests
       - name: Real E2E (docker path)

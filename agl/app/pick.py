@@ -6,10 +6,7 @@ helper or root module through the one `ports` object.
 """
 import re
 
-try:
-    import model_wizard
-except ImportError:
-    model_wizard = None
+from agl.core import menu
 
 _SAFE_TAG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/:@+-]*$")
 
@@ -57,10 +54,7 @@ def _is_hf_short_alias(name, names, details):
 
 def _catalog_size(tag, *, ports=None):
     """Download size in GB for a curated tag, or None."""
-    mw = getattr(ports, "model_wizard", None) if ports else None
-    if mw is None:
-        import model_wizard
-        mw = model_wizard
+    mw = getattr(ports, "model_wizard", None) or menu  # no ports: the pure catalog in core
     want = mw._norm(tag)
     return next((size for t, size, _ in mw.CATALOG if mw._norm(t) == want), None)
 
@@ -68,10 +62,7 @@ def _catalog_size(tag, *, ports=None):
 def _find_candidate(name, pool, *, ports=None):
     """The candidate for a tag. A short name also finds an hf.co model (run.py lists that short alias),
     but never a model from any other namespace."""
-    mw = getattr(ports, "model_wizard", None) if ports else None
-    if mw is None:
-        import model_wizard
-        mw = model_wizard
+    mw = getattr(ports, "model_wizard", None) or menu  # no ports: the pure catalog in core
     want = mw._norm(name or "")
     for c in pool:
         have = mw._norm(c.get("tag", ""))
@@ -85,7 +76,7 @@ def _best_installed(installed, *, ports=None):
     names = [m for m in installed if ":" in m or "/" in m]
     if not names:
         return None
-    score_fn = getattr(ports, "get_model_capability_score", None) if ports else None
+    score_fn = getattr(ports, "get_model_capability_score", None)
     if score_fn is None:
         return max(names)
     return max(names, key=score_fn, default=None)
@@ -97,19 +88,11 @@ def _installed_candidates(names, details, hw, entries, *, ports=None):
     names = [n for n in names if not _is_hf_short_alias(n, names, details)]  # drop hf.co short aliases
     vram, ram = hw.get("vram_gb") or 0.0, hw.get("ram_gb") or 0.0
     pool = []
-    ollama_models = getattr(ports, "ollama_models", None) if ports else None
-    ledger = getattr(ports, "ledger", None) if ports else None
-    capabilities = getattr(ports, "capabilities", None) if ports else None
-    model_wizard = getattr(ports, "model_wizard", None) if ports else None
-    capability_rank_key = getattr(ports, "capability_rank_key", None) if ports else None
-    if ollama_models is None:
-        import ollama_models
-    if ledger is None:
-        import ledger
-    if capabilities is None:
-        import capabilities
-    if model_wizard is None:
-        import model_wizard
+    ollama_models = getattr(ports, "ollama_models", None)
+    ledger = getattr(ports, "ledger", None)
+    capabilities = getattr(ports, "capabilities", None)
+    model_wizard = getattr(ports, "model_wizard", None)
+    capability_rank_key = getattr(ports, "capability_rank_key", None)
     for name in names:
         d = ollama_models.lookup(details, name)
         caps = d["caps"] if d else None
@@ -137,12 +120,8 @@ def _installed_candidates(names, details, hw, entries, *, ports=None):
 
 def hf_menu_search(words=None, pipeline_tag="text-generation", limit=20, *, ports=None, out=None):
     """Hugging Face GGUF search for the menu. Cached 24 h; offline gives [] and one warning line for the whole run."""
-    hf_search = getattr(ports, "hf_search", None) if ports else None
-    userdata = getattr(ports, "userdata", None) if ports else None
-    if hf_search is None:
-        import hf_search
-    if userdata is None:
-        import userdata
+    hf_search = getattr(ports, "hf_search", None)
+    userdata = getattr(ports, "userdata", None)
     token = None
     if ports and hasattr(ports, "environ_get"):
         token = (ports.environ_get("HF_TOKEN") or "").strip() or None
@@ -151,10 +130,7 @@ def hf_menu_search(words=None, pipeline_tag="text-generation", limit=20, *, port
         token = (os.environ.get("HF_TOKEN") or "").strip() or None
     rows, source = hf_search.search_models(userdata.data_dir() / "cache", query=words, pipeline_tag=pipeline_tag,
                                            limit=limit, token=token)
-    pick_menu = getattr(ports, "pick_menu", None) if ports else None
-    if pick_menu is None:
-        import sys
-        pick_menu = sys.modules.get("agl.ui.pick_menu")
+    pick_menu = getattr(ports, "pick_menu", None)
     warn_out = out or getattr(ports, "out", None)
     if pick_menu and warn_out:
         if source == "offline":
@@ -166,12 +142,8 @@ def hf_menu_search(words=None, pipeline_tag="text-generation", limit=20, *, port
 
 def hf_menu_search_sized(words, free_vram, free_ram, limit=10, *, ports=None, out=None):
     """hf_menu_search, plus the size of the quant each of the first rows would pull (one Hub tree read per repo)."""
-    download_size = getattr(ports, "download_size", None) if ports else None
-    model_wizard = getattr(ports, "model_wizard", None) if ports else None
-    if download_size is None:
-        import download_size
-    if model_wizard is None:
-        import model_wizard
+    download_size = getattr(ports, "download_size", None)
+    model_wizard = getattr(ports, "model_wizard", None)
     download_size.new_lookup_window()
     search_fn = getattr(ports, "hf_menu_search", hf_menu_search) if ports else hf_menu_search
     try:
@@ -198,9 +170,7 @@ def get_media_rows(backend="ollama", *, ports=None, out=None):
         return []
     import sys
     is_darwin = ports.sys.platform == "darwin" if (ports and hasattr(ports, "sys")) else sys.platform == "darwin"
-    capabilities = getattr(ports, "capabilities", None) if ports else None
-    if capabilities is None:
-        import capabilities
+    capabilities = getattr(ports, "capabilities", None)
     if is_darwin:
         return [{"tag": tag, "badges": (badge,), "note": note,
                  "hint": f'Run it yourself with: ollama run {tag} "your prompt"' + (" (the 9B Klein is non-commercial)" if nc else "")}
@@ -223,11 +193,9 @@ def get_library_rows(scan=False, *, ports=None, out=None):
     """Extra models read off the Ollama library page. Only with --scan-library, because that page is read as HTML."""
     if not scan:
         return []
-    ollama_library = getattr(ports, "ollama_library", None) if ports else None
-    if ollama_library is None:
-        import ollama_library
+    ollama_library = getattr(ports, "ollama_library", None)
     rows = ollama_library.scan()
-    pick_menu = getattr(ports, "pick_menu", None) if ports else None
+    pick_menu = getattr(ports, "pick_menu", None)
     if not rows and pick_menu and out:
         pick_menu._warn_once("library", "Could not read the Ollama library page (--scan-library is fragile). Using the curated list.", out=out)
     return [{"tag": r["name"], "badges": r["badges"],
@@ -240,11 +208,11 @@ def offer_upgrade(installed, hw, free_vram, free_ram, now=None, *, ports=None):
     "current" (the installed model it would replace), or None. It never prompts: the model menu shows the row as
     "recommended upgrade", so there is one list and one question. Enter on that menu is a stay, remembered by
     _remember_upgrade_stay for UPGRADE_STAY_SECONDS per model."""
-    best_fn = getattr(ports, "_best_installed", None) if ports else None
+    best_fn = getattr(ports, "_best_installed", None)
     current = best_fn(installed) if best_fn else _best_installed(installed, ports=ports)
     if not current:
         return None  # nothing installed yet: the normal path already offers the hardware pick
-    time_mod = getattr(ports, "time", None) if ports else None
+    time_mod = getattr(ports, "time", None)
     if time_mod is None:
         import time
         time_mod = time
@@ -253,7 +221,7 @@ def offer_upgrade(installed, hw, free_vram, free_ram, now=None, *, ports=None):
     if upgrade_state_file is None:
         project_dir = getattr(ports, "PROJECT_DIR", "")
         upgrade_state_file = getattr(ports, "path_join", lambda *a: "/".join(a))(project_dir, ".antigravity_upgrade_state.json")
-    state = getattr(ports, "state", None) if ports else None
+    state = getattr(ports, "state", None)
     stays = state.read_upgrade_state(upgrade_state_file).get("stay_until") if state else None
     stay_until = stays.get(current) if isinstance(stays, dict) else None
     if isinstance(stay_until, (int, float)) and stay_until > now:
@@ -267,15 +235,11 @@ def offer_upgrade(installed, hw, free_vram, free_ram, now=None, *, ports=None):
 def _upgrade_candidates(installed, hw, free_vram, free_ram, *, ports):
     """Catalog picks plus the hardware tier pick that beat the best installed model and fit this PC right now.
     Each row: {'tag', 'gb', 'label' (where the size came from), 'note', 'fit'}. Report only: nothing is pulled."""
-    best_fn = getattr(ports, "_best_installed", None) if ports else None
+    best_fn = getattr(ports, "_best_installed", None)
     best = best_fn(installed) if best_fn else _best_installed(installed, ports=ports)
     best_score = ports.get_model_capability_score(best) if (best and ports) else 0.0
-    model_wizard = getattr(ports, "model_wizard", None) if ports else None
-    if model_wizard is None:
-        import model_wizard
-    download_size = getattr(ports, "download_size", None) if ports else None
-    if download_size is None:
-        import download_size
+    model_wizard = getattr(ports, "model_wizard", None)
+    download_size = getattr(ports, "download_size", None)
     have = {model_wizard._norm(m) for m in installed}
     options = [(tag, size, note) for tag, size, note in model_wizard.CATALOG]
     tier = ports.hardware_tier_model(hw["vram_gb"], hw["ram_gb"]) if ports else None
@@ -333,7 +297,7 @@ def _plan_download(tag, hw, res, *, ports, out):
     when it cannot fit or the quant the user typed does not exist."""
     text = tag or ""
     # ASCII only (the Kelvin sign lowercases to a plain k), no "..", and the usual tag shape.
-    mw = getattr(ports, "model_wizard", None) or model_wizard
+    mw = getattr(ports, "model_wizard", None) or menu  # core owns TAG_RE
     if not text.isascii() or ".." in text or not mw.TAG_RE.fullmatch(text.lower()):
         out(f"       {tag!r} is not a model tag (ASCII letters, digits, . _ - / : only, and it cannot start with a dash).")
         return None
@@ -342,7 +306,8 @@ def _plan_download(tag, hw, res, *, ports, out):
             "free_disk_gb": res["free_disk_gb"], "disk_total_gb": res["disk_total_gb"]}
     parsed = ports.model_wizard.parse_hf_tag(tag) if ports.model_wizard.is_hf_tag(tag) else None
     if not parsed:
-        catalog_sz = getattr(ports, "_catalog_size", _catalog_size)(tag)
+        size_fn = getattr(ports, "_catalog_size", None)
+        catalog_sz = size_fn(tag) if size_fn else _catalog_size(tag, ports=ports)
         info = ports.download_size.resolve(tag, catalog_sz)
         if info:
             plan.update(size_gb=info["gb"], size_source=info["source"])

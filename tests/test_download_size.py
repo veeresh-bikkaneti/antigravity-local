@@ -271,5 +271,18 @@ class LookupWindow(unittest.TestCase):
             opened.assert_called_once()
 
 
+class Delegation(unittest.TestCase):
+    def setUp(self):
+        download_size.reset_cache()
+        self.addCleanup(download_size.reset_cache)
+
+    def test_get_json_goes_through_the_platform_http_helper_on_the_registry_opener(self):
+        with mock.patch.object(download_size.http, "get_json", return_value={"layers": []}) as got:
+            out = download_size._get_json("https://registry.ollama.ai/v2/x", headers={"Accept": "a"}, timeout=3)
+        self.assertEqual(out, {"layers": []})
+        got.assert_called_once_with("https://registry.ollama.ai/v2/x", timeout=3, headers={"Accept": "a"},
+                                    opener=registry._OPENER)
+
+
 if __name__ == "__main__":
     unittest.main()

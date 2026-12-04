@@ -481,7 +481,7 @@ LEVEL CLEAR is the last frame. The title says `all done`, and every name on the 
   Context   16,384 tokens
   Log       logs/run-2026-11-28.log
 
-  Next      Ready: qwen2.5:14b at http://localhost:11434. Run python run.py in a terminal to chat.
+  Next      Ready: qwen2.5:14b at http://127.0.0.1:11434. Run python run.py in a terminal to chat.
 ```
 
 LEVEL CLEAR does not print the coding-apps block. `python run.py --coding-apps` still prints that block on its own. The steps are in `docs/coding-apps.md`.

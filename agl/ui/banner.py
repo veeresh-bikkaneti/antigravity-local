@@ -240,6 +240,15 @@ def _context_lines(tag, tokens, source, target, trained, told):
     return lines
 
 
+default_agent_setup = None
+
+
+def use_agent_setup(module):
+    """The shell hands over agent_setup once (run.py); callers with ports pass their own."""
+    global default_agent_setup
+    default_agent_setup = module
+
+
 def context_check(interactive, ask=None, *, model=None, base_url=None, told=False, ports=None, out=print):
     """Stage 4: read the window Ollama runs now and say how it fits coding agents. When interactive and a bigger
     copy would help, offer it once (agent_setup.offer_window_copy). Returns (tokens, source); after a copy is
@@ -247,7 +256,7 @@ def context_check(interactive, ask=None, *, model=None, base_url=None, told=Fals
     if ports is not None and hasattr(ports, "agent_setup"):
         agent_setup = ports.agent_setup
     else:
-        agent_setup = sys.modules.get("agent_setup")
+        agent_setup = default_agent_setup
     live = getattr(agent_setup, "live_window", None) if agent_setup else None
     if live is None:
         return None

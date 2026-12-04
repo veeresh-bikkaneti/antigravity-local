@@ -1,32 +1,23 @@
 """The one explicit ports object for the app layer (Phase 6e, task 1a): AppPorts.
 
-agl.app may not import agl.platform, agl.ui or the banned stdlib modules (.importlinter; the
-Layer contract in docs/ARCHITECTURE.md), so everything from those packages arrives through
-the constructor. Everything the app layer MAY import (stdlib, agl.core, the root modules and
-the agl.app siblings) is imported here and shared as a plain module attribute, so
-mock.patch.object on the owner module bites. The Protocol shapes this object satisfies are
+agl.app may not import agl.platform, agl.ui, the root .py files or the banned stdlib modules
+(.importlinter, scripts/check_root_imports.py; the Layer contract in docs/ARCHITECTURE.md), so
+all of those arrive through the constructor, the root files as one `roots` namespace. What the
+app layer MAY import (stdlib, agl.core and the agl.app siblings) is imported here. Everything is
+shared as a plain module attribute, so mock.patch.object on the owner module bites. The Protocol shapes this object satisfies are
 documented in agl/core/ports.py.
 
 Function attributes are @property objects reading the owner module attribute at call time,
 so a patched owner (banner, pick_menu, hardware, ollama, ledger, ranking, agl.app.pick) still
 bites. Nothing here prints: the one warning goes through the injected `out`.
 """
+import functools
 import os
 import shutil
 import sys
 import time
 
-import agent_setup
-import coding_apps
-import download_size
-import handoff
-import ledger
-import model_wizard
-import probe
-import pull_gate
-import quant_pick
-import runlog
-import task_report
+
 from agl.app import agent, pick, probe as app_probe, server
 from agl.core import capabilities, ranking
 
@@ -41,13 +32,13 @@ class AppPorts:
 
     The constructor receives ONLY what import-linter forbids agl.app from importing - the ui
     modules (banner, pick_menu) and the platform modules (config, hardware, ollama, process,
-    state) - plus the shell state: project_dir, env_file, upgrade_state_file, setup_only, out,
+    state, http), the root files (`roots`) - plus the shell state: project_dir, env_file, upgrade_state_file, setup_only, out,
     index_memory, claim_store, open_claim_store, web_search, step_io, homeport and open_browser. run.py wires
     the real modules in.
     """
 
     def __init__(self, banner, pick_menu, config, hardware, ollama, process, state, http, *,
-                 project_dir, env_file, upgrade_state_file, setup_only=False, out=None,
+                 roots, project_dir, env_file, upgrade_state_file, setup_only=False, out=None,
                  index_memory=None, claim_store=None, open_claim_store=None, web_search=None,
                  step_io=None, homeport=None, open_browser=None):
         self._banner = banner
@@ -59,8 +50,8 @@ class AppPorts:
         self._state = state
         self.http = http
         self.state = state
-        self.coding_apps = coding_apps
-        self.handoff = handoff
+        self.coding_apps = roots.coding_apps
+        self.handoff = roots.handoff
         self.PROJECT_DIR = project_dir
         self._env_file = env_file
         self._upgrade_state_file = upgrade_state_file
@@ -79,16 +70,24 @@ class AppPorts:
         self.shutil = shutil
         self.time = time
         self.capabilities = capabilities
+        self.hf_search = roots.hf_search
+        self.userdata = roots.userdata
+        self.ollama_library = roots.ollama_library
+        self.ollama_models = roots.ollama_models
         self.ranking = ranking
-        self.pull_gate = pull_gate
-        self.quant_pick = quant_pick
-        self.task_report = task_report
-        self.model_wizard = model_wizard
-        self.ledger = ledger
-        self.download_size = download_size
-        self.probe = probe
-        self.runlog = runlog
-        self.agent_setup = agent_setup
+        self.pull_gate = roots.pull_gate
+        self.quant_pick = roots.quant_pick
+        self.task_report = roots.task_report
+        self.model_wizard = roots.model_wizard
+        self.ledger = roots.ledger
+        self.download_size = roots.download_size
+        self.probe = roots.probe
+        self.runlog = roots.runlog
+        self.agent_setup = roots.agent_setup
+
+    def _bound(self, fn):
+        """The owner function, handed this ports object so it never has to look a module up."""
+        return functools.partial(fn, ports=self)
 
     # -- agl.ui.banner, read at call time -------------------------------------
     @property
@@ -101,7 +100,7 @@ class AppPorts:
 
     @property
     def context_check(self):
-        return self._banner.context_check
+        return self._bound(self._banner.context_check)
 
     @property
     def print_header(self):
@@ -115,15 +114,15 @@ class AppPorts:
     # -- agl.ui.pick_menu ------------------------------------------------------
     @property
     def _refuse_non_chat(self):
-        return self.pick_menu.refuse_non_chat
+        return self._bound(self.pick_menu.refuse_non_chat)
 
     @property
     def _ledger_warning(self):
-        return self.pick_menu.ledger_warning
+        return self._bound(self.pick_menu.ledger_warning)
 
     @property
     def _hf_tag_ok(self):
-        return self.pick_menu.hf_tag_ok
+        return self._bound(self.pick_menu.hf_tag_ok)
 
     # -- agl.platform.hardware -------------------------------------------------
     @property
@@ -164,7 +163,7 @@ class AppPorts:
     # -- agl.app.pick ----------------------------------------------------------
     @property
     def _installed_candidates(self):
-        return pick._installed_candidates
+        return self._bound(pick._installed_candidates)
 
     @property
     def _printable_tag(self):
@@ -177,15 +176,15 @@ class AppPorts:
 
     @property
     def get_media_rows(self):
-        return pick.get_media_rows
+        return self._bound(pick.get_media_rows)
 
     @property
     def get_library_rows(self):
-        return pick.get_library_rows
+        return self._bound(pick.get_library_rows)
 
     @property
     def hf_menu_search_sized(self):
-        return pick.hf_menu_search_sized
+        return self._bound(pick.hf_menu_search_sized)
 
     @property
     def get_installed_info(self):
@@ -210,7 +209,7 @@ class AppPorts:
         """The folder the Homeport that run.py starts looks after: --workspace, else the folder run.py was started
         from (this repo's workspace/ folder when that is the repo). None when that folder cannot be used."""
         try:
-            return agent_setup.resolve_workspace(workspace, os.getcwd(), self.PROJECT_DIR, out=lambda *_: None)
+            return self.agent_setup.resolve_workspace(workspace, os.getcwd(), self.PROJECT_DIR, out=lambda *_: None)
         except Exception:
             return None
 

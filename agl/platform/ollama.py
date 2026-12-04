@@ -87,12 +87,15 @@ def installed_info(base_url=config.OLLAMA_BASE_URL, *, timeout=3):
     return out
 
 
-def _get_json(opener, url, timeout, data=None):
+def get_json(opener, url, timeout, data=None):
     """GET or POST JSON through the platform helper with the JSON content types set (ollama_models._get_json)."""
     if data is None:
         return http.get_json(url, timeout=timeout, headers={"Accept": "application/json"}, opener=opener)
     return http.get_json(url, timeout=timeout, headers={"Content-Type": "application/json", "Accept": "application/json"},
                          data=json.dumps(data).encode("utf-8"), opener=opener)
+
+
+_get_json = get_json  # the old private name, kept for one release
 
 
 def _caps(value):
@@ -107,7 +110,7 @@ def installed_details(base_url=config.OLLAMA_BASE_URL, opener=None, timeout=3):
     """{normalised tag: {"name", "size_gb", "modified_at", "caps"}}. {} when the server does not answer."""
     base = base_url.rstrip("/")
     try:
-        tags = _get_json(opener, f"{base}/api/tags", timeout)
+        tags = get_json(opener, f"{base}/api/tags", timeout)
     except Exception:
         return {}
     rows = tags.get("models") if isinstance(tags, dict) else None
@@ -120,7 +123,7 @@ def installed_details(base_url=config.OLLAMA_BASE_URL, opener=None, timeout=3):
         if caps is None and shows < MAX_SHOW_CALLS:
             shows += 1
             try:
-                shown = _get_json(opener, f"{base}/api/show", timeout, {"model": name})
+                shown = get_json(opener, f"{base}/api/show", timeout, {"model": name})
                 caps = _caps(shown.get("capabilities")) if isinstance(shown, dict) else None
             except Exception:
                 caps = None
@@ -137,7 +140,7 @@ def installed_details(base_url=config.OLLAMA_BASE_URL, opener=None, timeout=3):
 def show(tag, base_url=config.OLLAMA_BASE_URL, *, opener=None, timeout=3):
     """The /api/show dict for one model, or None on any error. Same client as installed_details."""
     try:
-        shown = _get_json(opener, f"{base_url.rstrip('/')}/api/show", timeout, {"model": tag})
+        shown = get_json(opener, f"{base_url.rstrip('/')}/api/show", timeout, {"model": tag})
     except Exception:
         return None
     return shown if isinstance(shown, dict) else None

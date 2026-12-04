@@ -56,7 +56,11 @@ CATEGORY_BOOSTS = {
 }
 
 EmbeddingProvider = embeddings.EmbeddingProvider
-MemoryDatabase = memory_store.MemoryDatabase
+class MemoryDatabase(memory_store.MemoryDatabase):
+    """The platform store, defaulting to this module's DB_PATH (read at call time)."""
+
+    def __init__(self, db_path=None):
+        super().__init__(DB_PATH if db_path is None else db_path)
 
 
 # ==============================================================================

@@ -188,7 +188,7 @@ Every Python module belongs to one layer and may import only what this table all
 
 | Layer | Lives in | May import | Owns |
 |---|---|---|---|
-| shell | `run.py`, `code_agent.py`, `serve.py`, `agent_with_workspace.py`, `test_local.py` at repo root | anything | parse args, wire adapters into use cases, exit codes |
+| shell | `run.py`, `code_agent.py`, `serve.py`, `agent_with_workspace.py`, `test_local.py`, `app_roots.py` at repo root | anything | parse args, wire adapters into use cases, exit codes |
 | ui | `agl/ui/` | app, core | terminal text, prompts, `print`, `input` (injected as `input_fn`/`out`) |
 | app | `agl/app/` (`pick.py`, `server.py`, `agent.py`, `probe.py`, `memory.py`) | core | use cases: bootstrap, pick and pull, upgrade check, agent session, probe |
 | core | `agl/core/` | stdlib only, no I/O | types, ports (`typing.Protocol`), ranking, catalog, fit and speed labels, menu building, pull gate |
@@ -198,6 +198,7 @@ Rules:
 
 - core, app and ui never import platform, `urllib.request`, `http.client`, `socket`, `subprocess` or `sqlite3`.
 - Platform never imports app or ui.
+- Nothing under `agl/` imports a root `.py` file or looks a module up by name (`google.antigravity`, the optional SDK, is the one exception). `python scripts/check_root_imports.py` checks both.
 - Only the shell wires a platform adapter into an app use case.
 - One HTTP helper (timeout required, same-host redirects only) and one base-URL default live in platform.
 
@@ -236,7 +237,7 @@ D3 moved the terminal model menu, both the render group and the `choose` answer 
 
 Phase 6e made `run.py` a thin shell: 199 lines, black-formatted at 100 columns, with no top-level alias assignments and no forwarder functions. It parses arguments, dispatches the simple flags, starts the server, hands the pick and the agent session to `agl/app`, and exits with a code. The shell calls the owner module at every call site instead of re-exporting it.
 
-Collaborators reach the app layer through one explicit ports object, `agl/app/ports.py::AppPorts` (the arena pick: one object over a ports module per feature). The constructor receives only what the Layer contract keeps out of `agl/app` - `banner`, `pick_menu` (`agl/ui`), `config`, `hardware`, `ollama`, `process`, `state`, `http` (`agl/platform`) - plus the shell state `project_dir`, `env_file`, `upgrade_state_file`, `setup_only`, `out` and `index_memory`. Everything the app layer may import (stdlib, `agl/core`, the root modules, the `agl.app` siblings) is imported in `ports.py` and shared as a plain module attribute. Every function collaborator is a property that reads the owner module attribute at call time, so `mock.patch.object` on the owner bites; there is no `__getattr__` and no `globals()` lookup. `agent_sdk` loads the one fixed module name `google.antigravity`. `run.build_ports()` reads the shell globals (`PROJECT_DIR`, `UPGRADE_STATE_FILE`, `_SETUP_ONLY`, `out`) at call time.
+Collaborators reach the app layer through one explicit ports object, `agl/app/ports.py::AppPorts` (the arena pick: one object over a ports module per feature). The constructor receives only what the Layer contract keeps out of `agl/app` - `banner`, `pick_menu` (`agl/ui`), `config`, `hardware`, `ollama`, `process`, `state`, `http` (`agl/platform`), `roots` (the root files) - plus the shell state `project_dir`, `env_file`, `upgrade_state_file`, `setup_only`, `out` and `index_memory`. Everything the app layer may import (stdlib, `agl/core`, the `agl.app` siblings) is imported in `ports.py` and shared as a plain module attribute. Every function collaborator is a property that reads the owner module attribute at call time, so `mock.patch.object` on the owner bites; there is no `__getattr__` and no `globals()` lookup. `agent_sdk` loads the one fixed module name `google.antigravity`. `run.build_ports()` reads the shell globals (`PROJECT_DIR`, `UPGRADE_STATE_FILE`, `_SETUP_ONLY`, `out`) at call time. Root modules arrive the same way: `run.build_ports()` passes `roots=app_roots`, and the ports read each attribute at call time, so a patched owner still bites. One exception to say out loud: `banner.context_check` can be called without ports, so `run.py` hands it `agent_setup` once through `banner.use_agent_setup`.
 
 Three helpers moved to the layer that owns them. The CLI help sentences live in `agl/ui/cli_help.py` (the ui layer owns terminal text; parsing, choices and validation stay in the shell) and `--help` stays byte-identical, checked by `tests/test_golden_output.py`. The `_out` join-then-print helper is `agl/ui/banner.out`. The memory-index wiring is `memory.index_for_probe`. The duplicated backend setup became one call to `agl/app/server.setup_backend`, which already lived in the app layer.
 

@@ -4,6 +4,7 @@ import os
 import sys
 import unittest
 import urllib.error
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import ollama_models as om  # noqa: E402
@@ -123,6 +124,14 @@ class InstalledDetails(unittest.TestCase):
         fake = FakeOllama({"models": [row("a:1", caps=[])]})
         self.assertIn("a:1", om.installed_details(BASE + "/", opener=fake))
         self.assertEqual(fake.seen[0][1], "/api/tags")
+
+
+class Delegation(unittest.TestCase):
+    def test_get_json_is_the_platform_get_json_with_the_same_arguments(self):
+        with mock.patch.object(om.ollama_platform, "get_json", return_value={"models": []}) as got:
+            out = om._get_json("opener", "http://h/api/tags", 3, data={"model": "m"})
+        self.assertEqual(out, {"models": []})
+        got.assert_called_once_with("opener", "http://h/api/tags", 3, data={"model": "m"})
 
 
 if __name__ == "__main__":

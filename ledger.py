@@ -10,6 +10,8 @@ import datetime
 import time
 
 from agl.core import menu
+from agl.core.ledger import latest as _latest
+from agl.core.ledger import status  # noqa: F401
 from agl.platform import state
 
 REASON_CAP = state.REASON_CAP  # moved to agl.platform.state
@@ -51,21 +53,6 @@ def read(home=None, env=None):
 def _ends_mid_line(path):
     """True when the ledger has bytes and the last one is not a newline (a crash cut the last line short)."""
     return state._ends_mid_line(path)  # moved to agl.platform.state
-
-
-def _latest(model_ref, entries):
-    want = menu._norm(str(model_ref))
-    found = None
-    for item in entries or []:
-        if menu._norm(item["modelRef"]) == want:
-            found = item  # later lines win
-    return found
-
-
-def status(model_ref, entries):
-    """'pass', 'fail' or 'unproven'. The latest entry for the model decides."""
-    item = _latest(model_ref, entries)
-    return item["verdict"] if item else "unproven"
 
 
 def fresh_pass(model_ref, entries, now=None, ttl=PASS_TTL_SECONDS):

@@ -18,7 +18,7 @@ MAX_SHOW_CALLS = ollama_platform.MAX_SHOW_CALLS  # moved to agl.platform.ollama
 
 def _get_json(opener, url, timeout, data=None):
     # moved to agl.platform.ollama
-    return ollama_platform._get_json(opener, url, timeout, data=data)
+    return ollama_platform.get_json(opener, url, timeout, data=data)
 
 
 def _caps(value):
