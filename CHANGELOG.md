@@ -1,0 +1,30 @@
+# Changelog
+
+All the notable changes to Homeport live here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [1.3.0] - unreleased
+
+### Added
+- **Homeport**, a small live page about the model on your PC. It shows what is loaded, what is on the graphics card, how full the window is, and whether a request is still running. It starts after the Server step and has its own guide, [docs/HOMEPORT.md](docs/HOMEPORT.md) (#108, #109, #110, #111).
+- The setup guide now walks ten stops, from Install to Coding apps, on the home page and in the game (#112, #115).
+
+### Changed
+- The README and the guide now match the setup: Homeport sits between Server and Model, the five stage names are the same, and Ollama links point at ollama.com (this PR).
+- Our own Ollama address is `127.0.0.1:11434` in the docs, to match the code's default (this PR).
+- The layer seams are closed and the Ollama helper is tidied up, with no change to what you run (#118).
+
+### Fixed
+- The home video and the game match the setup on main (#116).
+- The guide's navigation stays put when you move between pages (#117).
+- The game and the guide match the setup: the Python range is `3.11, 3.12 or 3.13`, and the stop texts say what you actually answer (this PR: fix: game and guide match the setup, docs sweep, release prep).
+
+### Also since 1.2.4
+Everything from #60 to #107 that landed after v1.2.4. Most of it is refactoring and docs, so it is grouped by area.
+
+- **Setup, model and context:** `--model` works as an alias (#66), the model menu and the pick-and-pull steps moved into their own modules (#76, #82, #96, #98), the menu honours `--plain` and says how it ended (#106), coding apps get the real context window (#90), the model's own window is read (#100), a copy of the model sized to your GPU can be offered (#101), and a prompt bigger than the window asks first (#102).
+- **Memory and relay:** the memory search and index paths moved into `agl/`, with the five memory CLI commands rendered from `agl/ui/memory_cli.py` (#79, #80, #85), the root memory and handoff live in your project (#104), and the relay trims chat requests to the real window in the C2 trial (#103).
+- **Homeport groundwork:** read-only backend readers, usage math and settings (#86), and the setup wizard plus a Windows memory index fix (#107).
+- **Site:** version label, the 3D stage stays visible, hero text wraps around the drawing, and the guide steps have one source of truth (#60, #63, #64, #73).
+- **Refactors, no behavior change:** the `agl` package and its layers (#68, #70, #71, #72, #74, #75, #77, #83), `run.py` cut down to a thin shell under 200 lines (#88), the two biggest functions split up (#84), and the old shims removed (#87).
+- **Docs, audits and mockups:** the v1.2.4 memory entry and Windows install notes (#61, #62), the v1.2.4 audit and its doc fixes (#65, #67), the roadmap and handover notes (#89), the debt ledger (#91, #99), and the mockups for the claim verifier, checkpoint, real window, step runner and model menu (#92, #93, #94, #95, #97).
+- **Tests:** the Hugging Face offline flag is isolated, so one gate passes in any order (#105).

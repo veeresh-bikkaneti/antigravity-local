@@ -1,6 +1,6 @@
 # Connect your coding app
 
-You picked a model. Now let's point your editor at it. Ollama holds the model and every app below just knocks on its door at `http://localhost:11434`. Apps that speak the OpenAI style use `http://localhost:11434/v1`.
+You picked a model. Now let's point your editor at it. Ollama holds the model and every app below just knocks on its door at `http://127.0.0.1:11434`. Apps that speak the OpenAI style use `http://127.0.0.1:11434/v1`.
 
 Checked 2026-11-18. Confidence tags: High means three or more primary sources agree. Moderate means two sources, or one primary source. Low means secondary or conflicting.
 
@@ -35,7 +35,7 @@ Sources: [VS Code language models](https://code.visualstudio.com/docs/agent-cust
      - name: My local model
        provider: ollama
        model: qwen2.5:14b
-       apiBase: http://localhost:11434
+       apiBase: http://127.0.0.1:11434
        roles: [chat, edit]
        capabilities: [tool_use]   # needed for agent mode
    ```
@@ -60,7 +60,7 @@ What works today:
 1. Open the app's built-in terminal in your project.
 2. Run `python <path>\antigravity-local\run.py --agent pi`, using the full path to where you cloned this repo.
 
-For your own SDK code, `LocalOpenAIAgentConfig(model="<tag>", base_url="http://localhost:11434/v1")` is the local option, and `LiteRTAgentConfig` is the other. This repo's code uses the first one.
+For your own SDK code, `LocalOpenAIAgentConfig(model="<tag>", base_url="http://127.0.0.1:11434/v1")` is the local option, and `LiteRTAgentConfig` is the other. This repo's code uses the first one.
 
 Sources: [Antigravity plans](https://antigravity.google/docs/plans), [Antigravity SDK local models](https://antigravity.google/docs/sdk/local-models/) [Moderate]. Checked 2026-11-18.
 
@@ -80,7 +80,7 @@ One report says the CLI ignores `GOOGLE_GEMINI_BASE_URL` when cached Google cred
 
 Any OpenAI-style client works.
 
-1. Set the base URL to `http://localhost:11434/v1`.
+1. Set the base URL to `http://127.0.0.1:11434/v1`.
 2. Set the model to your tag, for example `qwen2.5:14b`.
 3. Use any non-empty string as the API key. Ollama ignores it.
 

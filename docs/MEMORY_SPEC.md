@@ -106,7 +106,7 @@ flowchart TD
   - Zero External Dependencies: Uses Python's standard library `sqlite3`, `re`, `json`, `math`, `urllib.request`. No `pip install` required for base functionality.
   - FTS5 Full-Text Search (BM25): SQLite's native FTS5 extension tokenizes documents into trigrams or words and scores exact matches with BM25.
   - Dense Vector Embedding Engine:
-    - Queries local Ollama embedding API (`http://localhost:11434/api/embeddings`) using model `nomic-embed-text` (or `all-minilm`) if present.
+    - Queries local Ollama embedding API (`http://127.0.0.1:11434/api/embeddings`) using model `nomic-embed-text` (or `all-minilm`) if present.
     - If no embedding model is present in Ollama, falls back to an internal pure-Python n-gram/TF-IDF term vectorizer with cosine similarity.
   - Reciprocal Rank Fusion (RRF):
     Combines BM25 lexical rank with dense vector similarity rank using the standard information retrieval formula:
