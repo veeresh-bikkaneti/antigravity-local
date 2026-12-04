@@ -268,6 +268,22 @@ a.cbtn{display:inline-flex;align-items:center;justify-content:center;text-decora
 .stepchip.current{border-top-color:var(--amber);color:var(--amber-hi)}
 .stepchip:hover{color:var(--amber-hi)}
 body.motion-off .blockcursor,body.motion-off .bulb,body.motion-off .bob-anim,body.motion-off .waves{animation-play-state:paused}
+/* embed mode (game/?embed=1, used by the home #game card): the site bar and the
+   full-step link go, the home links open the whole site, not the card */
+html.embed .topbar,html.embed .fullstep{display:none}
+html.embed .wrap{max-width:none;padding:6px}
+/* the card is short, so the screen and the controls come first; the long text scrolls below */
+html.embed .stage{display:flex;flex-direction:column;margin-top:0}
+html.embed .stage>*{min-width:0}
+html.embed .pressnext{max-width:100%;white-space:normal;box-sizing:border-box;margin-left:0;margin-right:0}
+html.embed .pov{order:-2;margin:6px 6px 0}
+html.embed .controls{order:-1;padding:8px 6px 4px;gap:6px}
+html.embed .screen-tag{display:none}
+html.embed .level-viewport{height:clamp(200px,calc(100vh - 150px),432px)}
+html.embed .gscreen{overflow:auto;gap:8px;padding:8px}
+html.embed .slide-text{min-height:0;padding-top:14px;overflow-wrap:anywhere}
+@media (max-width:680px),(max-height:600px){html.embed .gscreen .gdesc,html.embed .gscreen .gtut{display:none}}
+@media (max-width:400px){html.embed .gscreen .gtitle{font-size:14px}html.embed .gscreen .gsub{font-size:9px}html.embed .cbtn{min-width:0;padding:8px;font-size:11px}}
 @media (prefers-reduced-motion:reduce){
   .bulb,.blockcursor,.slide-text .pixel,.slide-text .kicker,.slide-text .bodyline,.cmd-result,.mavatar .mlegA,.mavatar .mlegB,.mavatar .marmL,.mavatar .marmR,.mavatar .mbob,.player .phandL,.player .phandR{animation:none!important}
   #startWheel.spinning{animation-duration:.01s}
@@ -600,6 +616,8 @@ body.motion-off .blockcursor,body.motion-off .bulb,body.motion-off .bob-anim,bod
 <script>
 (function(){
 'use strict';
+var EMBED = /(^|[?&])embed=1(&|$)/.test(location.search);
+if (EMBED) document.documentElement.classList.add('embed');
 var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 var MOTION_OFF=false, toggleMotion=function(){};
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
@@ -1273,7 +1291,7 @@ window.addEventListener('pagehide',function(){ try{ if(playing)stopPlay(); }catc
    Council shape: one persistent world, one travelling camera, one packet carried the
    whole run, a permanent visible change at every station, the lit road as the tracker. */
 var booted=false, encounterArmed=false;
-var SOUND_ON=true, SPEED_FAST=false, FX_ON=true;
+var SOUND_ON=!EMBED, SPEED_FAST=false, FX_ON=true; /* embed starts muted: sound only after the player turns it on */
 var runStart=Date.now(), replaysUsed=0;
 var ENEMY_X=[88,0,88,94,90,88,92,98];
 var packetEl=document.createElement('div');
@@ -1488,6 +1506,7 @@ document.getElementById('btnStay').addEventListener('click',function(){ hideResu
    first, then navigates. The bar is not the only way home — pause, results,
    and title exits do the same. --- */
 document.querySelectorAll('a.exit-link').forEach(function(a){
+  if(EMBED) a.target='_top'; /* in the home card, leaving the game leaves the whole page */
   a.addEventListener('click',function(){ try{ if(playing)stopPlay(); }catch(e){} saveCheckpoint(); });
 });
 
