@@ -201,6 +201,17 @@ WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven"
          "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12}
 
 
+def release_version():
+    """The top version heading of CHANGELOG.md: what the page labels must say."""
+    found = re.search(r"^## \[(\d+\.\d+\.\d+)\]", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), re.M)
+    assert found, "CHANGELOG.md has no '## [x.y.z]' heading"
+    return found.group(1)
+
+
+def numbers(version):
+    return tuple(int(part) for part in version.split("-")[0].split("."))
+
+
 def latest_tag():
     try:
         out = subprocess.run(["git", "describe", "--tags", "--abbrev=0"], cwd=ROOT,
@@ -307,18 +318,22 @@ class SiteFacts(unittest.TestCase):
         for word in re.findall(r"\b(" + "|".join(w.capitalize() for w in WORDS) + r") steps,", HTML):
             self.assertEqual(WORDS[word.lower()], self.home_steps(), word)
 
-    @real_tool
-    def test_version_label_is_the_latest_git_tag_and_no_stale_1_0_0(self):
-        tag = latest_tag()
-        if not tag:
-            self.skipTest("no git tags in this checkout (shallow clone?); fetch tags to run this check")
-        version = tag.lstrip("v")
+    def test_version_label_is_the_changelog_release_and_no_stale_1_0_0(self):
+        version = release_version()
         labels = re.findall(r"Version (\d+\.\d+\.\d+)\.|Homeport (\d+\.\d+\.\d+),|releases/tag/v(\d+\.\d+\.\d+)", HTML)
         flat = [v for row in labels for v in row if v]
         self.assertGreaterEqual(len(flat), 3, "version label, release link and footer should all be found")
         for v in flat:
             self.assertEqual(v, version)
         self.assertNotIn("1.0.0", HTML)
+
+    @real_tool
+    def test_the_latest_git_tag_is_not_newer_than_the_changelog(self):
+        tag = latest_tag()
+        if not tag:
+            self.skipTest("no git tags in this checkout (shallow clone?); fetch tags to run this check")
+        self.assertLessEqual(numbers(tag.lstrip("v")), numbers(release_version()),
+                             "a tag newer than CHANGELOG.md: add its section")
 
 
 if __name__ == "__main__":

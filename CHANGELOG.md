@@ -9,6 +9,7 @@ All the notable changes to Homeport live here, newest first. The format follows 
 - The setup guide now walks ten stops, from Install to Coding apps, on the home page and in the game (#112, #115).
 
 ### Changed
+- The game and the home guide say what the setup really does. The Game links open the game page, and PCs without 3D see a still of the same ten-stop pyramid (this PR).
 - The README and the guide now match the setup: Homeport sits between Server and Model, the five stage names are the same, and Ollama links point at ollama.com (this PR).
 - Our own Ollama address is `127.0.0.1:11434` in the docs, to match the code's default (this PR).
 - The layer seams are closed and the Ollama helper is tidied up, with no change to what you run (#118).

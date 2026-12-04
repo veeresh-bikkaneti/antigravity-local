@@ -185,16 +185,18 @@ When setup finishes, LEVEL CLEAR lists Model, Agent, Context, Log, and Next. Con
 
 [Play the zero-to-coding game](https://veeresh-bikkaneti.github.io/antigravity-local/game/) on the project site. It is a side-scrolling walkthrough of the same setup, in ten stops in order:
 
-1. Install Python, Git and Ollama
-2. Clone and run the bootstrap: one command does stops 3 to 9
-3. Environment: the Python venv, packages and `.env`
-4. Server: Ollama answers on `:11434`
-5. Homeport: the live page about your model opens
-6. Model: pick one; nothing downloads until you type `y`
-7. Context: the window check, with an optional larger copy
-8. Launch: the built-in shell, or another agent with `--agent`
-9. One job: the agent writes `workspace/index.html` and the file is checked
-10. Coding apps: point your editor at the same model. It ends with the local model saying Hello World
+1. **Install Python, Git and Ollama**: install Python, Git and Ollama → check the version → the engine is in
+2. **Clone and run the bootstrap**: clone the repo → run.bat spins the wheel → it runs stops 3 to 9, you answer the model menu
+3. **Environment**: a private Python folder → .env, if it is missing → the packages
+4. **Server**: check :11434 → start Ollama if it is down → the signal is up
+5. **Homeport**: a free port → a live page → the terminal prints its address
+6. **Model**: a short menu → Enter keeps the pick → it downloads only after y
+7. **Context**: read the real window → maybe offer a larger copy → same weights
+8. **Launch**: start the built-in shell → or add --agent for another one
+9. **One job**: the agent writes workspace/index.html → the file is checked → You > chat
+10. **Coding apps**: list the apps → point yours at the same model → Editor chat >
+
+The run ends with the local model saying Hello World.
 
 Each station is guarded by the system it sets up, and clearing it drops that system's tool into a pocket that fills up to POCKET FULL. The game is a documentation walkthrough: it shows the real commands and the real flow, but it does not run Ollama, pull a model, or write a file for you. To actually set up, run the one command above.
 
