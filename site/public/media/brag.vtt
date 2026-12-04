@@ -1,0 +1,49 @@
+WEBVTT
+
+00:00:00,00 --> 00:00:08,88
+Welcome to Homeport. I'll walk you through setting up a coding model on your own PC - no cloud account, no API key.
+
+00:00:08,93 --> 00:00:14,02
+First, let's install three things: Python, Git and Ollama.
+
+00:00:14,07 --> 00:00:19,54
+Now clone the project and run run.sh - that one command does the rest.
+
+00:00:19,59 --> 00:00:29,02
+Watch with me: setup walks five steps, each in its own frame - Environment, Server, Model, Context and Launch.
+
+00:00:29,07 --> 00:00:35,14
+Once Ollama answers, Homeport starts on a free port - look, it prints its address for you.
+
+00:00:35,19 --> 00:00:42,92
+Here's your one big choice: pick a model. The menu shows each model's size, and nothing downloads until you type y.
+
+00:00:42,97 --> 00:00:50,89
+Next I check the model's context window. On this machine it keeps Ollama's default: 4,096 tokens.
+
+00:00:50,94 --> 00:00:59,53
+All five steps are done. Now the agent tries its first job - writing a web page. On this machine, the file does not appear.
+
+00:00:59,58 --> 00:01:06,54
+Homeport shows you what the model is doing. Type help to see its commands, and test for a short agent test.
+
+00:01:06,59 --> 00:01:13,39
+Last step: point your coding app at the same model. From here on, your code and prompts stay on your own computer.
+
+00:01:13,54 --> 00:01:18,41
+Let me show you the Homeport web page in full - it's how you check on your model.
+
+00:01:19,96 --> 00:01:30,52
+Reading it is easy: the top card names your model, one line tells you how full its notebook is, and the request path shows every stop your words take on the way.
+
+00:01:32,07 --> 00:01:38,38
+Now an example test. Pi is the lightest coding assistant - let's set it up on this same model.
+
+00:01:38,43 --> 00:01:44,14
+Pi installs with one command, and I point it at the model already running on this machine.
+
+00:01:44,19 --> 00:01:58,04
+I ask Pi for a small job: write a function and a test for it, then run the test. Pi writes both files, but the code comes out broken, and the test does not pass. That is the honest limit of a model this small.
+
+00:01:58,09 --> 00:02:04,45
+That's the whole loop: set up, read the page, and code - all on your own computer.
