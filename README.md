@@ -658,7 +658,7 @@ antigravity-local/
 ├── serve.py                  # Web UI + JSON API on a free port (python run.py --serve)
 ├── Dockerfile                # Image for the Docker path (non-root, HEALTHCHECK)
 ├── tests/                    # Regression tests (stdlib unittest) + tests/e2e.py (local & docker)
-├── site/                     # GitHub Pages front page (Vite, Three.js, GSAP). Dev: cd site && npm install && npm run dev
+├── site/                     # GitHub Pages front page (Vite, Three.js). Dev: cd site && npm install && npm run dev
 │   ├── public/game/index.html # Zero-to-coding side-scroller game, served at /game/
 │   └── src/                   # Front-page drawing (scene.js) and styles
 └── workspace/                # Sandboxed folder where the agent creates/edits files

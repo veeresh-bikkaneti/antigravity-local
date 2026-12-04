@@ -95,7 +95,7 @@ graph TB
    - An interactive terminal shell where you pair-program with the local agent in real time.
    - Runs one-shot tasks (`--task "Build a REST API in FastAPI"`) or a continuous interactive conversation.
    - Has built-in commands (`/memory`, `/wiki`, `/files`, `/clear`, `/help`).
-4. Project site (`site/`, Vite + Three.js + GSAP, published by GitHub Pages from `site/dist`):
+4. Project site (`site/`, Vite + Three.js, published by GitHub Pages from `site/dist`):
    - The front page walks through the seven setup steps beside a drawing of your machine, with the Archify diagrams.
    - The zero-to-coding game lives at `site/public/game/index.html` and is served at `/game/`. It is a side-scroller through the same nine setup steps (launcher, Ollama, model pull, serve, endpoint, Agent, Agent calls Ollama, workspace write, Memory + Editor). It is documentation, not a setup path: it runs no Ollama and writes no files. Files under `site/public/` are copied verbatim into `site/dist` by the build; a file placed directly under `site/` is not published.
 
