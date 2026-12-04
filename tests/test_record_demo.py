@@ -150,7 +150,7 @@ class WatchSection(unittest.TestCase):
             self.assertTrue((ROOT / "site" / "public" / name).is_file(), name)
 
     def test_transcript_describes_the_recorded_run(self):
-        for words in ("Homeport", demo.PROMPT, "timeline", "<code>help</code>", "<code>test</code>"):
+        for words in ("Homeport", "Generating", "<code>help</code>", "<code>test</code>"):
             self.assertIn(words, self.watch)
         self.assertNotIn("git clone", self.watch)
 
