@@ -113,6 +113,7 @@ class BigOllama(FakeOllama):
             for _ in range(400):
                 self.wfile.write(b'{"message":{"content":"' + b"x" * 4000 + b'"},"done":false}\n')
                 time.sleep(0.005)
+            self.wfile.write(b'{"done":true}\n')  # a whole Ollama reply ends this way; without it, it is a Cut
         except OSError:
             pass
 
