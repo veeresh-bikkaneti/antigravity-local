@@ -156,6 +156,12 @@ class CutVersusDone(unittest.TestCase):
         chunks = [final[i:i + 8192] for i in range(0, len(final), 8192)]
         self.assertFalse(self.cut(Reply(chunks), path="/api/generate"))
 
+    def test_a_final_line_over_the_kept_size_is_done_only_once_it_ends(self):
+        parts = [b'{"done":true,"context":[', b"1," * 100, b"1]}", bytes([10])]
+        with mock.patch.object(relay_trim.Ending, "LINE_MAX", 64):
+            self.assertFalse(self.cut(Reply(parts), path="/api/generate"))
+            self.assertTrue(self.cut(Reply(parts[:2]), path="/api/generate"))
+
     def test_openai_stream_needs_its_done_line(self):
         part = b'data: {"choices":[]}\n\n'
         kind = "text/event-stream"

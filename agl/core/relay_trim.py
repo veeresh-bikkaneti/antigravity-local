@@ -174,8 +174,12 @@ class Ending:
         if self.check is None or self.seen:
             return
         *lines, rest = (self.line + chunk).split(b"\n")
-        self.seen = any(self.check(line.strip()) for line in lines)
+        self.seen = any(self.check(line.strip()) or self._long_done(line) for line in lines)
         self.line = rest[:self.LINE_MAX]
+
+    def _long_done(self, line):
+        """A whole line longer than what is kept cannot be parsed: look for the flag in the kept start."""
+        return self.check == self._native and len(line) >= self.LINE_MAX and b'"done":true' in line
 
     def missing(self):
         """True when this reply should have ended with a final line and did not."""
