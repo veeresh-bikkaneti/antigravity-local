@@ -212,9 +212,39 @@ function sparkBurst(scene) {
   };
 }
 
+/** Energy motes rising inside the vortex axis; the more layers landed, the brighter and faster they climb. */
+function energyStream(scene, count) {
+  const N = 110, base = TOP + 0.05, topY = slabY(count - 1) + 0.85;
+  const pos = new Float32Array(N * 3), speed = new Float32Array(N);
+  for (let k = 0; k < N; k++) {
+    const r = Math.sqrt(Math.random()) * 0.5, a = Math.random() * Math.PI * 2;
+    pos.set([Math.cos(a) * r, base + Math.random() * (topY - base), Math.sin(a) * r], k * 3);
+    speed[k] = 0.8 + Math.random() * 0.5;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  const points = holo(new THREE.Points(geo, new THREE.PointsMaterial({ ...additive(0.2), size: 0.045 })));
+  points.position.set(TABLE.x, 0, TABLE.z);
+  points.frustumCulled = false;
+  scene.add(points);
+  return {
+    update(dt, placed) {
+      points.rotation.y += dt * (0.3 + placed * 0.05);
+      const climb = dt * (0.22 + placed * 0.05);
+      for (let k = 0; k < N; k++) {
+        pos[k * 3 + 1] += climb * speed[k];
+        if (pos[k * 3 + 1] > topY) pos[k * 3 + 1] = base;
+      }
+      geo.attributes.position.needsUpdate = true;
+      points.material.opacity = Math.min(0.6, 0.16 + placed * 0.045);
+    },
+  };
+}
+
 export function buildBench(scene, names) {
   const { disc, arc } = platform(scene);
   const ax = axis(scene, names.length);
+  const stream = energyStream(scene, names.length);
   desk(scene);
   const cloudGroup = cloud(scene);
   const ghosts = names.map((_, i) => {
@@ -251,7 +281,9 @@ export function buildBench(scene, names) {
         layer.face.material.opacity = 0.16 * q + (i < snap.placed ? 0.05 : 0);
         layer.plate.material.opacity = i < snap.placed ? 0.95 : q * 0.9;
         ghosts[i].visible = i >= snap.placed && !arriving;
+        ghosts[i].material.opacity = 0.2 + Math.sin(now * 2 + i * 0.7) * 0.055; // empty slots shimmer while they wait
       });
+      stream.update(dt, snap.placed);
       const top = snap.stop >= 0 && forming > 0 ? snap.stop : snap.placed - 1;
       highlight.visible = top >= 0;
       if (top >= 0) {

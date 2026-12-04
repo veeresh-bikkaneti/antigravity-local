@@ -20,13 +20,13 @@ function standIn() { // a plain figure, so the bench never looks abandoned if th
   return g;
 }
 
-function dress(model, env) {
+function dress(model, env, glows) {
   model.traverse((o) => {
     if (!o.isMesh) return;
     o.frustumCulled = false;
     o.material.envMap = env;
     o.material.envMapIntensity = 0.65;
-    if (o.material.name === "cyan_glow") { o.material.emissiveIntensity = 1.5; o.userData.holo = true; }
+    if (o.material.name === "cyan_glow") { o.material.emissiveIntensity = 1.5; o.userData.holo = true; glows.push(o.material); }
   });
 }
 
@@ -65,14 +65,15 @@ export function buildHero(scene, env, onReady) {
   root.scale.setScalar(SIZE);
   root.rotation.y = -0.1;
   scene.add(root);
-  let pose = null, hand = null;
+  let pose = null, hand = null, hop = 0;
+  const glows = [];
 
   const draco = new DRACOLoader().setDecoderPath({ js: decoderJs, wasm: decoderWasm });
   const loader = new GLTFLoader().setDRACOLoader(draco);
   const timeout = new Promise((_, fail) => setTimeout(() => fail(new Error("hero model timed out")), LOAD_TIMEOUT_MS));
   Promise.race([loader.loadAsync("hero/hero.glb"), timeout])
     .then((gltf) => {
-      dress(gltf.scene, env);
+      dress(gltf.scene, env, glows);
       root.add(gltf.scene);
       pose = puppet(gltf);
       hand = gltf.scene.getObjectByName("handR");
@@ -81,7 +82,22 @@ export function buildHero(scene, env, onReady) {
     .finally(() => { draco.dispose(); onReady(); });
 
   return {
-    update(snap, now, dt) { pose?.(snap, now, dt); },
+    celebrate() { hop = 0.55; }, // one victory hop when the last layer lands
+    update(snap, now, dt) {
+      pose?.(snap, now, dt);
+      // He hovers, the way the films' suit does: a slow bob and sway on the
+      // root, so the posed clips ride on top of it. The reactor and eyes
+      // (the cyan_glow material) breathe, and flare while he celebrates.
+      let lift = Math.sin(now * 1.5) * 0.035;
+      if (hop > 0) {
+        hop = Math.max(0, hop - dt);
+        lift += Math.sin((1 - hop / 0.55) * Math.PI) * 0.17;
+      }
+      root.position.y = PLACE.y + lift;
+      root.rotation.z = Math.sin(now * 0.9) * 0.012;
+      const pulse = 1.5 + Math.sin(now * 2.6) * 0.45 + (hop > 0 ? 1.1 : 0);
+      for (const m of glows) m.emissiveIntensity = pulse;
+    },
     handPosition(out) { return hand ? hand.getWorldPosition(out) : out.set(0.3, 1.9, -0.2); },
   };
 }

@@ -168,7 +168,11 @@ export function start({ canvas, tags, isPaused, onStack }) {
   function draw(dt, clock, still) {
     const event = line.tick(dt);
     const snap = line.snapshot();
-    if (event === "landed") { parts.bench.burst(snap.placed - 1); emit("landed"); }
+    if (event === "landed") {
+      parts.bench.burst(snap.placed - 1);
+      if (snap.placed >= STEPS.length) parts.hero.celebrate?.(); // the full vortex earns the hop
+      emit("landed");
+    }
     else if (snap.playing && snap.phase === "highlight") emit("next");
     rig.place(still ? 1 : Math.min(1, dt * 2.5));
     parts.hero.update(snap, clock, dt);

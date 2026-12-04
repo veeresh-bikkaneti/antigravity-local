@@ -107,6 +107,45 @@ export async function buildFlights(scene) {
   scene.add(beam);
   const held = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3();
 
+  // A short cyan contrail behind a flicked logo: points are born at the logo,
+  // drift down, and fade to black (additive blending makes black invisible).
+  const TRAIL = 110, TRAIL_LIFE = 0.45;
+  const tPos = new Float32Array(TRAIL * 3), tCol = new Float32Array(TRAIL * 3);
+  const tVel = Array.from({ length: TRAIL }, () => new THREE.Vector3());
+  const tLife = new Float32Array(TRAIL);
+  for (let k = 0; k < TRAIL; k++) tPos[k * 3 + 1] = -10;
+  const tGeo = new THREE.BufferGeometry();
+  tGeo.setAttribute("position", new THREE.BufferAttribute(tPos, 3));
+  tGeo.setAttribute("color", new THREE.BufferAttribute(tCol, 3));
+  const trailPts = new THREE.Points(tGeo, new THREE.PointsMaterial({
+    size: 0.06, vertexColors: true, transparent: true, opacity: 0.9,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  }));
+  trailPts.frustumCulled = false;
+  scene.add(trailPts);
+  let tCursor = 0, lastNow = null;
+  function emitTrail(p, n) {
+    for (let j = 0; j < n; j++) {
+      const k = tCursor; tCursor = (tCursor + 1) % TRAIL;
+      tPos.set([p.x + (Math.random() - 0.5) * 0.09, p.y + (Math.random() - 0.5) * 0.09, p.z + (Math.random() - 0.5) * 0.09], k * 3);
+      tVel[k].set((Math.random() - 0.5) * 0.3, -0.2 - Math.random() * 0.2, (Math.random() - 0.5) * 0.3);
+      tLife[k] = TRAIL_LIFE;
+    }
+  }
+  function stepTrail(dt) {
+    if (dt <= 0) return;
+    for (let k = 0; k < TRAIL; k++) {
+      if (tLife[k] <= 0) continue;
+      tLife[k] -= dt;
+      tPos[k * 3] += tVel[k].x * dt; tPos[k * 3 + 1] += tVel[k].y * dt; tPos[k * 3 + 2] += tVel[k].z * dt;
+      const f = Math.max(0, tLife[k] / TRAIL_LIFE);
+      tCol.set([0.37 * f, 0.89 * f, 0.84 * f], k * 3);
+      if (tLife[k] <= 0) tPos[k * 3 + 1] = -10;
+    }
+    tGeo.attributes.position.needsUpdate = true;
+    tGeo.attributes.color.needsUpdate = true;
+  }
+
   function rest(logo, i, snap, now) {
     if (i < snap.placed) { // landed: lying on its ring in the vortex
       logo.position.copy(SLOT(i));
@@ -162,8 +201,10 @@ export async function buildFlights(scene) {
       const p = ease(u);
       logo.position.copy(from).lerp(SLOT(i), p);
       logo.position.y += Math.sin(p * Math.PI) * 0.7;
-      logo.rotation.set((-Math.PI / 2 + 0.35) * p, a * 1.6 * (1 - p), 0);
+      // One full barrel roll across the arc, back to flat exactly at the ring.
+      logo.rotation.set((-Math.PI / 2 + 0.35) * p, a * 1.6 * (1 - p) + Math.sin(p * Math.PI) * 1.5, 0);
       setGlow(logo, 1.3 - 0.6 * p);
+      emitTrail(logo.position, 3);
       return;
     }
     // land: a small settle bounce on the ring, then the timeline counts it placed
@@ -176,6 +217,8 @@ export async function buildFlights(scene) {
   return {
     update(snap, hand, now) {
       beam.visible = false;
+      stepTrail(lastNow === null ? 0 : Math.min(0.05, Math.max(0, now - lastNow)));
+      lastNow = now;
       logos.forEach((logo, i) => { if (i !== snap.stop) rest(logo, i, snap, now); });
       if (logos[snap.stop]) travel(logos[snap.stop], snap, hand, now);
     },
