@@ -5,6 +5,10 @@
   --display: "Big Shoulders Display", "Arial Narrow", sans-serif;
   --body: "Atkinson Hyperlegible Next", Georgia, serif; --mono: "IBM Plex Mono", monospace;
   --gutter: clamp(16px, 4vw, 56px); --radius: 10px;
+  /* Variables for the pillar sheets. */
+  --rule: var(--edge); --chalk: var(--text);
+  --depth: 0 1px 0 rgba(238, 230, 216, 0.06), 0 20px 30px -20px rgba(0, 0, 0, 0.7);
+  --t-med: 420ms;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; } html { background: var(--bg-2); }
@@ -85,6 +89,21 @@ section { padding: 72px 0; border-top: 1px solid var(--edge); }
 h2 { font: 800 clamp(36px, 4vw, 56px)/1 var(--display); text-transform: uppercase; margin: 6px 0 12px; }
 h3 { font: 700 19px var(--body); margin: 0 0 6px; }
 .sub { color: var(--muted); max-width: 46rem; margin: 0 0 32px; }
+
+/* Three pillars: sheets of paper with a little depth, offset so they do not read as a grid of clones. */
+.pillars { padding: 6rem 0 3rem; }
+.pillars h2 { max-width: 20ch; margin-bottom: 2.5rem; }
+.sheets { display: grid; gap: 1.75rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); max-width: 62rem; }
+.sheet { background: var(--sheet); border: 1px solid var(--rule); box-shadow: var(--depth); padding: 1.75rem 1.5rem; transition: transform var(--t-med), box-shadow var(--t-med); }
+.sheet:hover { transform: translateY(-3px); }
+.sheet h3 { margin-bottom: 0.5rem; }
+.sheet p { margin: 0; color: var(--text); }
+.sheet-icon { display: block; width: 2.6rem; height: 2.6rem; margin-bottom: 0.9rem; fill: none; stroke: var(--signal); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.sheet-icon .dot { fill: var(--signal); stroke: none; }
+@media (min-width: 48em) {
+  .sheet:nth-child(2) { margin-top: 2.5rem; }
+  .sheet:nth-child(3) { margin-top: 1.25rem; }
+}
 
 /* guide: sticky deck left, steps right, full width used */
 .guide { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: 40px; align-items: start; }
@@ -285,6 +304,7 @@ html.motion-off [data-reveal] { opacity: 1; transform: none; transition: none; }
 @media (max-width: 900px) { .coding { grid-template-columns: minmax(0, 1fr); } iframe { min-height: 420px; } }
 @media (prefers-reduced-motion: reduce) {
   .ha-layer, .flow-node::after { animation: none; }
+  .sheet:hover { transform: none; }
   html.reveal [data-reveal] { opacity: 1; transform: none; transition: none; }
 }
 .llogos { order: 3; } /* the name is last in the button so it is read last; the logos sit under it */
