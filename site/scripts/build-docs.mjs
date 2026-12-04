@@ -100,7 +100,8 @@ export function render(markdown) {
 }
 
 function nav(current) {
-  const links = PAGES.map((p) => (p.out === current ? `<span aria-current="page">${p.title}</span>` : `<a href="${p.out}">${p.title}</a>`)).join("");
+  // The current page is a link too (aria-current marks it), so it takes the same size, box and baseline as its neighbours.
+  const links = PAGES.map((p) => `<a href="${p.out}"${p.out === current ? ' aria-current="page"' : ""}>${p.title}</a>`).join("");
   return `<a href="../index.html">Home</a>${links}<a href="${REPO}">GitHub</a>`;
 }
 

@@ -110,7 +110,8 @@ class DocsPages(unittest.TestCase):
         build = read("site/scripts/build-docs.mjs")
         self.assertIn("Read this guide on the website", build)
         self.assertRegex(build, r"/\^table of contents\$/i")
-        self.assertIn('<span aria-current="page">', build)
+        self.assertIn('aria-current="page"', build)
+        self.assertNotIn("<span aria-current", build)  # the current page is a link, so it matches its neighbours
 
     def test_the_scrollbars_use_the_site_colors(self):
         self.assertRegex(read("site/src/docs.css"), r"scrollbar-color: var\(--[a-z]+\) var\(--[a-z]+\)")

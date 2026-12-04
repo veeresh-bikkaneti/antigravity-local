@@ -17,7 +17,12 @@
 .doc th, .doc td { border-bottom: 1px solid var(--rule); padding: 0.5rem 0.75rem; text-align: left; vertical-align: top; }
 .doc blockquote { border-left: 4px solid var(--signal); margin-left: 0; padding-left: 1rem; }
 .doc-foot { max-width: 74rem; margin: 0 auto; padding: 1rem var(--gutter) 3rem; border-top: 1px solid var(--rule); }
-.bar nav [aria-current="page"] { color: var(--signal); min-height: 44px; display: inline-flex; align-items: center; }
+/* Guide header: one row, aligned with the home page bar. Every link shares one box, so the current page never shifts. */
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; min-height: 60px; padding: 0 var(--gutter); }
+.bar .mark { flex: none; }
+.bar nav { margin-left: auto; align-items: center; gap: 22px; }
+.bar nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; color: var(--muted); text-decoration: none; }
+.bar nav [aria-current="page"] { color: var(--signal); }
 .docs-page, .docs-page .toc, .docs-page pre, .docs-page .tablewrap { scrollbar-color: var(--soft) var(--sheet); }
 html:has(.docs-page) { scrollbar-color: var(--soft) var(--sheet); }
 @media (max-width: 52rem) {
