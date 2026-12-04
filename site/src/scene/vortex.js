@@ -8,10 +8,11 @@ export const LAYER_H = 0.5;
 export const slot = (i) => new THREE.Vector3(CORE.x, CORE.y + i * LAYER_H, CORE.z);
 export const PERSON_POS = new THREE.Vector3(-1.35, FLOOR, 0.95);
 const CLOUD_POS = new THREE.Vector3(2.7, 2.9, -1.7);
-const MONITOR = [-2.5, 0.25, -0.62], FILES = [-1.6, -0.3, -0.55], KEYS = [-2.0, -0.3, 0.1];
 /** Where each stop's logo appears in the workspace, in stop order. */
-export const SOURCES = [MONITOR, FILES, KEYS, MONITOR, MONITOR, MONITOR, MONITOR, KEYS, FILES, MONITOR]
-  .map((p) => new THREE.Vector3(...p));
+export const SOURCES = [
+  [-1.6, -0.2, -0.45], [-2.78, 0.62, -0.62], [-2.05, -0.22, 0.14], [-2.46, 0.66, -0.66], [-2.2, 0.62, -0.74],
+  [-2.76, 0.28, -0.58], [-2.44, 0.26, -0.64], [-1.72, -0.22, 0.04], [-1.22, -0.2, -0.62], [-2.14, 0.24, -0.7],
+].map((p) => new THREE.Vector3(...p));
 export const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 export function buildWorld(world, count) {
@@ -268,5 +269,5 @@ export function buildWorld(world, count) {
   for (const m of signalMats) m.color.copy(colors.signal);
   for (const m of flagMats) m.color.copy(colors.flag);
   floor.material.color.copy(colors.line);
-  return { colors, cloud, person, handR, makePlate };
+  return { colors, cloud, person, handR, screen, makePlate };
 }

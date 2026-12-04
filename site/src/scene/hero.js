@@ -6,7 +6,7 @@ import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import decoderJs from "three/addons/libs/draco/gltf/draco_wasm_wrapper.js?url";
 import decoderWasm from "three/addons/libs/draco/gltf/draco_decoder.wasm?url";
 
-const HEIGHT = 2.3, FACING = 1.0;
+const HEIGHT = 2.3, FACING = 1.0, TO_DESK = 2.71, HOP_SECONDS = 0.55;
 const LOAD_TIMEOUT_MS = 20000;
 const ease = (x) => x * x * (3 - 2 * x);
 
@@ -41,7 +41,8 @@ export function buildHero(world, { position, env, fallback, fade = 0.3 }) {
   root.rotation.y = FACING;
   world.add(root);
   fallback.person.visible = false;
-  let pose = null, hand = null;
+  let pose = null, hand = null, hop = 0;
+  const glows = [];
   const draco = new DRACOLoader().setDecoderPath({ js: decoderJs, wasm: decoderWasm });
   const loader = new GLTFLoader().setDRACOLoader(draco);
   const timeout = new Promise((_, fail) => setTimeout(() => fail(new Error("hero model timed out")), LOAD_TIMEOUT_MS));
@@ -52,7 +53,7 @@ export function buildHero(world, { position, env, fallback, fade = 0.3 }) {
         o.frustumCulled = false;
         o.material.envMap = env;
         o.material.envMapIntensity = 0.9;
-        if (o.material.name === "cyan_glow") o.material.emissiveIntensity = 2;
+        if (o.material.name === "cyan_glow") glows.push(o.material);
       });
       const box = new THREE.Box3().setFromObject(gltf.scene);
       const k = HEIGHT / (box.max.y - box.min.y);
@@ -66,7 +67,16 @@ export function buildHero(world, { position, env, fallback, fade = 0.3 }) {
     .finally(() => draco.dispose());
   return {
     loaded,
-    update(snap, clock, dt) { pose?.(snap, clock, dt); },
+    celebrate() { hop = HOP_SECONDS; }, // one hop when the last layer lands
+    /** A slow hover on the root, so the posed clips ride on top of it. The chest light breathes. */
+    update(snap, clock, dt, still, desk = { turn: 0, nod: 0 }) {
+      pose?.(snap, clock, dt);
+      hop = Math.max(0, hop - dt);
+      const flare = hop > 0 ? Math.sin((1 - hop / HOP_SECONDS) * Math.PI) : 0;
+      root.position.y = position.y + (still ? 0 : Math.sin(clock * 1.5) * 0.035 + flare * 0.17);
+      root.rotation.set(desk.nod, FACING + desk.turn * TO_DESK, still ? 0 : Math.sin(clock * 0.9) * 0.012);
+      for (const m of glows) m.emissiveIntensity = 1.8 + (still ? 0 : Math.sin(clock * 2.6) * 0.45) + flare * 1.4;
+    },
     handPosition(out) { return (hand ?? fallback.handR).getWorldPosition(out); },
   };
 }

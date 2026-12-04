@@ -110,3 +110,13 @@ test("settle leaves a still that seek is holding", () => {
   line.settle();
   assert.equal(line.snapshot().stop, 4);
 });
+
+test("guide step N shows N layers once stop N lands", () => {
+  for (const n of [1, 6, 10]) {
+    const line = fresh();
+    line.show(n - 1);
+    assert.deepEqual(down(line), upTo(n - 1));
+    run(line, STOP_SECONDS + 0.1);
+    assert.deepEqual(down(line), upTo(n));
+  }
+});

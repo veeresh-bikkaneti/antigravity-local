@@ -105,6 +105,12 @@ function chip(text, mats) {
 
 export async function buildLogo(mark, cyan) {
   const mats = materials(cyan);
+  const logo = await shape(mark, mats);
+  logo.userData.glow = (level) => { mats.face.emissiveIntensity = level; mats.side.emissiveIntensity = level * 0.25; };
+  return logo;
+}
+
+async function shape(mark, mats) {
   if (mark.startsWith("txt:")) return chip(mark.slice(4), mats);
   try { return await fromSvg(mark, mats); } catch (err) { console.warn(`Logo ${mark} unavailable; showing its name.`, err); return chip(mark, mats); }
 }

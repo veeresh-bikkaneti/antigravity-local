@@ -3,12 +3,13 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { STEPS } from "../steps.js";
+import { finale, lasso, motes } from "./effects.js";
 import { buildHero } from "./hero.js";
 import { buildLogo } from "./logos3d.js";
 import { createTimeline } from "./timeline.js";
 import { buildWorld, cssVar, PERSON_POS, slot, SOURCES } from "./vortex.js";
 
-const MAX_RATIO = 1.25, REST_Y = 0.07;
+const MAX_RATIO = 1.25, REST_Y = 0.07, FLAT = -Math.PI / 2 + 0.35; // flat on the ring, tipped to stay readable
 const clamp = (x, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
 const inOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
 const out = (x) => 1 - (1 - x) ** 3;
@@ -78,23 +79,25 @@ function flight(arc, bounce) {
   return function place(logo, i, snap, hand) {
     const { phase, u } = snap;
     end.copy(slot(i)).y += REST_Y + 0.14;
-    logo.visible = phase !== "highlight";
-    let size = 1, spin = 0;
+    logo.visible = true;
+    let size = 1, spin = 0, tilt = 0, roll = 0, glow = 1.3;
     held.copy(hand).y += 0.12;
     if (phase !== "flick" && phase !== "land") releasing = -1;
-    if (phase === "reach") { logo.position.copy(SOURCES[i]); size = out(u) * 0.9; spin = (1 - u) * 1.2; }
-    else if (phase === "pinch") { logo.position.lerpVectors(SOURCES[i], held, inOut(u)); size = 0.9; }
-    else if (phase === "pull" || phase === "turn") { logo.position.copy(held); size = phase === "pull" ? 0.9 + 0.25 * inOut(u) : 1.15; spin = Math.sin(u * Math.PI) * 0.25; }
+    if (phase === "highlight" || phase === "reach") { logo.position.copy(SOURCES[i]); size = 0.9; glow = phase === "highlight" ? 0.1 + 1.2 * u : 1.3; }
+    else if (phase === "pinch") { logo.position.copy(SOURCES[i]); size = 0.9 - Math.sin(u * Math.PI) * 0.12; }
+    else if (phase === "pull") { logo.position.lerpVectors(SOURCES[i], held, inOut(u)); size = 0.9 + 0.25 * inOut(u); spin = u * 0.6; }
+    else if (phase === "turn") { logo.position.copy(held); size = 1.15; spin = 0.6 + Math.sin(u * Math.PI) * 0.9; }
     else if (phase === "flick") {
       if (releasing !== i) { releasing = i; from.copy(logo.position); }
       over.lerpVectors(from, end, 0.45).y += arc;
       const v = inOut(u);
       a.lerpVectors(from, over, v); b.lerpVectors(over, end, v);
       logo.position.lerpVectors(a, b, v);
-      size = 1.15 - 0.15 * v; spin = v * Math.PI * 2;
-    } else if (phase === "land") { logo.position.copy(end).y -= 0.14 * out(u) + Math.sin(u * Math.PI * 2) * bounce * (1 - u); size = 1 + Math.sin(u * Math.PI) * bounce * 1.4; }
+      size = 1.15 - 0.15 * v; spin = 0.6 * (1 - v); tilt = FLAT * v; roll = v * Math.PI * 2; glow = 1.3 - 0.95 * v; // one barrel roll
+    } else if (phase === "land") { logo.position.copy(end).y -= 0.14 * out(u) + Math.sin(u * Math.PI * 2) * bounce * (1 - u); size = 1 + Math.sin(u * Math.PI) * bounce * 1.4; tilt = FLAT; glow = 0.35; }
     logo.scale.setScalar(Math.max(0.001, size));
-    logo.rotation.y = spin;
+    logo.rotation.set(tilt, spin, roll);
+    logo.userData.glow(glow);
   };
 }
 
@@ -113,6 +116,9 @@ export function start({ canvas, panes, isPaused, onStop, motion = {} }) {
   const hero = buildHero(world, { position: PERSON_POS, env, fallback: bench, fade });
   const place = flight(arc, bounce);
   const comet = tail(world, trail, bench.colors.line);
+  const tie = lasso(world, bench.colors.line);
+  const rise = motes(world, bench.colors.line, STEPS.length);
+  const coding = finale(world, bench.colors.line, bench.screen, STEPS.length);
   const hand = new THREE.Vector3(), cam = new THREE.Vector3(...FOCUS.overview.cam), look = new THREE.Vector3(...FOCUS.overview.look);
   let view = FOCUS.overview, logos = [], plates = [], flashT = 1, dirty = true, shown = "";
 
@@ -147,28 +153,32 @@ export function start({ canvas, panes, isPaused, onStop, motion = {} }) {
   function dress(snap, clock) {
     logos.forEach((logo, i) => {
       const flying = snap.stop === i, down = snap.landed[i];
-      if (flying) place(logo, i, snap, hand);
-      else {
-        logo.visible = down;
-        if (down) {
-          logo.position.copy(slot(i)).y += REST_Y + (reduced ? 0 : Math.sin(clock * 1.3 + i * 0.7) * 0.012 * pulse);
-          logo.rotation.y = reduced ? 0 : Math.sin(clock * 0.7 + i) * 0.22 * pulse;
-          logo.scale.setScalar(1);
-        }
+      if (flying) place(logo, i, snap, world.worldToLocal(hero.handPosition(hand)));
+      else { // resting: flat on its ring once landed, otherwise waiting on the desk
+        const bob = reduced ? 0 : Math.sin(clock * (down ? 1.3 : 1.1) + i * 1.7) * 0.012 * pulse;
+        logo.visible = true;
+        logo.position.copy(down ? slot(i) : SOURCES[i]).y += (down ? REST_Y : 0) + bob;
+        logo.rotation.set(down ? FLAT : 0, reduced ? 0 : Math.sin(clock * 0.5 + i) * 0.12, 0);
+        logo.scale.setScalar(down ? 1 : 0.55);
+        logo.userData.glow(down ? 0.35 : 0.1);
       }
       const lit = down || (flying && snap.reading === i); // the card being read lights its own layer at once
       plates[i].visible = lit;
-      slots[i].material.opacity = lit ? 0.8 : flying ? 0.5 + Math.sin(clock * 7) * 0.25 : 0.2;
+      slots[i].material.opacity = lit ? 0.8 : flying ? 0.5 + Math.sin(clock * 7) * 0.25 : 0.2 + (reduced ? 0 : Math.sin(clock * 2 + i * 0.7) * 0.055);
     });
   }
   function draw(dt, clock) {
     const flown = line.snapshot().stop;
-    if (line.tick(dt) === "landed") { flashT = 0; flash.position.copy(slot(flown)); } // not the highest layer: a replay lands lower down
+    const landing = line.tick(dt) === "landed";
+    if (landing) { flashT = 0; flash.position.copy(slot(flown)); } // not the highest layer: a replay lands lower down
     const snap = line.snapshot();
-    hero.update(snap, clock, dt);
+    if (landing && flown === STEPS.length - 1 && snap.landed.every(Boolean)) { hero.celebrate(); coding.start(); }
+    hero.update(snap, clock, dt, reduced, coding.tick(dt));
     scene.updateMatrixWorld();
     dress(snap, clock);
     comet(["pull", "turn", "flick"].includes(snap.phase) ? logos[snap.stop] : null);
+    tie(snap, world.worldToLocal(hero.handPosition(hand)), logos[snap.stop], camera);
+    rise(dt, snap.landed.filter(Boolean).length);
     flashT = Math.min(1, flashT + dt * 1.5);
     flash.scale.setScalar(0.7 + flashT * 1.3);
     flash.material.opacity = 0.85 * (1 - flashT);
@@ -217,12 +227,12 @@ export function start({ canvas, panes, isPaused, onStop, motion = {} }) {
   requestAnimationFrame(frame);
 
   return {
-    show(i) { view = FOCUS[STEPS[i].key]; line.show(i); hold(); },
-    overview() { view = FOCUS.overview; line.resume(); dirty = true; },
-    state: () => ({ ...line.snapshot(), landed: [...line.snapshot().landed], shown: logos.flatMap((l, i) => (l.visible ? [i] : [])) }),
-    replay(i) { line.replay(i); hold(); },
+    show(i) { view = FOCUS[STEPS[i].key]; coding.cancel(); line.show(i); hold(); },
+    overview() { view = FOCUS.overview; coding.cancel(); line.resume(); dirty = true; },
+    state: () => ({ ...line.snapshot(), landed: [...line.snapshot().landed], shown: logos.flatMap((l, i) => (l.visible && (line.snapshot().landed[i] || line.snapshot().stop === i) ? [i] : [])), finale: coding.state() }),
+    replay(i) { coding.cancel(); line.replay(i); hold(); },
     redraw() { dirty = true; },
-    seek(i, f) { line.seek(i, f); dirty = true; },
+    seek(i, f) { coding.cancel(); line.seek(i, f); dirty = true; },
     ready: () => logos.length > 0,
   };
 }
