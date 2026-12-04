@@ -18,10 +18,45 @@
 </head>
 <body>
   <a class="skip" href="#guide">Skip to the guide</a>
-  <div class="progress" aria-hidden="true"></div>
+  <div id="status" class="sr-only" role="status" aria-live="polite"></div>
 
-  <canvas id="stage" aria-hidden="true"></canvas>
-  <div id="labels" aria-hidden="true">
+  <header class="bar">
+    <a class="mark" href="#top"><img class="logo" src="brand/homeport-mark.svg" alt="" width="28" height="28">Homeport</a>
+    <button id="menu-toggle" class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    <nav id="site-nav" aria-label="Page sections">
+      <a href="#guide">Guide</a>
+      <a href="#coding-apps">Coding apps</a>
+      <a href="#watch">Watch</a>
+      <a href="game/">Game</a>
+      <a href="docs/">Docs</a>
+      <a href="#limits">Limits</a>
+    </nav>
+    <a class="btn btn-gh" href="https://github.com/veeresh-bikkaneti/antigravity-local">GitHub</a>
+    <button id="motion-toggle" class="motion" type="button" aria-pressed="false">Pause motion</button>
+  </header>
+
+  <main>
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <ul class="chips" aria-label="At a glance">
+            <li>Local model</li>
+            <li>No API key</li>
+            <li>MIT license</li>
+          </ul>
+          <h1 id="hero-title">Your coding agent, on your own machine</h1>
+          <p class="lede">Homeport runs the Google Antigravity SDK against a model on your computer, served by Ollama. Setup needs no cloud account and no API key.</p>
+          <p class="actions">
+            <a class="btn btn-primary" href="#guide">Start the guide</a>
+            <a class="btn btn-game" href="game/">&#9654; Play the game</a>
+            <a class="gh-link" href="https://github.com/veeresh-bikkaneti/antigravity-local">Code on GitHub</a>
+          </p>
+          <p class="fine">Version 1.2.4. Tested on Windows 11. macOS and Linux are not tested yet.</p>
+        </div>
+        <div class="pane-slot" id="pane-slot-hero">
+          <div id="stage-wrap">
+            <canvas id="stage" aria-hidden="true"></canvas>
+            <div id="labels" aria-hidden="true">
     <span class="tag" data-anchor="install">Install</span>
     <span class="tag" data-anchor="clone">Clone and run</span>
     <span class="tag" data-anchor="env">Environment</span>
@@ -33,61 +68,21 @@
     <span class="tag" data-anchor="onejob">One job</span>
     <span class="tag" data-anchor="apps">Coding apps</span>
   </div>
-
-  <header class="bar">
-    <a class="mark" href="#top"><img class="logo" src="brand/homeport-mark.svg" alt="" width="28" height="28">Homeport</a>
-    <nav aria-label="Page sections">
-      <a href="game/">Game</a>
-      <a href="#watch">Watch</a>
-      <a href="#guide">Guide</a>
-      <a href="#coding-apps">Coding apps</a>
-      <a href="docs/">Full guide</a>
-      <a href="#architecture">Architecture</a>
-      <a href="#limits">Limits</a>
-      <a href="#faq">Questions</a>
-      <a href="https://github.com/veeresh-bikkaneti/antigravity-local">GitHub</a>
-    </nav>
-    <button id="motion-toggle" class="motion" type="button" aria-pressed="false">Pause motion</button>
-  </header>
-
-  <main>
-    <section class="hero" id="top" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <ul class="chips" aria-label="At a glance">
-          <li>Local model</li>
-          <li>No API key</li>
-          <li>MIT license</li>
-        </ul>
-        <h1 id="hero-title">Your coding agent, on your own machine</h1>
-        <p class="lede">Homeport runs the Google Antigravity SDK against a model on your computer, served by Ollama. Setup needs no cloud account and no API key.</p>
-        <p class="actions">
-          <a class="btn btn-primary" href="#guide">Start the guide</a>
-          <a class="btn" href="docs/zero-to-coding.html">Zero to coding guide</a>
-          <a class="btn btn-game" href="game/">▶ Play the zero-to-coding game</a>
-          <a class="btn" href="https://github.com/veeresh-bikkaneti/antigravity-local">See the code on GitHub</a>
-        </p>
-        <p class="fine">Version 1.2.4. Tested on Windows 11. macOS and Linux are not tested yet.</p>
-        <div class="preflight">
-          <h2 class="preflight-title">Before you start</h2>
-          <ul>
-            <li>Windows 11 is the only system we tested natively.</li>
-            <li>About 10 GB of free disk for the 14B model, and 16 GB of RAM or more for comfort.</li>
-            <li>Python 3.11, 3.12 or 3.13, git, and <a href="https://ollama.com/download">Ollama for Windows, macOS, or Linux</a>. Step 1 shows how to install them.</li>
-            <li>Time: a few minutes of setup plus the model download, which is roughly 9 GB for the 14B model.</li>
-          </ul>
+          </div>
         </div>
-        <div class="hero-controls" role="group" aria-label="Hologram controls">
-          <button id="hero-prev" class="btn btn-hero" type="button" disabled>← Prev step</button>
-          <button id="hero-next" class="btn btn-hero" type="button">Next step →</button>
-          <button id="hero-play" class="btn btn-hero" type="button">▶ Play the assembly</button>
-          <button id="hero-replay" class="btn btn-hero" type="button" disabled>↺ Replay step</button>
-          <button id="hero-pause" class="btn btn-hero" type="button" aria-pressed="false">❚❚ Pause motion</button>
-          <button id="hero-reset" class="btn btn-hero" type="button">Reset</button>
-        </div>
-        <section class="stack-readout" aria-label="Stack readout - what the assembly is made of so far">
-          <div class="stack-head"><b>THE STACK</b><span id="stack-count">0 / 10</span></div>
-          <p class="stack-just" id="stack-just">Nothing stacked yet - layer 1 is the base.</p>
-          <ol class="stack-list" id="stack-list">
+      </div>
+      <div class="hero-controls" role="group" aria-label="Hologram controls">
+        <button id="hero-prev" class="btn btn-hero" type="button" disabled>&larr; Prev stop</button>
+        <button id="hero-next" class="btn btn-hero" type="button">Next stop &rarr;</button>
+        <button id="hero-play" class="btn btn-hero" type="button">&#9654; Play the assembly</button>
+        <button id="hero-replay" class="btn btn-hero" type="button" disabled>&#8635; Replay stop</button>
+        <button id="hero-pause" class="btn btn-hero" type="button" aria-pressed="false">&#10074;&#10074; Pause motion</button>
+        <button id="hero-reset" class="btn btn-hero" type="button">Reset</button>
+      </div>
+      <section class="stack-readout" aria-label="The ten stops - pick one to watch the hero build it">
+        <div class="stack-head"><b>THE TEN STOPS</b><span id="stack-count">0 / 10</span></div>
+        <p class="stack-just" id="stack-just">Nothing stacked yet - stop 1 is the base.</p>
+        <ol class="stack-list" id="stack-list">
             <li class="stack-item" data-layer="10"><span class="lnum">10</span><span class="lname">Coding apps</span><span class="lstate"></span><span class="llogos" aria-hidden="true"><i class="lchip">VS Code</i><i class="lchip">Continue</i><i class="lchip">Antigravity</i><img src="brand/logos/code.svg" alt="" width="16" height="16"></span></li>
             <li class="stack-item" data-layer="9"><span class="lnum">9</span><span class="lname">One job</span><span class="lstate"></span><span class="llogos" aria-hidden="true"><img src="brand/logos/html5.svg" alt="" width="16" height="16"></span></li>
             <li class="stack-item" data-layer="8"><span class="lnum">8</span><span class="lname">Launch</span><span class="lstate"></span><span class="llogos" aria-hidden="true"><i class="lchip">pi</i><i class="lchip">opencode</i><i class="lchip">Claude</i><i class="lchip">Codex</i></span></li>
@@ -99,127 +94,86 @@
             <li class="stack-item" data-layer="2"><span class="lnum">2</span><span class="lname">Clone and run</span><span class="lstate"></span><span class="llogos" aria-hidden="true"><i class="lchip">GitHub</i><i class="lchip">Python</i></span></li>
             <li class="stack-item" data-layer="1"><span class="lnum">1</span><span class="lname">Install</span><span class="lstate"></span><span class="llogos" aria-hidden="true"><i class="lchip">Python</i><img src="brand/logos/git.svg" alt="" width="16" height="16"><i class="lchip">Ollama</i></span></li>
           </ol>
-          <p class="stack-note">Pick a stop to watch it again · Drag the empty space around the drawing to orbit · Ctrl + scroll there to zoom · Scrolling the guide builds the stack too.</p>
-        </section>
-      </div>
-      <figure class="hero-art" aria-hidden="true">
-        <svg class="hero-art-svg" viewBox="0 0 520 560" xmlns="http://www.w3.org/2000/svg" focusable="false">
-        <ellipse class="ha-shadow" cx="200" cy="510" rx="160" ry="25"/>
-        <text class="ha-caption" x="200" y="552" text-anchor="middle">your machine</text>
-        <g class="ha-layer" style="--i:0">
-        <polygon class="ha-left" points="80,470 200,516 200,530 80,484"/><polygon class="ha-right" points="200,516 320,470 320,484 200,530"/><polygon class="ha-face" points="80,470 200,424 320,470 200,516"/>
-        <text class="ha-num" x="200" y="475" text-anchor="middle">1</text>
-        <path class="ha-lead" d="M314 477 H340"/>
-        <text class="ha-label" x="348" y="482">Ollama</text>
-        </g>
-        <g class="ha-layer" style="--i:1">
-        <polygon class="ha-left" points="80,424 200,470 200,484 80,438"/><polygon class="ha-right" points="200,470 320,424 320,438 200,484"/><polygon class="ha-face" points="80,424 200,378 320,424 200,470"/>
-        <text class="ha-num" x="200" y="429" text-anchor="middle">2</text>
-        <path class="ha-lead" d="M314 431 H340"/>
-        <text class="ha-label" x="348" y="436">Qwen model</text>
-        </g>
-        <g class="ha-layer" style="--i:2">
-        <polygon class="ha-left" points="80,378 200,424 200,438 80,392"/><polygon class="ha-right" points="200,424 320,378 320,392 200,438"/><polygon class="ha-face" points="80,378 200,332 320,378 200,424"/>
-        <text class="ha-num" x="200" y="383" text-anchor="middle">3</text>
-        <path class="ha-lead" d="M314 385 H340"/>
-        <text class="ha-label" x="348" y="390">Repo · run.bat</text>
-        </g>
-        <g class="ha-layer" style="--i:3">
-        <polygon class="ha-left" points="80,332 200,378 200,392 80,346"/><polygon class="ha-right" points="200,378 320,332 320,346 200,392"/><polygon class="ha-face" points="80,332 200,286 320,332 200,378"/>
-        <text class="ha-num" x="200" y="337" text-anchor="middle">4</text>
-        <path class="ha-lead" d="M314 339 H340"/>
-        <text class="ha-label" x="348" y="344">Coding app</text>
-        </g>
-        <g transform="translate(0,-46)"><!-- layers 5-8 sit one slot (46px) higher since the coding-app layer joined -->
-        <g class="ha-layer" style="--i:4">
-        <polygon class="ha-left" points="80,332 200,378 200,392 80,346"/><polygon class="ha-right" points="200,378 320,332 320,346 200,392"/><polygon class="ha-face" points="80,332 200,286 320,332 200,378"/>
-        <text class="ha-num" x="200" y="337" text-anchor="middle">5</text>
-        <path class="ha-lead" d="M314 339 H340"/>
-        <text class="ha-label" x="348" y="344">venv terminal</text>
-        </g>
-        <g class="ha-layer" style="--i:5">
-        <polygon class="ha-left" points="80,286 200,332 200,346 80,300"/><polygon class="ha-right" points="200,332 320,286 320,300 200,346"/><polygon class="ha-face" points="80,286 200,240 320,286 200,332"/>
-        <text class="ha-num" x="200" y="291" text-anchor="middle">6</text>
-        <path class="ha-lead" d="M314 293 H340"/>
-        <text class="ha-label" x="348" y="298">Agent</text>
-        </g>
-        <g class="ha-layer" style="--i:6">
-        <polygon class="ha-left" points="80,240 200,286 200,300 80,254"/><polygon class="ha-right" points="200,286 320,240 320,254 200,300"/><polygon class="ha-face" points="80,240 200,194 320,240 200,286"/>
-        <text class="ha-num" x="200" y="245" text-anchor="middle">7</text>
-        <path class="ha-lead" d="M314 247 H340"/>
-        <text class="ha-label" x="348" y="252">One job · Gate</text>
-        </g>
-        <g class="ha-layer is-top" style="--i:7">
-        <polygon class="ha-left" points="80,194 200,240 200,254 80,208"/><polygon class="ha-right" points="200,240 320,194 320,208 200,254"/><polygon class="ha-face" points="80,194 200,148 320,194 200,240"/>
-        <text class="ha-num" x="200" y="199" text-anchor="middle">8</text>
-        <path class="ha-lead" d="M314 201 H340"/>
-        <text class="ha-label" x="348" y="206">Editor</text>
-        </g>
-        </g>
-        <g class="ha-cloud">
-        <path d="M402 92c-4-22 18-38 38-30 8-18 36-20 46 0 20-2 30 18 22 32 10 10 2 28-14 28h-86c-20 0-26-24-6-30z"/>
-        <path class="ha-cut" d="M392 140 L506 52"/>
-        <text class="ha-cloud-label" x="452" y="32" text-anchor="middle">cloud: not used</text>
-        </g>
-        <path class="ha-signal" d="M62 154 V478"/>
-        <circle class="ha-dot" cx="62" cy="154" r="5"/>
-        <text class="ha-side" x="50" y="332" text-anchor="middle" transform="rotate(-90 50 332)">localhost:11434</text>
-        </svg>
-      </figure>
+        <p class="stack-note">Pick a stop to watch it again &middot; Drag the empty space in the drawing to orbit &middot; Ctrl + scroll there to zoom &middot; Scrolling the guide builds the stack too.</p>
+      </section>
     </section>
 
-    <section class="game" id="game" aria-labelledby="game-title">
-      <h2 id="game-title">Play the setup as a game</h2>
-      <p>Prefer to watch it happen? The zero-to-coding game walks the same eight steps as the guide as a side-scroller: install Ollama, pull the model, run the launcher, wire the coding-app endpoint, set up the virtual environment, chat with your agent, give it one job, and land in the editor. You collect each tool into a pocket as you clear its station, and it ends with the local model saying Hello World in the IDE.</p>
-      <p><a class="btn btn-game" href="game/">▶ Play the zero-to-coding game</a></p>
-    </section>
-
-    <section class="watch" id="watch" aria-labelledby="watch-title">
-      <h2 id="watch-title">Watch it in one minute</h2>
-      <p>Homeport on a real PC, in a minute or less: one chat goes to the local model, and you watch it arrive.</p>
-      <video controls preload="metadata" poster="media/brag.jpg" aria-describedby="watch-transcript">
-        <source src="media/brag.mp4" type="video/mp4">
-        Your browser cannot play this video. <a href="media/brag.mp4">Download the MP4</a> or read the transcript below.
-      </video>
-      <details id="watch-transcript">
-        <summary>Read the transcript</summary>
-        <p>The video has no narration. The Homeport page opens in a browser.</p>
-        <p>One chat goes through Homeport's pass-through to the model installed on this PC: "Write a Python function that reverses a string."</p>
-        <p>When the answer is done, the request shows up in the timeline.</p>
-        <p>Next, <code>help</code> goes into the command bar, and Homeport lists the commands you can type.</p>
-        <p>Last, <code>test</code> asks the loaded model to pass a small agent test. A slower PC may still be working on it when the video ends.</p>
-      </details>
-      <p class="credit">Music: "Happy Beats / Business Moves Vol. 1" by Sascha Ende (<a href="https://ende.app/en">ende.app</a>), CC BY 4.0.</p>
-    </section>
-
-    <section class="pillars" id="pillars" aria-labelledby="pillars-title">
-      <h2 id="pillars-title">Three things we care about</h2>
-      <div class="sheets">
-        <div class="sheet">
-          <svg class="sheet-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M8 22 24 9l16 13v17H8z"/><rect x="19" y="27" width="10" height="12"/><circle cx="24" cy="20" r="2.5" class="dot"/></svg>
-          <h3>It stays here</h3>
-          <p>Your code and your prompts go to a model on your own computer. Setup needs no cloud account and no API key.</p>
-        </div>
-        <div class="sheet">
-          <svg class="sheet-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M24 7 43 40H5z"/><path d="M24 19v10"/><circle cx="24" cy="34" r="1.8" class="dot"/></svg>
-          <h3>It tells you when it fails</h3>
-          <p>If a task writes no file, the tool says so instead of reporting success. The limits are on this page, with numbers.</p>
-        </div>
-        <div class="sheet">
-          <svg class="sheet-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="6" y="10" width="36" height="28" rx="2"/><path d="m13 20 6 5-6 5M23 31h11"/></svg>
-          <h3>It starts small</h3>
-          <p>One command sets it up, or run one Docker image. Both pick a free port, so nothing fights with what you already run.</p>
-        </div>
+    <section class="prep" aria-labelledby="prep-title">
+      <h2 id="prep-title">Before you start</h2>
+      <div class="prep-grid">
+        <div class="prep-item"><h3>Windows 11</h3><p>Windows 11 is the only system we tested natively.</p></div>
+        <div class="prep-item"><h3>Disk and memory</h3><p>About 10 GB of free disk for the 14B model, and 16 GB of RAM or more for comfort.</p></div>
+        <div class="prep-item"><h3>Python, Git, Ollama</h3><p>Python 3.11, 3.12 or 3.13, git, and <a href="https://ollama.com/download">Ollama for Windows, macOS, or Linux</a>. Step 1 shows how to install them.</p></div>
+        <div class="prep-item"><h3>Time</h3><p>A few minutes of setup plus the model download, which is roughly 9 GB for the 14B model.</p></div>
       </div>
     </section>
 
     <section class="guide" id="guide" aria-labelledby="guide-title">
       <div class="guide-head">
         <h2 id="guide-title">From zero to your first file</h2>
-        <p>Eight steps, in order. The drawing shows where each one happens on your machine.</p>
+        <p>Ten stops, in order. The hologram shows where each one happens on your machine.</p>
       </div>
-
-      <ol class="steps">
+      <div class="guide-grid">
+        <div class="guide-side">
+          <div class="pane-slot pane-slot-guide" id="pane-slot-guide"></div>
+          <p class="guide-note">The same hologram, parked beside the stops while you read. Scrolling a stop into view asks the hero to build it.</p>
+        </div>
+        <div class="guide-main">
+          <ol class="stop-cards">
+<li class="stop-card" data-stop="0">
+            <span class="stop-num" aria-hidden="true">1</span>
+            <div><h3>Install</h3><p>Python, Git and Ollama on your PC</p>
+            <span class="llogos" aria-hidden="true"><i class="lchip">Python</i><img src="brand/logos/git.svg" alt="" width="16" height="16"><i class="lchip">Ollama</i></span></div>
+          </li>
+<li class="stop-card" data-stop="1">
+            <span class="stop-num" aria-hidden="true">2</span>
+            <div><h3>Clone and run</h3><p>Clone from GitHub, then python run.py</p>
+            <span class="llogos" aria-hidden="true"><i class="lchip">GitHub</i><i class="lchip">Python</i></span></div>
+          </li>
+<li class="stop-card" data-stop="2">
+            <span class="stop-num" aria-hidden="true">3</span>
+            <div><h3>Environment</h3><p>Stage 1 of 5: Python venv and packages</p>
+            <span class="llogos" aria-hidden="true"><i class="lchip">Python</i></span></div>
+          </li>
+<li class="stop-card" data-stop="3">
+            <span class="stop-num" aria-hidden="true">4</span>
+            <div><h3>Server</h3><p>Stage 2 of 5: Ollama answers on :11434</p>
+            <span class="llogos" aria-hidden="true"><i class="lchip">Ollama</i></span></div>
+          </li>
+<li class="stop-card" data-stop="4">
+            <span class="stop-num" aria-hidden="true">5</span>
+            <div><h3>Homeport</h3><p>The live page about your model opens</p>
+            <span class="llogos" aria-hidden="true"><img src="brand/homeport-mark.svg" alt="" width="16" height="16"></span></div>
+          </li>
+<li class="stop-card" data-stop="5">
+            <span class="stop-num" aria-hidden="true">6</span>
+            <div><h3>Model</h3><p>Stage 3 of 5: pick a model, download only on y</p>
+            <span class="llogos" aria-hidden="true"><i class="lchip">Ollama</i><i class="lchip">Hugging Face</i></span></div>
+          </li>
+<li class="stop-card" data-stop="6">
+            <span class="stop-num" aria-hidden="true">7</span>
+            <div><h3>Context</h3><p>Stage 4 of 5: window check, optional 16K copy</p>
+            <span class="llogos" aria-hidden="true"><img src="brand/logos/context.svg" alt="" width="16" height="16"></span></div>
+          </li>
+<li class="stop-card" data-stop="7">
+            <span class="stop-num" aria-hidden="true">8</span>
+            <div><h3>Launch</h3><p>Stage 5 of 5: built-in shell, pi, opencode, codex or Claude Code</p>
+            <span class="llogos" aria-hidden="true"><i class="lchip">pi</i><i class="lchip">opencode</i><i class="lchip">Claude</i><i class="lchip">Codex</i></span></div>
+          </li>
+<li class="stop-card" data-stop="8">
+            <span class="stop-num" aria-hidden="true">9</span>
+            <div><h3>One job</h3><p>The agent writes index.html, and it is checked</p>
+            <span class="llogos" aria-hidden="true"><img src="brand/logos/html5.svg" alt="" width="16" height="16"></span></div>
+          </li>
+<li class="stop-card" data-stop="9">
+            <span class="stop-num" aria-hidden="true">10</span>
+            <div><h3>Coding apps</h3><p>VS Code, Continue, Antigravity’s terminal or your own code</p>
+            <span class="llogos" aria-hidden="true"><i class="lchip">VS Code</i><i class="lchip">Continue</i><i class="lchip">Antigravity</i><img src="brand/logos/code.svg" alt="" width="16" height="16"></span></div>
+          </li>
+</ol>
+          <div class="full-guide">
+            <h3 class="full-guide-title">The full written guide</h3>
+            <ol class="steps">
         <li class="step" id="step-1" data-step="1" data-focus="ollama">
           <h3>Install Python, Git and Ollama</h3>
           <p>Open PowerShell (Start menu, type PowerShell) and run each command on this page there. First install Python 3.12 from <a href="https://www.python.org/downloads/">python.org</a> (tick "Add python.exe to PATH") and Git from <a href="https://git-scm.com/downloads">git-scm.com</a>. Then open a new PowerShell window. <code>python --version</code> and <code>git --version</code> should each print a version.</p>
@@ -342,7 +296,9 @@ python run.py</code></pre><button class="copy" type="button" aria-label="Copy th
           <p class="time">Using LM Studio or vLLM? <a href="docs/#advanced-using-custom-research-harnesses--servers">Other backends</a>. Done for the day? <a href="docs/#stop--clean-up-teardown">Stop and clean up</a>.</p>
         </li>
       </ol>
-      <p class="zero-cta">Want something to build now? The <a href="docs/zero-to-coding.html">Zero to coding guide</a> walks through 3 end-to-end coding recipes: a FastAPI backend, unit tests for existing code, and a legacy-code refactor.</p>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section class="faq apps" id="coding-apps" aria-labelledby="apps-title">
@@ -352,7 +308,8 @@ python run.py</code></pre><button class="copy" type="button" aria-label="Copy th
       <div class="code"><pre><code>$env:OLLAMA_CONTEXT_LENGTH=65536; ollama serve</code></pre><button class="copy" type="button" aria-label="Copy command: set the Ollama context length to 65536 and start Ollama">Copy</button></div>
       <div class="code"><pre><code>OLLAMA_CONTEXT_LENGTH=65536 ollama serve</code></pre><button class="copy" type="button" aria-label="Copy command: set the Ollama context length to 65536 and start Ollama (bash)">Copy</button></div>
 
-      <details id="app-vscode">
+      <div class="apps-grid">
+<details id="app-vscode">
         <summary>VS Code: use the Ollama extension</summary>
         <p>VS Code's built-in Ollama provider is deprecated. Use the official Ollama extension instead.</p>
         <p>When you run <code>python run.py --agent ...</code>, stage 4 asks once whether to add a VS Code Chat model entry with the real context window. Nothing is written unless you answer y, and an existing file is backed up first.</p>
@@ -427,8 +384,55 @@ python run.py</code></pre><button class="copy" type="button" aria-label="Copy th
         </ol>
         <p class="time">Sources: Antigravity SDK local-models page, Ollama pi guide, Ollama VS Code guide [High]. Checked 2026-11-18.</p>
       </details>
+</div>
 
       <p>Short version with your model filled in: <code>python run.py --coding-apps</code>. <a href="docs/coding-apps.html">Full doc with every source link</a>. Not covered: Cline steps (not re-checked today), Claude Desktop, and an Antigravity command-line tool called <code>agy</code> (we found nothing).</p>
+    </section>
+
+    <div class="watch-game">
+    <section class="game" id="game" aria-labelledby="game-title">
+      <h2 id="game-title">Play the setup as a game</h2>
+      <p>Prefer to watch it happen? The zero-to-coding game walks the same ten stops as the guide as a side-scroller: install Ollama, pull the model, run the launcher, wire the coding-app endpoint, set up the virtual environment, chat with your agent, give it one job, and land in the editor. You collect each tool into a pocket as you clear its station, and it ends with the local model saying Hello World in the IDE.</p>
+      <p><a class="btn btn-game" href="game/">▶ Play the zero-to-coding game</a></p>
+    </section>
+    <section class="watch" id="watch" aria-labelledby="watch-title">
+      <h2 id="watch-title">Watch it in one minute</h2>
+      <p>Homeport on a real PC, in a minute or less: one chat goes to the local model, and you watch it arrive.</p>
+      <video controls preload="metadata" poster="media/brag.jpg" aria-describedby="watch-transcript">
+        <source src="media/brag.mp4" type="video/mp4">
+        Your browser cannot play this video. <a href="media/brag.mp4">Download the MP4</a> or read the transcript below.
+      </video>
+      <details id="watch-transcript">
+        <summary>Read the transcript</summary>
+        <p>The video has no narration. The Homeport page opens in a browser.</p>
+        <p>One chat goes through Homeport's pass-through to the model installed on this PC: "Write a Python function that reverses a string."</p>
+        <p>When the answer is done, the request shows up in the timeline.</p>
+        <p>Next, <code>help</code> goes into the command bar, and Homeport lists the commands you can type.</p>
+        <p>Last, <code>test</code> asks the loaded model to pass a small agent test. A slower PC may still be working on it when the video ends.</p>
+      </details>
+      <p class="credit">Music: "Happy Beats / Business Moves Vol. 1" by Sascha Ende (<a href="https://ende.app/en">ende.app</a>), CC BY 4.0.</p>
+    </section>
+    </div>
+
+    <section class="pillars" id="pillars" aria-labelledby="pillars-title">
+      <h2 id="pillars-title">Three things we care about</h2>
+      <div class="sheets">
+        <div class="sheet">
+          <svg class="sheet-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M8 22 24 9l16 13v17H8z"/><rect x="19" y="27" width="10" height="12"/><circle cx="24" cy="20" r="2.5" class="dot"/></svg>
+          <h3>It stays here</h3>
+          <p>Your code and your prompts go to a model on your own computer. Setup needs no cloud account and no API key.</p>
+        </div>
+        <div class="sheet">
+          <svg class="sheet-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M24 7 43 40H5z"/><path d="M24 19v10"/><circle cx="24" cy="34" r="1.8" class="dot"/></svg>
+          <h3>It tells you when it fails</h3>
+          <p>If a task writes no file, the tool says so instead of reporting success. The limits are on this page, with numbers.</p>
+        </div>
+        <div class="sheet">
+          <svg class="sheet-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="6" y="10" width="36" height="28" rx="2"/><path d="m13 20 6 5-6 5M23 31h11"/></svg>
+          <h3>It starts small</h3>
+          <p>One command sets it up, or run one Docker image. Both pick a free port, so nothing fights with what you already run.</p>
+        </div>
+      </div>
     </section>
 
     <section class="arch" id="architecture" aria-labelledby="arch-title">
@@ -446,7 +450,15 @@ python run.py</code></pre><button class="copy" type="button" aria-label="Copy th
         <figcaption>One request, start to finish. The result goes back to the model until it is done. <span class="flow-off">Cloud: not used</span></figcaption>
       </figure>
 
-      <div class="tabs" role="tablist" aria-label="Architecture diagrams">
+      <ol class="flow">
+          <li class="flow-node"><span class="flow-num" aria-hidden="true">1</span><b>You</b><span>type a request in plain English</span></li>
+          <li class="flow-node"><span class="flow-num" aria-hidden="true">2</span><b>Agent</b><span>the Antigravity SDK adds the tool list and sends it on</span></li>
+          <li class="flow-node is-local"><span class="flow-num" aria-hidden="true">3</span><b>Ollama</b><span>the model on <code>localhost:11434</code> answers with a tool call</span></li>
+          <li class="flow-node"><span class="flow-num" aria-hidden="true">4</span><b>Policy gate</b><span>checks the call before anything runs</span></li>
+          <li class="flow-node is-end"><span class="flow-num" aria-hidden="true">5</span><b>Your files</b><span>the file lands in your workspace</span></li>
+        </ol>
+        <p class="flow-cap">One request, start to finish. The result goes back to the model until it is done. <span class="flow-off">Cloud: not used</span></p>
+        <div class="tabs" role="tablist" aria-label="Architecture diagrams">
         <button role="tab" id="tab-topology" aria-controls="panel" aria-selected="true" data-src="diagrams/system-topology.html" data-title="System topology" data-note="Which parts run on your machine, and the one boundary nothing crosses.">System topology</button>
         <button role="tab" id="tab-bootstrap" aria-controls="panel" aria-selected="false" tabindex="-1" data-src="diagrams/bootstrap-workflow.html" data-title="Bootstrap workflow" data-note="What the setup command does from the first line to the chat prompt.">Bootstrap workflow</button>
         <button role="tab" id="tab-tools" aria-controls="panel" aria-selected="false" tabindex="-1" data-src="diagrams/agent-tool-execution.html" data-title="Tool-call loop" data-note="How a request becomes a file: the agent, the model, the safety policy, and your workspace.">Tool-call loop</button>
@@ -463,6 +475,7 @@ python run.py</code></pre><button class="copy" type="button" aria-label="Copy th
       </noscript>
     </section>
 
+    <div class="limits-faq">
     <section class="limits" id="limits" aria-labelledby="limits-title">
       <h2 id="limits-title">What it cannot do yet</h2>
       <p>These are measured limits from our own tests, not guesses.</p>
@@ -513,13 +526,14 @@ python run.py</code></pre><button class="copy" type="button" aria-label="Copy th
         <p>The Docker image runs on Linux and passes its tests in CI. The native setup was tested only on Windows 11. We expect macOS and Linux to work, and we have not checked.</p>
       </details>
     </section>
+    </div>
   </main>
 
   <footer>
     <p>Homeport 1.2.4, MIT license. Built on <a href="https://ollama.com">Ollama</a> and the <a href="https://github.com/google-antigravity/antigravity-sdk-python">Google Antigravity SDK</a>. Diagrams by <a href="https://github.com/tt-a1i/archify">Archify</a>. This page uses <a href="https://threejs.org">Three.js</a> and <a href="https://gsap.com">GSAP</a>. <a href="game/">Play the zero-to-coding game</a>.</p>
   </footer>
 
-  <div id="status" class="sr" role="status" aria-live="polite"></div>
+  
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>

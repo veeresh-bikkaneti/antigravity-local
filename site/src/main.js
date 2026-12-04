@@ -14,6 +14,14 @@ const root = document.documentElement;
 const status = $("#status");
 const say = (msg) => { status.textContent = ""; requestAnimationFrame(() => { status.textContent = msg; }); };
 
+/* ---- phone menu ---- */
+const menuBtn = $("#menu-toggle");
+menuBtn?.addEventListener("click", () => {
+  const open = document.body.classList.toggle("nav-open");
+  menuBtn.setAttribute("aria-expanded", String(open));
+});
+$$(".bar nav a").forEach((a) => a.addEventListener("click", () => document.body.classList.remove("nav-open")));
+
 /* ---- motion: respects the OS setting, and the visitor can pause or resume at any time ---- */
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const state = { paused: reduce.matches };
@@ -41,6 +49,7 @@ renderMotion();
 for (const box of $$(".code")) {
   const btn = $(".copy", box);
   const code = $("code", box);
+  if (!btn || !code) continue;
   btn.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(code.textContent.trim());
@@ -59,98 +68,51 @@ for (const box of $$(".code")) {
   });
 }
 
-/* ---- architecture tabs: a diagram loads only when the section is near the screen ---- */
-const tabs = $$('[role="tab"]');
-const frame = $("#diagram");
-const panel = $("#panel");
-const note = $("#diagram-note");
-const openLink = $("#diagram-open");
-let selected = tabs[0];
-let frameLoaded = false;
-
-function selectTab(tab, moveFocus = false) {
-  selected = tab;
-  for (const t of tabs) {
-    const on = t === tab;
-    t.setAttribute("aria-selected", String(on));
-    t.tabIndex = on ? 0 : -1;
-  }
-  panel.setAttribute("aria-labelledby", tab.id);
-  frame.title = `${tab.dataset.title} diagram`;
-  note.textContent = tab.dataset.note;
-  openLink.href = tab.dataset.src;
-  if (frameLoaded) frame.src = tab.dataset.src;
-  if (moveFocus) tab.focus();
-}
-tabs.forEach((tab, i) => {
-  tab.addEventListener("click", () => selectTab(tab));
-  tab.addEventListener("keydown", (e) => {
-    const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
-    if (next === undefined) return;
-    e.preventDefault();
-    selectTab(tabs[(next + tabs.length) % tabs.length], true);
-  });
-});
-new IntersectionObserver((entries, obs) => {
-  if (entries.some((e) => e.isIntersecting)) {
-    frameLoaded = true;
-    frame.src = selected.dataset.src;
-    obs.disconnect();
-  }
-}, { rootMargin: "900px 0px" }).observe($("#architecture"));
-
-/* ---- scroll story: the page works without any of this; it only adds the highlighting ---- */
-const steps = $$(".step");
+/* ---- scroll story: guide cards ask the hologram for their stop; sections only move the camera ---- */
 function activate(step) {
-  $$(".step.is-active").forEach((s) => s.classList.remove("is-active"));
+  $$(".step.is-active, .stop-card.is-active").forEach((s) => s.classList.remove("is-active"));
   step?.classList.add("is-active");
-  scene?.focus(step ? step.dataset.focus : "overview");
+  if (!step) return;
+  if (step.dataset.focus) scene?.focus(step.dataset.focus);
+  else if (step.dataset.stop !== undefined) scene?.jump(Number(step.dataset.stop));
 }
-const slide = (ox) => {
-  if (!scene) return;
-  gsap.to(scene.view, { ox, duration: isPaused() ? 0 : 1.8, ease: "sine.inOut", onUpdate: scene.refresh });
-};
-
-for (const step of steps) {
+for (const step of $$(".step, .stop-card")) {
   ScrollTrigger.create({ trigger: step, start: "top 62%", end: "bottom 38%", onToggle: (self) => { if (self.isActive) activate(step); } });
 }
-/* ---- section zoom: as each block comes into view, the camera zooms to the part
-   of the machine it is about. The guide steps above still win inside the guide.
-   Each trigger fires once when the section top crosses the line, so two sections
-   never fight over the camera. With motion paused (or reduced motion), focus()
-   jumps instead of gliding, so the text stays readable with no animation at all. ---- */
 const sectionFocus = [
-  ["#game", "person", 0],
-  [".pillars", "pillars", 0],
-  ["#limits", "cloud", 0],
-  ["#faq", "showcase", 0],
-  ["footer", "assembly", -0.24],
+  ["#game", "person"],
+  [".pillars", "pillars"],
+  ["#limits", "cloud"],
+  ["#faq", "showcase"],
+  ["footer", "assembly"],
 ];
-for (const [sel, focusName, ox] of sectionFocus) {
-  const zoom = () => { $$(".step.is-active").forEach((s) => s.classList.remove("is-active")); scene?.focus(focusName); slide(ox); };
-  ScrollTrigger.create({ trigger: sel, start: "top 55%", onEnter: zoom, onEnterBack: zoom });
+for (const [sel, focusName] of sectionFocus) {
+  const el = $(sel);
+  if (!el) continue;
+  const zoom = () => { $$(".step.is-active, .stop-card.is-active").forEach((s) => s.classList.remove("is-active")); scene?.focus(focusName); };
+  ScrollTrigger.create({ trigger: el, start: "top 55%", onEnter: zoom, onEnterBack: zoom });
 }
-ScrollTrigger.create({ trigger: ".hero", start: "top top", end: "bottom 55%", onToggle: (self) => { if (self.isActive) { activate(null); slide(-0.24); } } });
-/* Text sections dim the drawing (never fully hidden) while any of them is in view; only the hero slides it sideways. */
-const dimmers = new Set();
-function dimWhile(sel, start, onEnter) {
-  ScrollTrigger.create({ trigger: sel, start, end: "bottom 30%", onToggle: (self) => {
-    self.isActive ? dimmers.add(sel) : dimmers.delete(sel);
-    document.body.classList.toggle("dim-stage", dimmers.size > 0);
-    if (self.isActive && onEnter) onEnter();
-  } });
-}
-dimWhile(".guide", "top 70%", () => slide(0));
-dimWhile("#coding-apps", "top 85%", () => slide(0));
-dimWhile("#architecture", "top 85%", () => { $$(".step.is-active").forEach((s) => s.classList.remove("is-active")); scene?.focus("assembly"); slide(0); });
-dimWhile("#limits", "top 85%");
-dimWhile("#faq", "top 85%");
+ScrollTrigger.create({ trigger: ".hero", start: "top top", end: "bottom 55%", onToggle: (self) => { if (self.isActive) activate(null); } });
 
-/* ---- hero hologram controls + stack readout: the buttons drive the scene
-   directly, in place - they never scroll the page. Page scroll still syncs
-   the hologram through the triggers above; the two share the scene's goTo. ---- */
-// Layer labels come from steps.js - the one source of truth for the guide steps.
-const LAYER_SHORT = STEPS.map((s) => s.name);
+/* ---- one canvas, two homes: the pane starts in the hero and moves into the
+   guide's sticky slot while the guide is on screen, then moves back. The
+   scene never restarts; only the wrapper changes parent. ---- */
+const wrap = $("#stage-wrap");
+const heroSlot = $("#pane-slot-hero");
+const guideSlot = $("#pane-slot-guide");
+function movePane(toGuide) {
+  const target = toGuide ? guideSlot : heroSlot;
+  if (target && wrap && wrap.parentElement !== target) {
+    target.append(wrap);
+    scene?.redraw();
+  }
+}
+ScrollTrigger.create({
+  trigger: "#guide", start: "top 60%", end: "bottom 40%",
+  onToggle: (self) => movePane(self.isActive),
+});
+
+/* ---- hero hologram controls + stack readout ---- */
 const LAYER_NAMES = STEPS.map((s) => s.name);
 const stackList = $("#stack-list");
 const stackCount = $("#stack-count");
@@ -158,9 +120,9 @@ const stackJust = $("#stack-just");
 function updateStack({ count, top, landing, playing, event }) {
   if (!stackList) return;
   stackCount.textContent = `${count} / ${LAYER_NAMES.length}`;
-  if (landing >= 0) stackJust.innerHTML = `Now adding <b>layer ${landing + 1} · ${LAYER_SHORT[landing]}</b>…`;
-  else if (top >= 0) stackJust.innerHTML = `Just added: <b>layer ${top + 1} · ${LAYER_SHORT[top]}</b>`;
-  else stackJust.textContent = "Nothing stacked yet - layer 1 is the base.";
+  if (landing >= 0) stackJust.innerHTML = `Now adding <b>stop ${landing + 1} · ${LAYER_NAMES[landing]}</b>…`;
+  else if (top >= 0) stackJust.innerHTML = `Just added: <b>stop ${top + 1} · ${LAYER_NAMES[top]}</b>`;
+  else stackJust.textContent = "Nothing stacked yet - stop 1 is the base.";
   for (const li of $$(".stack-item", stackList)) {
     const layer = Number(li.dataset.layer) - 1;
     const st = $(".lstate", li);
@@ -174,7 +136,7 @@ function updateStack({ count, top, landing, playing, event }) {
   $("#hero-next").disabled = count >= LAYER_NAMES.length;
   $("#hero-replay").disabled = count === 0;
   $("#hero-play").textContent = playing ? "⏸ Playing - tap to stop" : "▶ Play the assembly";
-  if (event === "landed" && top >= 0) say(`Layer ${top + 1} of ${LAYER_NAMES.length} landed: ${LAYER_NAMES[top]}. ${count} layers stacked so far.`);
+  if (event === "landed" && top >= 0) say(`Stop ${top + 1} of ${LAYER_NAMES.length} landed: ${LAYER_NAMES[top]}. ${count} stops stacked so far.`);
 }
 function wireHeroControls() {
   for (const li of $$(".stack-item", stackList)) { // each stop is a button: click it to watch it again
@@ -203,7 +165,7 @@ function listStopsFlat() {
     if (logos) li.append(logos.cloneNode(true));
     list.append(li);
   }
-  $(".hero-art").after(list); // takes the old drawing's place
+  heroSlot?.append(list);
 }
 
 /* ---- the 3D drawing loads after the page has painted ---- */
@@ -213,19 +175,14 @@ async function boot() {
     const { start } = await import("./scene/index.js");
     scene = start({ canvas, tags: $$(".tag"), isPaused, onStack: updateStack });
     wireHeroControls();
-    const rect = $(".guide").getBoundingClientRect();
-    const inGuide = rect.top < innerHeight * 0.7 && rect.bottom > innerHeight * 0.3;
-    scene.view.ox = inGuide ? 0.2 : -0.24;
-    scene.refresh();
-    scene.focus($(".step.is-active")?.dataset.focus ?? "overview");
     ScrollTrigger.refresh();
-    root.classList.add("has-3d"); // the flat hero drawing steps aside on wide screens
+    root.classList.add("has-3d");
   } catch (err) {
     console.warn("The 3D drawing is unavailable; the page still works without it.", err);
-    canvas.remove();
-    $("#labels")?.remove();
+    wrap?.remove();
+    guideSlot?.remove();
     listStopsFlat();
-    root.classList.add("no-3d"); // keep the flat hero drawing; hide controls that would do nothing
+    root.classList.add("no-3d");
     $$(".hero-controls .btn").forEach((b) => { b.disabled = true; });
   }
 }
@@ -235,7 +192,7 @@ else setTimeout(boot, 300);
 /* ---- reveal: sections ease in the first time they reach the screen.
    Skipped entirely for reduced motion, so nothing ever starts hidden. ---- */
 if (!reduce.matches && "IntersectionObserver" in window) {
-  const items = $$(".sheet, .flow-node, .game, .watch, .limits li, .faq details");
+  const items = $$(".panel, .flow-node, .game, .watch, .limits li, .faq details, .stop-card, .pillar, .prep-item");
   items.forEach((el) => el.setAttribute("data-reveal", ""));
   root.classList.add("reveal");
   const io = new IntersectionObserver((entries) => {
@@ -244,4 +201,45 @@ if (!reduce.matches && "IntersectionObserver" in window) {
     }
   }, { rootMargin: "0px 0px -8% 0px" });
   items.forEach((el) => io.observe(el));
+}
+
+/* ---- architecture tabs: a diagram loads only when the section is near the screen ---- */
+const tabs = $$('[role="tab"]');
+const frame = $("#diagram");
+if (tabs.length && frame) {
+  const panel = $("#panel");
+  const note = $("#diagram-note");
+  const openLink = $("#diagram-open");
+  let selected = tabs[0];
+  let frameLoaded = false;
+  function selectTab(tab, moveFocus = false) {
+    selected = tab;
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+    }
+    panel.setAttribute("aria-labelledby", tab.id);
+    frame.title = `${tab.dataset.title} diagram`;
+    note.textContent = tab.dataset.note;
+    openLink.href = tab.dataset.src;
+    if (frameLoaded) frame.src = tab.dataset.src;
+    if (moveFocus) tab.focus();
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => selectTab(tab));
+    tab.addEventListener("keydown", (e) => {
+      const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (next === undefined) return;
+      e.preventDefault();
+      selectTab(tabs[(next + tabs.length) % tabs.length], true);
+    });
+  });
+  new IntersectionObserver((entries, obs) => {
+    if (entries.some((e) => e.isIntersecting)) {
+      frameLoaded = true;
+      frame.src = selected.dataset.src;
+      obs.disconnect();
+    }
+  }, { rootMargin: "900px 0px" }).observe($("#architecture"));
 }

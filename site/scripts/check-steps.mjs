@@ -100,6 +100,16 @@ if (hopsStart < 0 || orderStart <= hopsStart) {
   });
 }
 
+
+// --- logo3d: every stop names the one 3D logo the hero pulls, and a named mark must exist ---
+for (const step of STEPS) {
+  expect(typeof step.logo3d === "string" && step.logo3d.length > 0, `site/src/steps.js: stop "${step.key}" has no logo3d`);
+  if (step.logo3d && !step.logo3d.startsWith("txt:")) {
+    const file = step.logo3d === "homeport" ? ["public", "brand", "homeport-mark.svg"] : ["public", "brand", "logos", `${step.logo3d}.svg`];
+    expect(existsSync(join(siteRoot, ...file)), `site/${file.join("/")}: logo3d listed by stop "${step.key}" is missing`);
+  }
+}
+
 // --- verdict ---
 if (problems.length) {
   console.error(`check-steps: ${problems.length} drift problem(s) with the guide steps:`);

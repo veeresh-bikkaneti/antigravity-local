@@ -1,11 +1,15 @@
-// The home page hologram: wires the bench, cards and hero to the timeline, and owns the camera and loop.
+// The home page hologram: wires the vortex bench, the logo flights and the
+// hero to the timeline, and owns the camera and the loop. The canvas lives in
+// a framed pane (the hero's, then the guide's - main.js moves the wrapper),
+// so the renderer is sized to that pane, never to the window. Scrolling only
+// moves the camera focus or, on a guide card, asks for that stop; it never
+// restarts a stop or un-lands a logo by itself.
 import * as THREE from "three";
 import { STEPS } from "../steps.js";
 import { buildBench, slabEdge } from "./bench.js";
-import { buildCards } from "./cards.js";
+import { buildFlights } from "./cards.js";
 import { buildHero } from "./hero.js";
-import { cardFace, iconTile } from "./logos.js";
-import { buildStage, selectiveBloom } from "./stage.js";
+import { buildStage } from "./stage.js";
 import { createTimeline } from "./timeline.js";
 
 // What each guide step and page section does: `stop` builds that stop; `turn` and `zoom` nudge the camera.
@@ -25,7 +29,7 @@ const FOCUS = {
   showcase: { turn: 0.25, zoom: 1.05 },
   assembly: { all: true, turn: 0, zoom: 1 },
 };
-const LOOK = new THREE.Vector3(0.6, 1.95, 0), DISTANCE = 7.8, HEIGHT = 0.1;
+const LOOK = new THREE.Vector3(0.35, 1.7, 0), DISTANCE = 6.9, HEIGHT = 0.35;
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
 /** The camera: eases toward the focused view, plus whatever the visitor dragged or zoomed. */
@@ -63,7 +67,7 @@ function orbit(canvas, drag, changed) {
   }, { passive: false });
 }
 
-/** Names beside the slabs, one per placed stop. */
+/** Names beside the ring layers, one per placed stop, positioned inside the pane. */
 function tagPlacer(tags, camera) {
   const at = new THREE.Vector3();
   return (snap, width, height) => {
@@ -103,7 +107,7 @@ function director({ line, rig, isPaused, emit }) {
       line.ready();
       if (wanted !== null) line.setPlaced(wanted);
       else if (isPaused()) line.setPlaced(STEPS.length);
-      else line.jump(4); // the mockup opens mid-build, with Homeport on its way
+      else line.jump(4); // opens mid-build, with Homeport on its way
       emit("ready");
     },
     focus(name) {
@@ -126,13 +130,11 @@ function director({ line, rig, isPaused, emit }) {
 }
 
 export function start({ canvas, tags, isPaused, onStack }) {
-  const { renderer, scene, env, camera } = buildStage(canvas); // throws without WebGL; main.js handles that
-  const bloom = selectiveBloom(renderer, scene, camera);
+  const stage = buildStage(canvas); // throws without WebGL; main.js handles that
+  const { scene, env, camera } = stage;
   const line = createTimeline({ count: STEPS.length, reduced: matchMedia("(prefers-reduced-motion: reduce)").matches });
   const rig = cameraRig(camera);
   const placeTags = tagPlacer(tags, camera);
-  const view = { ox: -0.24 };
-  const wide = matchMedia("(min-width: 62em)");
   const hand = new THREE.Vector3();
   let parts = null, dirty = true, width = 1, height = 1;
 
@@ -144,29 +146,22 @@ export function start({ canvas, tags, isPaused, onStack }) {
   const direct = director({ line, rig, isPaused, emit });
 
   const heroLoaded = new Promise((done) => { parts = { hero: buildHero(scene, env, done) }; });
-  Promise.all([Promise.all(STEPS.map(iconTile)), heroLoaded]).then(([tiles]) => {
-    parts.bench = buildBench(scene, tiles);
-    parts.cards = buildCards(scene, STEPS.map((s, i) => cardFace(s, i, tiles[i])));
+  Promise.all([heroLoaded, buildFlights(scene)]).then(([, flights]) => {
+    parts.bench = buildBench(scene, STEPS.map((s) => s.name));
+    parts.flights = flights;
     direct.begin();
   });
 
-  function applyView() {
-    camera.aspect = width / height;
-    // Wide screens slide the bench right of the text; narrow ones lift it above the text.
-    camera.setViewOffset(width, height, (wide.matches ? view.ox : 0) * width, (wide.matches ? 0 : 0.22) * height, width, height);
-    camera.updateProjectionMatrix();
+  // The pane owns the size: hero pane or guide pane, whichever currently holds the canvas.
+  function resize() {
+    const host = canvas.parentElement;
+    if (!host) return;
+    width = Math.max(1, host.clientWidth); height = Math.max(1, host.clientHeight);
+    stage.setSize(width, height);
     dirty = true;
   }
-  function resize() {
-    width = Math.max(1, innerWidth); height = Math.max(1, innerHeight);
-    const ratio = Math.min(devicePixelRatio || 1, 1.75);
-    renderer.setPixelRatio(ratio);
-    renderer.setSize(width, height, false);
-    bloom.setSize(width, height, ratio);
-    applyView();
-  }
+  new ResizeObserver(resize).observe(canvas.parentElement);
   addEventListener("resize", resize);
-  wide.addEventListener("change", applyView);
   resize();
   orbit(canvas, rig.drag, () => { dirty = true; });
 
@@ -178,10 +173,11 @@ export function start({ canvas, tags, isPaused, onStack }) {
     rig.place(still ? 1 : Math.min(1, dt * 2.5));
     parts.hero.update(snap, clock, dt);
     scene.updateMatrixWorld();
-    parts.cards.update(snap, parts.hero.handPosition(hand), camera, clock);
+    parts.hero.handPosition(hand);
+    parts.flights.update(snap, hand, clock);
     parts.bench.update(snap, clock, dt);
     placeTags(snap, width, height);
-    bloom.render();
+    stage.render();
   }
   let last = performance.now() / 1000, clock = 0;
   function frame(ms) {
@@ -189,12 +185,12 @@ export function start({ canvas, tags, isPaused, onStack }) {
     const t = ms / 1000, dt = clamp(t - last, 0, 0.05);
     last = t;
     const still = isPaused();
-    if (!parts.bench || document.hidden || (still && !dirty)) return;
+    if (!parts?.bench || document.hidden || (still && !dirty)) return;
     dirty = false;
     clock += still ? 0 : dt;
     draw(still ? 0 : dt, clock, still);
   }
   requestAnimationFrame(frame);
 
-  return { ...direct, view, redraw() { dirty = true; }, refresh: applyView };
+  return { ...direct, redraw() { dirty = true; } };
 }

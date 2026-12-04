@@ -64,3 +64,14 @@ export function cardFace(stop, i, tile) {
   c.fillText(line, 250, y);
   return cv;
 }
+
+/** One name chip drawn on its own canvas: the top face of the 3D name tiles the hero pulls. */
+export function chipTile(name) {
+  const [cv, c] = sheet(512, 320);
+  box(c, 10, 10, 492, 300, 40, "rgba(10, 34, 40, .96)");
+  let px = 92;
+  do { c.font = `700 ${px--}px sans-serif`; } while (c.measureText(name).width > 430 && px > 20);
+  c.fillStyle = INK; c.textAlign = "center"; c.textBaseline = "middle";
+  c.fillText(name, 256, 168);
+  return cv;
+}
