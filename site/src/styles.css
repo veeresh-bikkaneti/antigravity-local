@@ -241,6 +241,11 @@ header { background: var(--solid); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .hero { padding: 28px 0 20px; border-top: 0; }
 .hero > * { min-width: 0; }
+.ha-face { fill: var(--panel-2); stroke: var(--holo); stroke-width: 1.5; }
+.ha-num, .ha-label { fill: var(--text); font: 600 21px var(--body); }
+.ha-num { font-family: var(--mono); font-size: 19px; }
+.ha-lead { stroke: var(--flag); stroke-width: 1.5; fill: none; }
+.ha-caption { fill: var(--muted); font: 500 17px var(--mono); }
 .hero-art { display: none; margin: 0; } html.no-3d .hero-art { display: block; } .hero-art svg { width: 100%; height: auto; }
 html.no-3d .deck { display: none; }
 html.no-3d .hero-controls, html.no-3d .stack-readout { display: none; }

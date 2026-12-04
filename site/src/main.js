@@ -6,6 +6,7 @@ import "./styles.css";
 // hologram feel, tuned for this page
 const motion = { fade: 0.42, arc: 1.15, camera: 3.2, pulse: 1.7, bounce: 0.06, trail: 16 };
 import { STEPS } from "./steps.js";
+import { drawHeroStill } from "./hero-still.js";
 import { markHtml } from "./stage-icons.js";
 import { start } from "./scene/index.js";
 
@@ -106,6 +107,8 @@ function paint({ stop, landed }) {
     el.classList.toggle("now", i === stop);
   });
 }
+drawHeroStill();
+
 function boot() {
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");

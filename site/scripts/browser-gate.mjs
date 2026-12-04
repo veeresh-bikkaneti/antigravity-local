@@ -8,6 +8,7 @@ import { existsSync } from "node:fs";
 import { extname, join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { STEPS } from "../src/steps.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const dist = resolve(here, "../dist");
@@ -95,6 +96,35 @@ for (const vp of VIEWPORTS) {
     console.log(`${tag}: opens the game page`);
     await ctx.close();
   }
+}
+
+// Without WebGL the hero shows a still of the pyramid: ten readable labels, Install at the bottom.
+for (const vp of VIEWPORTS) {
+  const tag = `home-no-3d@${vp.name}`;
+  const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
+  await ctx.addInitScript(() => {
+    const real = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return /webgl/.test(kind) ? null : real.call(this, kind, ...rest); };
+  });
+  const page = await ctx.newPage();
+  await page.goto(base + "/index.html", { waitUntil: "networkidle" });
+  await page.waitForFunction(() => document.documentElement.classList.contains("no-3d"), null, { timeout: 10000 })
+    .catch(() => problems.push(`${tag}: the page never switched to no-3d`));
+  const labels = await page.evaluate(() => {
+    const lum = (rgb) => rgb.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const bg = lum([42, 60, 75]); // the lightest surface behind a label (--panel-2)
+    return [...document.querySelectorAll(".hero-art .ha-label")].map((el) => {
+      const box = el.getBoundingClientRect(), fill = getComputedStyle(el).fill.match(/[0-9]+/g).slice(0, 3).map(Number);
+      return { text: el.textContent, y: box.top, seen: box.width > 0 && box.left >= 0 && box.right <= innerWidth, size: box.height, contrast: (lum(fill) + 0.05) / (bg + 0.05) };
+    });
+  });
+  const wanted = STEPS.map((s) => s.name).join("|");
+  const got = [...labels].sort((a, b) => b.y - a.y).map((l) => l.text).join("|");
+  if (got !== wanted) problems.push(`${tag}: labels bottom to top are "${got}", want "${wanted}"`);
+  for (const l of labels) if (!l.seen || l.size < 11 || l.contrast < 4.5) problems.push(`${tag}: label not legible ${JSON.stringify(l)}`);
+  await page.locator(".hero-art").screenshot({ path: join(shots, `home-no-3d-${vp.name}.png`) });
+  console.log(`${tag}: ${labels.length} labels checked`);
+  await ctx.close();
 }
 
 await browser.close();
