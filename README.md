@@ -72,10 +72,10 @@ chmod +x run.sh && ./run.sh
 **Searching Hugging Face.** Pick the Hugging Face row and type words instead of a tag (for example `fast coder`) to see the most downloaded GGUF models with their badges. Pick one and it goes through the same quant picker and `Download? [y/N]` gate as a typed tag. Answers are cached for 24 hours, a busy Hub (HTTP 429) is waited out politely, and offline you get one warning line and your installed and curated models. `HF_TOKEN` is used only if it is already in your environment, and is never written anywhere. Picture, video and sound models get their own menu section: on a Mac, Ollama can run `x/z-image-turbo` and `x/flux2-klein` (the 9B Klein is non-commercial); elsewhere we list Hugging Face repos and tell you they need a separate runtime. `--scan-library` also lists models read off ollama.com/library. That page is HTML with no stable markup, so treat it as fragile.
 
 #### What the 1-command bootstrap does automatically:
-1. Hardware & Inventory Inspection: Probes dedicated GPU VRAM (via `nvidia-smi` / Apple Silicon) and System RAM. Checks local Ollama inventory first to reuse existing weights with **zero downloads**.
-2. Model Matching: Shows a short menu of installed and newer candidate models (see "Pick your model" above), or with `--yes` (which never downloads) ranks your installed models (Qwen3, Devstral, gpt-oss, Nanbeige, DeepSeek, Qwen 2.5 Coder, Command-R, Codestral, GLM-4 and friends) and picks the most capable one your hardware can run.
-3. Virtual Environment Setup: Creates isolated `venv`, installs `requirements.txt`, and generates `.env` if missing.
-4. Ollama auto-start: Pings `http://127.0.0.1:11434`. If down, launches `ollama serve` in the background. Then Homeport starts, the live page about your model (not with `--monitor`, `--no-monitor` or an OpenAI-compatible server).
+1. Virtual Environment Setup: Creates isolated `venv`, installs `requirements.txt`, and generates `.env` if missing.
+2. Ollama auto-start: Pings `http://127.0.0.1:11434`. If down, launches `ollama serve` in the background. Then Homeport starts, the live page about your model (not with `--monitor`, `--no-monitor` or an OpenAI-compatible server).
+3. Model: Hardware & Inventory Inspection: Probes dedicated GPU VRAM (via `nvidia-smi` / Apple Silicon) and System RAM. Checks local Ollama inventory first to reuse existing weights with **zero downloads**. It then shows a short menu of installed and newer candidate models (see "Pick your model" above), or with `--yes` (which never downloads) ranks your installed models (Qwen3, Devstral, gpt-oss, Nanbeige, DeepSeek, Qwen 2.5 Coder, Command-R, Codestral, GLM-4 and friends) and picks the most capable one your hardware can run.
+4. Context Window: Reads the window your model really runs with and, on a real terminal, may offer a copy with a larger one. The copy reuses your weights.
 5. Autonomous Verification (real terminal only): Asks the local agent to create `workspace/index.html` with its built-in tool calling.
 6. Interactive Shell (real terminal only): Drops you into a `You >` chat where you can ask your local agent to write code or inspect files.
 
@@ -196,7 +196,7 @@ When setup finishes, LEVEL CLEAR lists Model, Agent, Context, Log, and Next. Con
 9. **One job**: the agent writes workspace/index.html → the file is checked → You > chat
 10. **Coding apps**: list the apps → point yours at the same model → Editor chat >
 
-The run ends with the local model saying Hello World.
+The game ends with the local model saying Hello World.
 
 Each station is guarded by the system it sets up, and clearing it drops that system's tool into a pocket that fills up to POCKET FULL. The game is a documentation walkthrough: it shows the real commands and the real flow, but it does not run Ollama, pull a model, or write a file for you. To actually set up, run the one command above.
 

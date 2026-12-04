@@ -110,7 +110,7 @@ h3 { font: 700 19px var(--body); margin: 0 0 6px; }
 .tag.warn { color: #f2b450; border-color: rgba(242,180,80,.5); }
 .app p { margin: 0; color: var(--muted); font-size: 15px; }
 
-/* watch + game side by side */
+/* watch, then game */
 .duo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 [id] { scroll-margin-top: 90px; }
 .video { aspect-ratio: 16/9; border-radius: var(--radius); border: 1px solid var(--edge); background: #050807; display: grid; place-items: center; font: 800 44px var(--display); color: #f2a33a; letter-spacing: .06em; }
