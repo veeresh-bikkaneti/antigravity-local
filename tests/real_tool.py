@@ -11,7 +11,8 @@ import sys
 import unittest
 
 SKIP_ENV = "AGL_SKIP_REAL_TOOLS"
-EVENTS = ("subprocess.Popen", "os.system", "os.startfile")
+# event name -> which audit argument names the program
+EVENTS = {"subprocess.Popen": 1, "os.system": 0, "os.startfile": 0, "os.exec": 0, "os.spawn": 1, "os.posix_spawn": 0}
 
 offences = []
 _allowed = [0]
@@ -23,7 +24,7 @@ class RealProcessStart(RuntimeError):
 
 def _audit(event, args):
     if event in EVENTS and not _allowed[0]:
-        what = f"{event}: {args[1] if event == 'subprocess.Popen' else args[0]}"
+        what = f"{event}: {args[EVENTS[event]]}"
         offences.append(what)
         raise RealProcessStart(f"{what} (use a fake, or mark the test @real_tool)")
 
