@@ -153,6 +153,9 @@ def offer(workspace, *, app, files, is_tracked, input_fn, out, now=None):
             f"Run `git rm --cached {CHECKPOINT.as_posix()}` (this keeps your file), add .agl/ to .gitignore, "
             "then run this again. Nothing was written.")
         return
+    if files.leaves_folder(ck_path, ws):
+        out(f"       Not changed: {ck_path} points outside the project folder. Nothing was written.")
+        return
     stamp = now or datetime.datetime.now().astimezone().isoformat(timespec="seconds")
     changes, rows, broken, over_limit = _plan(ws, files, stamp, app)
     if over_limit:

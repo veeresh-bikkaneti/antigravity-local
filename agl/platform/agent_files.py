@@ -123,6 +123,11 @@ def git_tracks(workspace, rel):
     return done.returncode == 0
 
 
+def leaves_folder(path, folder):
+    """True when `path`'s folder, with every link followed, is not inside `folder`. A write there would leave it."""
+    return not Path(path).parent.resolve().is_relative_to(Path(folder).resolve())
+
+
 def backup_path(target):
     """A backup name that never overwrites an earlier backup."""
     base = Path(str(target) + BACKUP_SUFFIX)
