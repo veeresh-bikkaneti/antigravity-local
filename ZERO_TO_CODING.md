@@ -145,9 +145,9 @@ The bootstrap takes about 3 minutes the first time, not counting any model downl
      ```
 5. Wait. The middle of the run is quiet, because the packages install silently. It looks stuck, but it isn't. On Windows the first run took a few minutes, so go make a coffee.
 
-The bootstrap creates your Python virtual environment, installs dependencies, configures `.env`, checks that Ollama answers, and runs a short demo that writes `workspace/index.html`. You should see four numbered stages, `[1/4]` to `[4/4]`, and `System Online: Autonomous Agent Ready!` near the end. A lot of HTML scrolls past while the model writes the demo page, and that is normal. You then land at a `You >` chat prompt. Type `exit` for now. Section 4 shows how to use it properly.
+The bootstrap creates your Python virtual environment, installs dependencies, configures `.env`, checks that Ollama answers, and runs a short demo that writes `workspace/index.html`. You should see five steps, each in its own frame (Environment, Server, Model, Context, Launch), and `System Online: Autonomous Agent Ready!` near the end. A lot of HTML scrolls past while the model writes the demo page, and that is normal. You then land at a `You >` chat prompt. Type `exit` for now. Section 4 shows how to use it properly.
 
-When the model menu shows up, each row has a speed word: Fast (fits in your graphics card), Moderate (part runs on the CPU) or Slow (mostly CPU). It is an estimate from size and memory, and `tools` or `chat only` tells you whether the model can edit files. Enter keeps the model marked `current`. The README has a sample menu.
+When the model menu shows up, each row says how the model fits: `fits GPU` (fits in your graphics card), `part on CPU` or `mostly CPU`. It is an estimate from size and memory, and `edits files` or `chat only` tells you whether the model can change files. Enter keeps the model marked `current`. The README has a sample menu.
 
 If Ollama isn't installed, the bootstrap says so. Go back to Step 1.
 

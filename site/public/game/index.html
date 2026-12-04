@@ -177,6 +177,7 @@ a.cbtn{display:inline-flex;align-items:center;justify-content:center;text-decora
 .hoop.current .bigsym .symback{stroke:var(--amber)}
 .hoop .dropitem{opacity:0}
 .hoop.current .dropitem{animation:dropIn 1.05s cubic-bezier(.25,1.1,.4,1) .2s both}
+#hoop5.current .dropitem{animation-delay:1.8s} /* the menu shows first; the download crate is the after-y beat */
 @keyframes dropIn{0%{opacity:0;transform:translateY(-118px)}55%{opacity:1;transform:translateY(5px)}75%{transform:translateY(-7px)}100%{opacity:1;transform:translateY(0)}}
 
 /* ===== the pocket: inventory of collected tools, under the big screen ===== */
@@ -364,7 +365,7 @@ body.motion-off .blockcursor,body.motion-off .bulb,body.motion-off .bob-anim,bod
     <a class="tb-link exit-link" href="../#guide">Guide</a>
     <span class="tb-current" aria-current="page">Game</span>
   </nav>
-  <div class="stage" id="stage" tabindex="0" role="application" aria-label="You are the player, over a person's shoulder at his desk. His computer is projected on the big screen in front of him, which fills the frame: a Mario-style level with a start line, ten hoops in order, and a finish flag at the Editor. The runner on the screen is Muse — a rounded cream plush character with a smooth face plate, glossy black eyes, pink blush cheeks, stubby arms and short legs with rounded feet. Each hoop shows the big symbol of the system it touches, and clearing a hoop collects that tool into the pocket under the screen. At the finish the view switches to the IDE, with all eight tools ready and the local model saying Hello, World. One Play button runs the whole level.">
+  <div class="stage" id="stage" tabindex="0" role="application" aria-label="You are the player, over a person's shoulder at his desk. His computer is projected on the big screen in front of him, which fills the frame: a Mario-style level with a start line, ten hoops in order, and a finish flag at the Editor. The runner on the screen is Muse — a rounded cream plush character with a smooth face plate, glossy black eyes, pink blush cheeks, stubby arms and short legs with rounded feet. Each hoop shows the big symbol of the system it touches, and clearing a hoop collects that tool into the pocket under the screen. At the finish the view switches to the IDE, with all ten tools ready and the local model saying Hello, World. One Play button runs the whole level.">
     <div class="slide-text">
       <p class="kicker" id="stKicker"></p>
       <h1 class="pixel" id="stHead"></h1>
@@ -376,7 +377,7 @@ body.motion-off .blockcursor,body.motion-off .bulb,body.motion-off .bob-anim,bod
     <!-- every command, BIG and readable, with its result -->
     <div class="command-bar" aria-label="The command he is running now, shown big">
       <div class="cmd-label"><span id="cmdLabel">He types — <b>the command</b></span><span id="cmdWhere"></span></div>
-      <div class="cmd-text"><span class="prompt">C:\&gt;</span> <span id="cmdTyped"></span><span class="blockcursor" aria-hidden="true"></span></div>
+      <div class="cmd-text"><span class="prompt" id="cmdPrompt">C:\&gt;</span> <span id="cmdTyped"></span><span class="blockcursor" aria-hidden="true"></span></div>
       <div class="cmd-result" id="cmdResult" aria-live="polite"></div>
     </div>
 
@@ -491,7 +492,7 @@ body.motion-off .blockcursor,body.motion-off .bulb,body.motion-off .bob-anim,bod
               <span><b>qwen2.5-coder:14b</b> · the local model</span>
               <span class="loc">running on this PC via Ollama — no cloud</span>
             </div>
-            <div class="ide-promptline"><span class="prompt">CodeAgent [You] &gt;</span> say hello to the world</div>
+            <div class="ide-promptline"><span class="prompt">Editor chat &gt;</span> say hello to the world</div>
             <div class="ide-hello"><span id="ideHello"></span><span class="blockcursor" aria-hidden="true"></span></div>
             <p class="ide-note">The payoff: everything Muse collected on the run — the three installs, the CLI, the environment, the server, Homeport, the model, its window, the Agent, the file, your editor — is in the pocket and loaded here, ready. This is what the whole level was for.</p>
             <p class="ide-note"><strong>Watch it work:</strong> after step 2, <code>python run.py</code> also starts Homeport, a live page that shows your model at work. <code>--no-monitor</code> skips it and <code>--monitor</code> shows it in the terminal. <a href="../docs/homeport.html" target="_blank" rel="noopener">Homeport guide</a></p>
@@ -656,7 +657,7 @@ var HOPS=[
   cmd:'workspace/index.html is written and checked',where:'run.bat does this; nothing to type',auto:true,result:'✓ CHECKED: the file is in the workspace. Last: your coding apps.'},
  {short:'Coding apps',step:10,scene:'apps',hoop:'CODING APPS',sub:'FINISH · your editor',head:['Bank it.','Code it.'],
   kicker:'Checkpoint 10 · Coding apps',
-  arrow:'list the apps → point yours at the same model → CodeAgent [You] >',
+  arrow:'list the apps → point yours at the same model → Editor chat >',
   body:'Afterwards, point VS Code, Continue, Antigravity’s terminal or your own code at the same model. The Editor door blasts open with the local model ready to code.',
   cmd:'python run.py --coding-apps',where:'prints the steps for each app',result:'✓ LEVEL CLEAR: +10,000. Pocket full: all ten tools collected. The POV switches to the IDE and the local model says “Hello, World!”'}
 ];
@@ -674,10 +675,8 @@ var PROPS=[
  '<g class="bob-anim"><path d="M-8 128 h16 v26 h14 l-22 26 l-22 -26 h14Z" fill="#ffa11f"/></g>'+
  '<rect x="-42" y="196" width="84" height="42" fill="#1a1406" stroke="#ffa11f" stroke-width="2"/><path d="M-42 210 H42" stroke="#7a5410" stroke-width="2"/>'+
  '<g transform="translate(-88 196)"><ellipse cx="0" cy="0" rx="13" ry="15" fill="#faf6ec" stroke="#8a7f6c" stroke-width="1.4"/><ellipse cx="-12" cy="-12" rx="4.5" ry="7" fill="#f3e9d2" stroke="#8a7f6c"/><ellipse cx="12" cy="-12" rx="4.5" ry="7" fill="#f3e9d2" stroke="#8a7f6c"/><circle cx="-4.5" cy="-2" r="1.8" fill="#26262a"/><circle cx="4.5" cy="-2" r="1.8" fill="#26262a"/></g>',
- /* 3 model pull: a branch overhead the crate drops from + the 9 GB crate on a conveyor */
- '<path d="M-124 100 Q0 82 124 100" fill="none" stroke="#4a3820" stroke-width="5"/><circle cx="-58" cy="92" r="6" fill="#7a5410"/><circle cx="44" cy="88" r="7" fill="#7a5410"/><circle cx="88" cy="96" r="5" fill="#7a5410"/>'+
- '<g stroke="#2c2c26" stroke-width="5"><line x1="-96" y1="222" x2="96" y2="222"/></g><g fill="#4c4c44"><circle cx="-76" cy="229" r="4.5"/><circle cx="-38" cy="229" r="4.5"/><circle cx="0" cy="229" r="4.5"/><circle cx="38" cy="229" r="4.5"/><circle cx="76" cy="229" r="4.5"/></g>'+
- '<g class="destruct"><g class="cratebody"><rect x="-52" y="152" width="104" height="66" rx="4" fill="#1a1406" stroke="#ffa11f" stroke-width="2.4"/><text x="0" y="180" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffa11f" font-family="monospace">qwen2.5-coder</text><text x="0" y="197" text-anchor="middle" font-size="10" fill="#e8e8e2" font-family="monospace">:14b · ~9 GB</text></g><path class="crack crack1" d="M-30 154 l10 16 l-8 12 l12 14" fill="none" stroke="#ffb84d" stroke-width="2.2"/><path class="crack crack2" d="M28 156 l-8 18 l10 12 l-6 16 M-4 152 l2 20" fill="none" stroke="#ffb84d" stroke-width="2.2"/></g><g class="rubble"><rect x="-56" y="222" width="26" height="10" fill="#241a08" stroke="#7a5410"/><rect x="-24" y="226" width="20" height="8" fill="#241a08" stroke="#7a5410"/><rect x="8" y="223" width="24" height="9" fill="#241a08" stroke="#7a5410"/><rect x="36" y="227" width="16" height="7" fill="#241a08" stroke="#7a5410"/></g>',
+ /* 3 the model menu: Enter keeps the installed pick; the crate is a download, so it waits for y */
+ '<g class="destruct"><g class="cratebody"><rect x="-84" y="150" width="168" height="52" rx="5" fill="#101010" stroke="#ffa11f" stroke-width="2.2"/><rect x="-80" y="156" width="160" height="14" rx="2" fill="#2a1e06"/><text x="-76" y="166" font-size="9" fill="#ffa11f" font-family="monospace">&gt; installed pick</text><text x="76" y="166" text-anchor="end" font-size="8" fill="#7fe0b2" font-family="monospace">Enter keeps</text><text x="-76" y="181" font-size="9" fill="#e8e8e2" font-family="monospace">  other installed</text><text x="76" y="181" text-anchor="end" font-size="8" fill="#8f8f89" font-family="monospace">on disk</text><text x="-76" y="195" font-size="9" fill="#e8e8e2" font-family="monospace">  a download</text><text x="76" y="195" text-anchor="end" font-size="8" fill="#8f8f89" font-family="monospace">asks y</text></g><path class="crack crack1" d="M-30 152 l10 16 l-8 12 l12 14" fill="none" stroke="#ffb84d" stroke-width="2.2"/><path class="crack crack2" d="M28 200 l-8 -18 l10 -12 l-6 -16" fill="none" stroke="#ffb84d" stroke-width="2.2"/></g><g class="rubble"><rect x="-96" y="226" width="22" height="9" fill="#241a08" stroke="#7a5410"/><rect x="76" y="227" width="20" height="8" fill="#241a08" stroke="#7a5410"/></g>',
  /* 4 serve: the mast + signal */
  '<line x1="58" y1="238" x2="58" y2="128" stroke="#4c4c44" stroke-width="4"/><line x1="38" y1="238" x2="58" y2="206" stroke="#4c4c44" stroke-width="3"/><line x1="78" y1="238" x2="58" y2="206" stroke="#4c4c44" stroke-width="3"/>'+
  '<g class="waves" fill="none" stroke="#ffa11f" stroke-width="2.4"><path d="M44 116 a20 20 0 0 1 28 0"/><path d="M34 104 a34 34 0 0 1 48 0"/><circle cx="58" cy="126" r="4" fill="#ffa11f" stroke="none"/></g>'+
@@ -690,10 +689,13 @@ var PROPS=[
  /* 6 agent: desk + monitor */
  '<rect x="-58" y="204" width="116" height="9" fill="#3a2c17"/><rect x="-48" y="213" width="7" height="25" fill="#2b2010"/><rect x="41" y="213" width="7" height="25" fill="#2b2010"/>'+
  '<rect x="-32" y="146" width="64" height="48" rx="5" fill="#101010" stroke="#ffa11f" stroke-width="2"/><text x="0" y="168" text-anchor="middle" font-size="11" fill="#7fe0b2" font-family="monospace">prompt</text><text x="0" y="184" text-anchor="middle" font-size="11" fill="#ffa11f" font-family="monospace">{ tools }</text><rect x="-4" y="194" width="8" height="7" fill="#2b2b26"/>',
- /* 7 the call: the wire, strung to a mini Ollama Core tower */
- '<path d="M-124 148 Q0 112 92 146" fill="none" stroke="#4c4c44" stroke-width="3.4"/><path d="M-124 148 Q0 112 92 146" fill="none" stroke="#ffa11f" stroke-width="1.4" stroke-dasharray="5 7" opacity=".55"/>'+
- '<g fill="#ffa11f" opacity=".7"><circle cx="-72" cy="132" r="3"/><circle cx="-24" cy="122" r="3"/><circle cx="26" cy="124" r="3"/><circle cx="66" cy="136" r="3"/></g>'+
- '<rect x="84" y="164" width="54" height="56" rx="5" fill="#101010" stroke="#ffa11f" stroke-width="2.2"/><circle cx="95" cy="177" r="2.8" fill="#7fe0b2"/><text x="111" y="198" text-anchor="middle" font-size="8.5" font-weight="700" fill="#ffa11f" font-family="monospace">OLLAMA</text><text x="111" y="210" text-anchor="middle" font-size="7.5" fill="#8f8f89" font-family="monospace">CORE · :11434</text>',
+ /* 7 Homeport: a wire into a small page window that shows the mark, on a free port */
+ '<path d="M-124 148 Q-96 206 -68 190" fill="none" stroke="#ffa11f" stroke-width="2.2" stroke-dasharray="5 7" opacity=".7"/>'+
+ '<rect x="-8" y="222" width="8" height="14" fill="#8f8f89"/><rect x="-26" y="234" width="44" height="4" fill="#8f8f89"/>'+
+ '<rect x="-68" y="154" width="128" height="70" rx="6" fill="#f3e9d2" stroke="#8f8f89" stroke-width="2"/><rect x="-67" y="155" width="126" height="15" rx="5" fill="#101010"/>'+
+ '<circle cx="-59" cy="163" r="2.4" fill="#ff5347"/><circle cx="-51" cy="163" r="2.4" fill="#ffa11f"/><circle cx="-43" cy="163" r="2.4" fill="#7fe0b2"/><text x="10" y="166" text-anchor="middle" font-size="8.5" fill="#e8e8e2" font-family="monospace">Homeport</text>'+
+ '<g transform="translate(-62 174) scale(1.2)"><rect x="2" y="4" width="28" height="24" rx="4" fill="#0f1714" stroke="#0f8a6a" stroke-width="2"/><circle cx="6.5" cy="8" r="1.2" fill="#0f8a6a"/><circle cx="10" cy="8" r="1.2" fill="#0f8a6a" opacity=".6"/><path d="M7 14.5l4 3.5-4 3.5" fill="none" stroke="#3fcf9f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="15" y="12.5" width="8" height="7" rx="1" fill="#e39a2d"/><rect x="15.5" y="23" width="7" height="1.6" rx=".8" fill="#e39a2d" opacity=".4"/></g><path d="M-16 183 H48 M-16 193 H36" stroke="#8f8f89" stroke-width="3.4"/>'+
+ '<rect x="-18" y="201" width="68" height="17" rx="4" fill="#ffa11f"/><text x="16" y="213" text-anchor="middle" font-size="10" font-weight="700" fill="#101010" font-family="monospace">free port</text>',
  /* 8 workspace write: folder + the real page */
  '<path d="M-56 196 h34 l8 10 h42 v34 h-112Z" fill="#7a5410"/><path d="M-56 206 h112 v30 a4 4 0 0 1 -4 4 h-104 a4 4 0 0 1 -4 -4Z" fill="#ffa11f" opacity=".28"/>'+
  '<g transform="rotate(-5)"><rect x="-24" y="140" width="50" height="60" rx="3" fill="#f3e9d2"/><path d="M-16 154 H18 M-16 164 H18 M-16 174 L8 174" stroke="#8a7f6c" stroke-width="2.4"/><text x="1" y="192" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5a4028" font-family="monospace">index.html</text></g>',
@@ -716,16 +718,16 @@ var SYMBOLS=[
  '<rect x="-24" y="-18" width="48" height="36" rx="5" fill="#0d0800" stroke="#ffa11f" stroke-width="2.6"/><text x="0" y="3" text-anchor="middle" font-size="16" font-weight="700" fill="#7fe0b2" font-family="monospace">&gt;_</text><text x="0" y="15" text-anchor="middle" font-size="7" fill="#ffa11f" font-family="monospace">run.bat</text>',
  /* 2 · Ollama: the llama, big */
  '<ellipse cx="-13" cy="-14" rx="5" ry="8.5" fill="#f3e9d2" stroke="#8a7f6c" stroke-width="1.4"/><ellipse cx="13" cy="-14" rx="5" ry="8.5" fill="#f3e9d2" stroke="#8a7f6c" stroke-width="1.4"/><ellipse cx="0" cy="1" rx="15.5" ry="17.5" fill="#faf6ec" stroke="#8a7f6c" stroke-width="1.6"/><circle cx="-5.5" cy="-1" r="2.1" fill="#26262a"/><circle cx="5.5" cy="-1" r="2.1" fill="#26262a"/><ellipse cx="0" cy="8" rx="6.5" ry="5" fill="#f3e9d2"/><circle cx="-2.4" cy="7.6" r="1.1" fill="#8a7f6c"/><circle cx="2.4" cy="7.6" r="1.1" fill="#8a7f6c"/>',
- /* 3 · the model: the glowing 9 GB crate */
- '<g fill="#ffb84d"><circle cx="-24" cy="-18" r="2.4"/><circle cx="24" cy="-14" r="2"/><circle cx="21" cy="19" r="2.4"/><circle cx="-22" cy="16" r="2"/></g><rect x="-19" y="-15" width="38" height="30" rx="3" fill="#1a1406" stroke="#ffa11f" stroke-width="2.6"/><path d="M-19 -4 H19" stroke="#7a5410" stroke-width="2"/><text x="0" y="9" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffa11f" font-family="monospace">9 GB</text>',
+ /* 3 · the model: the menu, with the installed pick marked */
+ '<rect x="-21" y="-17" width="42" height="34" rx="4" fill="#101010" stroke="#ffa11f" stroke-width="2.4"/><rect x="-16" y="-11" width="32" height="8" rx="2" fill="#7a5410"/><path d="M-12 -7 H10 M-12 3 H8 M-12 10 H12" stroke="#7fe0b2" stroke-width="2.4"/>',
  /* 4 · serve the network: the server stack, live */
  '<rect x="-20" y="-17" width="40" height="14" rx="3" fill="#101010" stroke="#ffa11f" stroke-width="2.4"/><rect x="-20" y="3" width="40" height="14" rx="3" fill="#101010" stroke="#ffa11f" stroke-width="2.4"/><circle cx="-13" cy="-10" r="2.6" fill="#7fe0b2"/><circle cx="-13" cy="10" r="2.6" fill="#7fe0b2"/><path d="M-4 -10 H13 M-4 10 H13" stroke="#4c4c44" stroke-width="2.6"/>',
  /* 5 · endpoint config: the plug */
  '<g transform="rotate(-18)"><rect x="-8.5" y="-4" width="17" height="19" rx="3.5" fill="#e8e8e2"/><rect x="-5.5" y="-14" width="4.4" height="11" fill="#9c9c96"/><rect x="1.5" y="-14" width="4.4" height="11" fill="#9c9c96"/><path d="M0 15 v5 q0 8 -9 10" fill="none" stroke="#ffa11f" stroke-width="3.2"/></g>',
  /* 6 · the Agent: the bot head */
  '<line x1="0" y1="-13" x2="0" y2="-21" stroke="#ffa11f" stroke-width="2.4"/><circle cx="0" cy="-23" r="3.2" fill="#ffa11f"/><rect x="-17" y="-13" width="34" height="27" rx="8" fill="#101010" stroke="#ffa11f" stroke-width="2.4"/><circle cx="-6.5" cy="0" r="2.7" fill="#7fe0b2"/><circle cx="6.5" cy="0" r="2.7" fill="#7fe0b2"/><path d="M-5.5 7.5 Q0 10.5 5.5 7.5" fill="none" stroke="#7fe0b2" stroke-width="2" stroke-linecap="round"/>',
- /* 7 · the call: out to the core, back as a tool_call */
- '<path d="M-15 1 a15 15 0 0 1 23 -11" fill="none" stroke="#ffa11f" stroke-width="3"/><path d="M10 -15 l0 8 l-8 -3" fill="#ffa11f"/><path d="M15 -1 a15 15 0 0 1 -23 11" fill="none" stroke="#7fe0b2" stroke-width="3"/><path d="M-10 15 l0 -8 l8 3" fill="#7fe0b2"/>',
+ /* 7 · Homeport: its mark */
+ '<g transform="scale(1.35) translate(-16 -16)"><rect x="2" y="4" width="28" height="24" rx="4" fill="#0f1714" stroke="#0f8a6a" stroke-width="2"/><circle cx="6.5" cy="8" r="1.2" fill="#0f8a6a"/><circle cx="10" cy="8" r="1.2" fill="#0f8a6a" opacity=".6"/><path d="M7 14.5l4 3.5-4 3.5" fill="none" stroke="#3fcf9f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="15" y="12.5" width="8" height="7" rx="1" fill="#e39a2d"/><rect x="15.5" y="23" width="7" height="1.6" rx=".8" fill="#e39a2d" opacity=".4"/></g>',
  /* 8 · workspace write: the file */
  '<path d="M-12 -18 h15 l9 9 v27 h-24 Z" fill="#f3e9d2"/><path d="M3 -18 v9 h9" fill="#d9cdb2"/><path d="M-6 -2 H7 M-6 4 H7 M-6 10 L2 10" stroke="#8a7f6c" stroke-width="2.2"/>',
  /* 9 · the Editor: the code window */
@@ -737,7 +739,7 @@ var SYMBOLS=[
    when the hoop becomes current, and the plush collects them as he jumps through. */
 var DROPITEMS={
  0:'<g class="dropitem"><g fill="#ffb84d"><circle cx="-26" cy="104" r="2.6"/><circle cx="-10" cy="92" r="2"/><circle cx="8" cy="98" r="2.8"/><circle cx="24" cy="108" r="2.2"/><circle cx="0" cy="116" r="2"/><circle cx="-18" cy="124" r="2.2"/><circle cx="17" cy="130" r="2.4"/></g><rect x="-18" y="140" width="36" height="27" rx="3" fill="#1a1406" stroke="#ffa11f" stroke-width="2.2"/><text x="0" y="157" text-anchor="middle" font-size="8" font-weight="700" fill="#ffa11f" font-family="monospace">OLLAMA</text></g>',
- 5:'<g class="dropitem"><g fill="#ffb84d"><circle cx="-24" cy="100" r="2.4"/><circle cx="-6" cy="90" r="2"/><circle cx="12" cy="96" r="2.6"/><circle cx="26" cy="106" r="2.2"/><circle cx="-14" cy="118" r="2"/></g><rect x="-17" y="132" width="34" height="26" rx="3" fill="#1a1406" stroke="#ffa11f" stroke-width="2.2"/><text x="0" y="149" text-anchor="middle" font-size="8.5" font-weight="700" fill="#ffa11f" font-family="monospace">9 GB</text></g>'
+ 5:'<g class="dropitem"><rect x="-62" y="206" width="124" height="32" rx="4" fill="#1a1406" stroke="#ffa11f" stroke-width="2.2"/><text x="0" y="219" text-anchor="middle" font-size="9" font-weight="700" fill="#ffa11f" font-family="monospace">after y: download</text><text x="0" y="232" text-anchor="middle" font-size="8.5" fill="#e8e8e2" font-family="monospace">qwen2.5-coder:14b ~9 GB</text></g>'
 };
 
 /* ================= the guards: one enemy per station, built from that station's system =================
@@ -760,8 +762,8 @@ var ENEMIES=[
  '<g class="enemy">'+tele(94,124)+eshadow(94)+'<rect x="72" y="162" width="44" height="54" rx="9" fill="#171512" stroke="#ffa11f" stroke-width="2.2"/><circle cx="86" cy="182" r="3.4" fill="#ff5347"/><circle cx="102" cy="182" r="3.4" fill="#ff5347"/><path d="M84 198 h20" stroke="#ff5347" stroke-width="2.6" stroke-linecap="round"/><path d="M72 178 L54 196" stroke="#171512" stroke-width="9" stroke-linecap="round"/><g transform="translate(50 200) rotate(-24)"><rect x="-7" y="0" width="14" height="17" rx="3" fill="#e8e8e2"/><rect x="-4.6" y="-8" width="3.6" height="9" fill="#9c9c96"/><rect x="1" y="-8" width="3.6" height="9" fill="#9c9c96"/></g><rect x="79" y="216" width="10" height="9" fill="#26241f"/><rect x="99" y="216" width="10" height="9" fill="#26241f"/></g>',
  /* 5 · the Loose Prompt — a wisp of uncompiled words, floating at the Agent desk */
  '<g class="enemy">'+tele(88,116)+eshadow(88)+'<g class="bob-anim"><path d="M88 138 l9 12 l13 -3 l-4 13 l11 7 l-12 6 l3 13 l-13 -4 l-7 11 l-7 -11 l-13 4 l3 -13 l-12 -6 l11 -7 l-4 -13 l13 3Z" fill="#1d1607" stroke="#ffa11f" stroke-width="2.2"/><circle cx="81" cy="164" r="3.2" fill="#ff5347"/><circle cx="95" cy="164" r="3.2" fill="#ff5347"/><path d="M80 178 q8 -5 16 0" fill="none" stroke="#ff5347" stroke-width="2.4" stroke-linecap="round"/></g></g>',
- /* 6 · the Firewall Imp on the wire — it blocks the call until it is grappled aside */
- '<g class="enemy">'+tele(90,118)+eshadow(90)+'<path d="M68 156 l-5 -13 l13 7 M112 156 l5 -13 l-13 7" fill="#ff5347"/><rect x="66" y="156" width="48" height="60" rx="6" fill="#1c0f08" stroke="#ff5347" stroke-width="2.4"/><path d="M66 176 h48 M66 195 h48 M84 156 v20 M97 176 v19 M79 195 v21" stroke="#7a2d20" stroke-width="1.8"/><circle cx="82" cy="167" r="3.2" fill="#ff5347"/><circle cx="98" cy="167" r="3.2" fill="#ff5347"/><path d="M80 206 l6 -5 l7 5 l7 -5" fill="none" stroke="#ff5347" stroke-width="2.4" stroke-linejoin="round"/><rect x="73" y="216" width="10" height="9" fill="#26241f"/><rect x="97" y="216" width="10" height="9" fill="#26241f"/></g>',
+ /* 6 · the Busy Port imp, squatting by the page until it is bounced */
+ '<g class="enemy">'+tele(94,130)+eshadow(94)+'<path d="M80 168 l-5 -14 l14 8 M108 168 l5 -14 l-14 8" fill="#ff5347"/><rect x="74" y="166" width="40" height="50" rx="11" fill="#1c0f08" stroke="#ff5347" stroke-width="2.4"/><circle cx="86" cy="182" r="3.2" fill="#ff5347"/><circle cx="102" cy="182" r="3.2" fill="#ff5347"/><rect x="78" y="193" width="32" height="13" rx="2" fill="#101010" stroke="#ff5347"/><text x="94" y="202.5" text-anchor="middle" font-size="8" font-weight="700" fill="#ff5347" font-family="monospace">BUSY</text><rect x="80" y="216" width="10" height="9" fill="#26241f"/><rect x="98" y="216" width="10" height="9" fill="#26241f"/></g>',
  /* 7 · the file checker shield bot — it does not fight, it inspects */
  '<g class="enemy">'+tele(92,122)+eshadow(92)+'<rect x="72" y="160" width="42" height="56" rx="9" fill="#171512" stroke="#9c9c96" stroke-width="2.2"/><circle cx="85" cy="180" r="3.2" fill="#ffa11f"/><circle cx="101" cy="180" r="3.2" fill="#ffa11f"/><path d="M84 196 h18" stroke="#9c9c96" stroke-width="2.4" stroke-linecap="round"/><path d="M64 166 h20 v30 a10 12 0 0 1 -20 0Z" fill="#241c08" stroke="#ffa11f" stroke-width="2.4"/><text x="74" y="186" text-anchor="middle" font-size="10" font-weight="700" fill="#ffa11f" font-family="monospace">§</text><g class="perm-stamp"><rect x="46" y="128" width="86" height="23" rx="3" fill="none" stroke="#7fe0b2" stroke-width="2.6" transform="rotate(-7 89 140)"/><text x="89" y="145" text-anchor="middle" font-size="12.5" font-weight="700" fill="#7fe0b2" font-family="monospace" transform="rotate(-7 89 140)">CHECKED</text></g><rect x="79" y="216" width="10" height="9" fill="#26241f"/><rect x="97" y="216" width="10" height="9" fill="#26241f"/></g>',
  /* 8 · THE WARDEN — the Editor door's miniboss. Three tells, then it goes down. */
@@ -894,7 +896,7 @@ function iconSVG(i){
    '<rect x="4" y="4.5" width="16" height="6.5" rx="1.5" fill="#101010" stroke="#ffa11f" stroke-width="1.6"/><rect x="4" y="13" width="16" height="6.5" rx="1.5" fill="#101010" stroke="#ffa11f" stroke-width="1.6"/><circle cx="7.5" cy="7.7" r="1.2" fill="#7fe0b2"/><circle cx="7.5" cy="16.2" r="1.2" fill="#7fe0b2"/>',
    '<rect x="8.5" y="9" width="7" height="7" rx="1.6" fill="#e8e8e2"/><path d="M10 9 V5.5 M14 9 V5.5" stroke="#9c9c96" stroke-width="1.8"/><path d="M12 16 v2.5 q0 2.5 -3 2.5" fill="none" stroke="#ffa11f" stroke-width="1.7"/>',
    '<rect x="5" y="8.5" width="14" height="10.5" rx="3" fill="#101010" stroke="#ffa11f" stroke-width="1.6"/><path d="M12 8.5 V5" stroke="#ffa11f" stroke-width="1.6"/><circle cx="12" cy="3.8" r="1.4" fill="#ffa11f"/><circle cx="9.3" cy="13" r="1.2" fill="#7fe0b2"/><circle cx="14.7" cy="13" r="1.2" fill="#7fe0b2"/><path d="M9.8 16.2 Q12 17.4 14.2 16.2" stroke="#7fe0b2" fill="none" stroke-width="1.3"/>',
-   '<path d="M5.5 10 a6.8 6.8 0 0 1 10 -4.4" fill="none" stroke="#ffa11f" stroke-width="1.7"/><path d="M16 2.8 v3.2 h-3.2" fill="#ffa11f"/><path d="M18.5 14 a6.8 6.8 0 0 1 -10 4.4" fill="none" stroke="#7fe0b2" stroke-width="1.7"/><path d="M8 21.2 v-3.2 h3.2" fill="#7fe0b2"/>',
+   '<g transform="scale(.75)"><rect x="2" y="4" width="28" height="24" rx="4" fill="#0f1714" stroke="#0f8a6a" stroke-width="2"/><circle cx="6.5" cy="8" r="1.2" fill="#0f8a6a"/><circle cx="10" cy="8" r="1.2" fill="#0f8a6a" opacity=".6"/><path d="M7 14.5l4 3.5-4 3.5" fill="none" stroke="#3fcf9f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="15" y="12.5" width="8" height="7" rx="1" fill="#e39a2d"/><rect x="15.5" y="23" width="7" height="1.6" rx=".8" fill="#e39a2d" opacity=".4"/></g>',
    '<path d="M7 3.5 h6.5 L18 8 v12.5 H7 Z" fill="#f3e9d2"/><path d="M13.5 3.5 V8 H18" fill="#d9cdb2"/><path d="M9.5 12 H15.5 M9.5 15 H15.5" stroke="#8a7f6c" stroke-width="1.4"/>',
    '<rect x="3.5" y="5" width="17" height="14" rx="2" fill="#101010" stroke="#7fe0b2" stroke-width="1.6"/><text x="12" y="15.5" text-anchor="middle" font-size="7" font-weight="700" fill="#7fe0b2" font-family="monospace">&lt;/&gt;</text>',
    '<rect x="3.5" y="5" width="17" height="14" rx="2" fill="#101010" stroke="#ffa11f" stroke-width="1.6"/><path d="M3.5 9 H20.5 M7 13 H14 M7 16 H17" stroke="#7fe0b2" stroke-width="1.5"/>'
@@ -1070,6 +1072,7 @@ function renderText(){
   elCounter.textContent=pad(cur+1)+' / '+pad(HOPS.length);
   elCmdWhere.textContent=h.where;
   document.getElementById('cmdLabel').innerHTML=h.auto?'The bootstrap runs — <b>you watch</b>':'You type — <b>the command</b>';
+  document.getElementById('cmdPrompt').hidden=!!h.auto;
   elCmdResult.textContent='';
   if(resultTimer)clearTimeout(resultTimer);
   typeInto(elTyped,h.arrow,22);
@@ -1175,6 +1178,9 @@ function replayLeg(i){
   clearTimers(); hideIDE(); hideResults(); dismissTitle();
   encounterArmed=true; replaysUsed++;
   resetStation(i);
+  /* a jump forward counts the skipped stops as cleared: lit road, tools in the pocket */
+  for(var j=0;j<i;j++){ hoopEls[j].classList.add('lit'); farcEls[j].classList.add('lit'); markGot(j); }
+  visited=Math.max(visited,i-1);
   uncollect(i); /* replaying the leg empties that pocket slot until he collects it again */
   if(i===0){ arrive(0,0); return; }
   cur=i;
@@ -1368,7 +1374,7 @@ function throwHit(i,enemy,cb){
   if(anim)anim.onfinish=fin;
   setTimeout(fin,760);
 }
-/* the packet's round trip: Muse → the Ollama Core → back, changed — a tool_call now */
+/* the packet's round trip: Muse → the Homeport page → back, changed */
 function packetRoundTrip(cb){
   var v=viewport.getBoundingClientRect(), a=mavatar.getBoundingClientRect();
   var f=document.createElement('div'); f.className='packet-fly'; viewport.appendChild(f);
