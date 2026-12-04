@@ -42,10 +42,6 @@ class Drawing(unittest.TestCase):
         self.assertRegex(narrow, r"\.guide \{ grid-template-columns: minmax\(0,1fr\); }")
         self.assertRegex(narrow, r"\.guide \.deck \{ position: sticky;")
 
-    def test_cloud_label_is_clear_of_the_editor_label(self):
-        shift = float(re.search(r'<g transform="translate\(0,(-\d+)\)"><!-- layers 5-8', HOME).group(1))
-        self.assertGreaterEqual(abs(text_y(HOME, "Editor") + shift - text_y(HOME, "cloud: not used")), 60)
-
     def test_the_caption_is_inside_the_drawing(self):
         height = float(re.search(r'class="ha-svg|class="hero-art-svg" viewBox="0 0 \d+ (\d+)"', HOME).group(1))
         self.assertLessEqual(text_y(HOME, "your machine"), height - 5)

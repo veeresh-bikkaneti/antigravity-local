@@ -72,10 +72,10 @@ chmod +x run.sh && ./run.sh
 **Searching Hugging Face.** Pick the Hugging Face row and type words instead of a tag (for example `fast coder`) to see the most downloaded GGUF models with their badges. Pick one and it goes through the same quant picker and `Download? [y/N]` gate as a typed tag. Answers are cached for 24 hours, a busy Hub (HTTP 429) is waited out politely, and offline you get one warning line and your installed and curated models. `HF_TOKEN` is used only if it is already in your environment, and is never written anywhere. Picture, video and sound models get their own menu section: on a Mac, Ollama can run `x/z-image-turbo` and `x/flux2-klein` (the 9B Klein is non-commercial); elsewhere we list Hugging Face repos and tell you they need a separate runtime. `--scan-library` also lists models read off ollama.com/library. That page is HTML with no stable markup, so treat it as fragile.
 
 #### What the 1-command bootstrap does automatically:
-1. Hardware & Inventory Inspection: Probes dedicated GPU VRAM (via `nvidia-smi` / Apple Silicon) and System RAM. Checks local Ollama inventory first to reuse existing weights with **zero downloads**.
-2. Model Matching: Shows a short menu of installed and newer candidate models (see "Pick your model" above), or with `--yes` (which never downloads) ranks your installed models (Qwen3, Devstral, gpt-oss, Nanbeige, DeepSeek, Qwen 2.5 Coder, Command-R, Codestral, GLM-4 and friends) and picks the most capable one your hardware can run.
-3. Virtual Environment Setup: Creates isolated `venv`, installs `requirements.txt`, and generates `.env` if missing.
-4. Ollama auto-start: Pings `http://127.0.0.1:11434`. If down, launches `ollama serve` in the background.
+1. Virtual Environment Setup: Creates isolated `venv`, installs `requirements.txt`, and generates `.env` if missing.
+2. Ollama auto-start: Pings `http://127.0.0.1:11434`. If down, launches `ollama serve` in the background. Then Homeport starts, the live page about your model (not with `--monitor`, `--no-monitor` or an OpenAI-compatible server).
+3. Model: Hardware & Inventory Inspection: Probes dedicated GPU VRAM (via `nvidia-smi` / Apple Silicon) and System RAM. Checks local Ollama inventory first to reuse existing weights with **zero downloads**. It then shows a short menu of installed and newer candidate models (see "Pick your model" above), or with `--yes` (which never downloads) ranks your installed models (Qwen3, Devstral, gpt-oss, Nanbeige, DeepSeek, Qwen 2.5 Coder, Command-R, Codestral, GLM-4 and friends) and picks the most capable one your hardware can run.
+4. Context Window: Reads the window your model really runs with and, on a real terminal, may offer a copy with a larger one. The copy reuses your weights.
 5. Autonomous Verification (real terminal only): Asks the local agent to create `workspace/index.html` with its built-in tool calling.
 6. Interactive Shell (real terminal only): Drops you into a `You >` chat where you can ask your local agent to write code or inspect files.
 
@@ -111,7 +111,7 @@ If a better model fits your PC, that row says **best fit**. Your current model h
 
 ### What you see while it sets up
 
-Setup runs five steps: Environment, Server, Model, Context, and Launch. Each step is its own frame. The title is 72 columns, `Homeport setup`, with `step N of 5` on the right. LEVEL CLEAR puts `all done` there instead. Under the title is a 75-column rule, then the five names. A check is a finished step. A filled dot is the step you are on. An empty dot is still ahead. The line under the strip says what this step is doing.
+Setup runs five steps: Environment, Server, Model, Context, and Launch. Homeport, a live page about your model, starts right after Server and before Model. Each step is its own frame. The title is 72 columns, `Homeport setup`, with `step N of 5` on the right. LEVEL CLEAR puts `all done` there instead. Under the title is a 75-column rule, then the five names. A check is a finished step. A filled dot is the step you are on. An empty dot is still ahead. The line under the strip says what this step is doing.
 
 ```
  ◆ Homeport setup                                            step 2 of 5
@@ -129,7 +129,7 @@ Once Ollama answers, `run.py` also starts [Homeport](docs/HOMEPORT.md), a live p
 Homeport is running at http://127.0.0.1:11436. Type stop there, or run python homeport.py stop, to end it.
 ```
 
-The browser opens once per Homeport start, and a second run reuses the same Homeport. `--no-monitor` skips it for one run. `--monitor` draws the terminal deck in this window until Ctrl+C instead, and skips the model picker. The port is whichever was free, so trust the line over the example.
+The browser opens once per Homeport start, and a second run reuses the same Homeport. `--no-monitor` skips it for one run, and a server that is not Ollama (an OpenAI-compatible one) skips it too. `--monitor` draws the terminal deck in this window until Ctrl+C instead, and skips the model picker. The port is whichever was free, so trust the line over the example.
 
 The model step opens with `Pick the model your coding agent will use`, then the list above. Pick a download and you get the size, how much disk is free, a quant line, and a license line. Then it asks. The question ends in `[y/N]`.
 
@@ -185,16 +185,18 @@ When setup finishes, LEVEL CLEAR lists Model, Agent, Context, Log, and Next. Con
 
 [Play the zero-to-coding game](https://veeresh-bikkaneti.github.io/antigravity-local/game/) on the project site. It is a side-scrolling walkthrough of the same setup, in ten stops in order:
 
-1. Install Python, Git and Ollama
-2. Clone and run the bootstrap: one command does stops 3 to 9
-3. Environment: the Python venv, packages and `.env`
-4. Server: Ollama answers on `:11434`
-5. Homeport: the live page about your model opens
-6. Model: pick one; nothing downloads until you type `y`
-7. Context: the window check, with an optional larger copy
-8. Launch: the built-in shell, or another agent with `--agent`
-9. One job: the agent writes `workspace/index.html` and the file is checked
-10. Coding apps: point your editor at the same model. It ends with the local model saying Hello World
+1. **Install Python, Git and Ollama**: install Python, Git and Ollama → check the version → the engine is in
+2. **Clone and run the bootstrap**: clone the repo → run.bat spins the wheel → it runs stops 3 to 9, you answer the model menu
+3. **Environment**: a private Python folder → .env, if it is missing → the packages
+4. **Server**: check :11434 → start Ollama if it is down → the signal is up
+5. **Homeport**: a free port → a live page → the terminal prints its address
+6. **Model**: a short menu → Enter keeps the pick → it downloads only after y
+7. **Context**: read the real window → maybe offer a larger copy → same weights
+8. **Launch**: start the built-in shell → or add --agent for another one
+9. **One job**: the agent writes workspace/index.html → the file is checked → You > chat
+10. **Coding apps**: list the apps → point yours at the same model → Editor chat >
+
+The game ends with the local model saying Hello World.
 
 Each station is guarded by the system it sets up, and clearing it drops that system's tool into a pocket that fills up to POCKET FULL. The game is a documentation walkthrough: it shows the real commands and the real flow, but it does not run Ollama, pull a model, or write a file for you. To actually set up, run the one command above.
 
@@ -251,7 +253,7 @@ Forgot the container name? `docker ps` lists running ones, then `docker stop <id
 
 Short on time? [docs/coding-apps.md](docs/coding-apps.md) has one section per app, and `python run.py --coding-apps` prints a summary.
 
-Ollama holds the model. Every tool below just knocks on its door at `http://localhost:11434` (the OpenAI-style address is `http://localhost:11434/v1`). So the order is always the same: start Ollama, run `ollama list`, and copy the model name exactly as it prints, for example `qwen2.5:14b`. Then pick your editor.
+Ollama holds the model. Every tool below just knocks on its door at `http://127.0.0.1:11434` (the OpenAI-style address is `http://127.0.0.1:11434/v1`). So the order is always the same: start Ollama, run `ollama list`, and copy the model name exactly as it prints, for example `qwen2.5:14b`. Then pick your editor.
 
 *Agent facts checked on Nov. 14, 2026, editor extension routes on Nov. 4, 2026. These tools rename their settings often. If a label differs from what you see, follow the linked guide.*
 
@@ -319,7 +321,7 @@ function claude-local {
     $dir = Join-Path $HOME ".claude-local"; New-Item -ItemType Directory -Force $dir | Out-Null
     $env:CLAUDE_CONFIG_DIR = $dir
     $env:CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST = "1"
-    $env:ANTHROPIC_BASE_URL = "http://localhost:11434"
+    $env:ANTHROPIC_BASE_URL = "http://127.0.0.1:11434"
     $env:ANTHROPIC_AUTH_TOKEN = "ollama"
     $env:ANTHROPIC_API_KEY = ""; $env:CLAUDE_CODE_USE_BEDROCK = ""; $env:CLAUDE_CODE_USE_VERTEX = ""; $env:CLAUDE_CODE_USE_FOUNDRY = ""
     $env:ANTHROPIC_DEFAULT_OPUS_MODEL = $Model; $env:ANTHROPIC_DEFAULT_SONNET_MODEL = $Model
@@ -340,7 +342,7 @@ claude-local() {
   ( # a subshell: every export below dies with it, so nothing needs restoring
     export CLAUDE_CONFIG_DIR="$HOME/.claude-local"; mkdir -p "$CLAUDE_CONFIG_DIR"
     export CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST=1
-    export ANTHROPIC_BASE_URL="http://localhost:11434" ANTHROPIC_AUTH_TOKEN=ollama
+    export ANTHROPIC_BASE_URL="http://127.0.0.1:11434" ANTHROPIC_AUTH_TOKEN=ollama
     export ANTHROPIC_API_KEY="" CLAUDE_CODE_USE_BEDROCK="" CLAUDE_CODE_USE_VERTEX="" CLAUDE_CODE_USE_FOUNDRY=""
     export ANTHROPIC_DEFAULT_OPUS_MODEL="$model" ANTHROPIC_DEFAULT_SONNET_MODEL="$model"
     export ANTHROPIC_DEFAULT_HAIKU_MODEL="$model" CLAUDE_CODE_SUBAGENT_MODEL="$model"
@@ -387,14 +389,14 @@ python run.py --agent pi --continue-local   # start a local agent on the task (p
     - model_name: gemini-2.5-pro
       litellm_params:
         model: ollama_chat/qwen2.5:14b
-        api_base: http://localhost:11434
+        api_base: http://127.0.0.1:11434
   ```
   Then `litellm --config config.yaml --port 4000` and `export GOOGLE_GEMINI_BASE_URL=http://localhost:4000`. Treat it as a science project, not a setup.
 - **Skip the patches that inject other models into the desktop app.** They edit the app's own files, they break on every update, and we have seen reports of Google cutting off accounts that connected third-party agents to its backend. We do not ship or recommend them.
 - **What works today inside Antigravity (or any VS Code-style editor):** open your project, open the built-in terminal, and run `python <path-to>/antigravity-local/run.py --agent pi` (or `opencode`), using the full path to wherever you cloned this repo. `run.py` lives in antigravity-local, not in your project, so a bare `python run.py` would not be found there. The launcher route works too: `./run.sh --agent pi --workspace <your project>` on macOS and Linux, or `run.bat --agent pi --workspace C:\path\to\project` on Windows. No venv activation is needed, because `run.py` sets itself up. The agent edits the files in the folder the terminal is in, so new files show up in the editor as they appear. Prefer the SDK shell? `python code_agent.py --workspace .` still works.
 
 ### VS Code
-Four ways, easiest first. All of them use the same Ollama on `http://localhost:11434`.
+Four ways, easiest first. All of them use the same Ollama on `http://127.0.0.1:11434`.
 
 1. **Our shell in the built-in terminal.** Open Terminal, then New Terminal. Activate the venv and run `python code_agent.py --workspace .`. No extension needed.
 2. **The Ollama extension** ([Ollama's guide](https://docs.ollama.com/integrations/vscode)). VS Code's built-in Ollama provider is deprecated, so use this extension instead. Install the extension with the ID `Ollama.ollama`, open Chat, open the model picker at the bottom of the chat box, and choose your model from the **Ollama** section. It needs VS Code 1.127 or newer. For local models, set the context length to at least 64k in Ollama's Settings, then reload the VS Code window. If your model is missing, run **Ollama: Refresh Models** or **Ollama: Diagnose Models** from the Command Palette.
@@ -404,14 +406,14 @@ Four ways, easiest first. All of them use the same Ollama on `http://localhost:1
      - name: Qwen 2.5 14B
        provider: ollama
        model: qwen2.5:14b   # must match `ollama list` exactly
-       apiBase: http://localhost:11434
+       apiBase: http://127.0.0.1:11434
        roles:
          - chat
          - edit
        capabilities:
          - tool_use
    ```
-4. **Cline** ([Cline's guide](https://docs.cline.bot/running-models-locally/ollama)). Open Cline's settings, choose **Ollama** as the provider, keep the Base URL at `http://localhost:11434`, and pick your model from the dropdown. Cline's guide says to turn on **Use Compact Prompt**.
+4. **Cline** ([Cline's guide](https://docs.cline.bot/running-models-locally/ollama)). Open Cline's settings, choose **Ollama** as the provider, set the Base URL to `http://127.0.0.1:11434`, and pick your model from the dropdown. Cline's guide says to turn on **Use Compact Prompt**.
 5. **Relay trial for small windows (C2, experimental).** If your app sends more than the window Ollama loaded, run `python relay.py --window 8192` (use your real window) and point the app's Ollama address at `http://127.0.0.1:11435`. Chat requests that are too big keep the instructions, tools, the goal and the latest messages; the oldest middle turns are dropped with a note that points to `.agl/checkpoint.md`. It also reports that window in `/api/show`. It listens on 127.0.0.1 only, refuses requests addressed to any other host name, changes nothing on your machine, and Ctrl+C stops it. If Ollama stops mid-answer, the app sees the reply end early with no error line.
 
 Good to know:
@@ -501,10 +503,10 @@ Before you start, make sure you have:
 | Requirement | Minimum | Recommended | Notes |
 | :--- | :--- | :--- | :--- |
 | **Operating System** | Windows 10/11, macOS, Linux | Any modern 64-bit OS | Native setup tested on Windows 11 only. The Docker image runs on Linux in CI. |
-| **Python** | 3.11 | 3.12 or 3.13 | Check with `python --version`. |
+| **Python** | 3.11, 3.12 or 3.13 | 3.12 or 3.13 | Check with `python --version`. |
 | **System RAM** | 8 GB | 16 GB - 32 GB | More RAM allows running larger models. |
 | **GPU (Optional)** | None (runs on CPU) | NVIDIA RTX (8GB+) or Apple Silicon | GPU speeds up token generation. |
-| **Ollama** | Installed & running | [ollama.ai](https://ollama.ai/download) | Local LLM inference server. Free disk: about 10 GB for the 14B model. |
+| **Ollama** | Installed & running | [ollama.com](https://ollama.com/download) | Local LLM inference server. Free disk: about 10 GB for the 14B model. |
 
 ---
 
@@ -513,7 +515,7 @@ Before you start, make sure you have:
 If you prefer to configure each component step-by-step rather than using the 1-command bootstrap (`run.bat` / `run.sh` / `run.py`):
 
 ### Step 1: install & verify Ollama
-1. Download and install Ollama from [ollama.ai/download](https://ollama.ai/download).
+1. Download and install Ollama from [ollama.com/download](https://ollama.com/download).
 2. Open a terminal and check that Ollama is responding:
    ```bash
    ollama --version
@@ -693,7 +695,7 @@ graph TB
         end
 
         subgraph LocalInference["Local Inference & Hardware Offload Layer"]
-            Ollama["Ollama REST Daemon<br/>(http://localhost:11434/v1)"]
+            Ollama["Ollama REST Daemon<br/>(http://127.0.0.1:11434/v1)"]
             ModelWeights["Local Model Weights<br/>(Nanbeige / DeepSeek / Qwen / Codestral)"]
             GPU["GPU VRAM<br/>(example: 16 GB card)"]
             RAM["Host system RAM<br/>(layer offload)"]
@@ -1081,7 +1083,7 @@ These projects and workflows shaped this one:
 - [GStack by Garry Tan](https://github.com/garrytan/gstack): Inspired the multi-perspective review habit (`/plan-eng-review`, `plan-design-review`, `design-consultation`) we use to pressure-test blast radius, reduce developer cognitive load, and keep terminal and visual hierarchy strict.
 - [P-Stack](https://github.com/veeresh-bikkaneti/antigravity-local): Provided the methods we used for architecture (`/architect`), 5-run benchmarking (`/benchmark-checklist`), and adversarial stress-testing (`/interrogate`).
 - [Google Antigravity SDK](https://github.com/google/antigravity): The SDK this repo builds on. It provides the agent loop, the local harness connection over WebSockets, and the safety policies.
-- [Ollama](https://ollama.ai): Runs the local open-weights models and offloads layers between GPU VRAM and host RAM.
+- [Ollama](https://ollama.com): Runs the local open-weights models and offloads layers between GPU VRAM and host RAM.
 - [Graphify](https://github.com/veeresh-bikkaneti/antigravity-local): Builds the AST code knowledge graph and call graph deterministically, without spending tokens.
 - [Archify](https://github.com/tt-a1i/archify): Generates the standalone HTML architecture and lifecycle diagrams with live signal tracing.
 

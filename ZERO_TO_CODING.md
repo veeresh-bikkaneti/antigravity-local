@@ -41,8 +41,8 @@ Unlike web-based chat interfaces or API-metered plugins, this agent runs on your
 | **OS** | Windows 10/11, macOS, Linux | Any modern 64-bit OS | Native setup tested on Windows 11 only. The Docker image runs on Linux in CI. |
 | **RAM** | 8 GB | 16 GB - 32 GB | System memory is used for CPU offloading |
 | **GPU** | None (runs on CPU) | NVIDIA RTX (8GB+) or Apple Silicon | GPU accelerates token generation |
-| **Python** | 3.11 | 3.12 or 3.13 | Global or managed via `uv` / `pyenv` |
-| **Inference Server** | [Ollama](https://ollama.ai) | Ollama running locally | Serves OpenAI-compatible REST API |
+| **Python** | 3.11, 3.12 or 3.13 | 3.12 or 3.13 | Global or managed via `uv` / `pyenv` |
+| **Inference Server** | [Ollama](https://ollama.com) | Ollama running locally | Serves OpenAI-compatible REST API |
 
 ### How it works under the hood
 ```
@@ -60,7 +60,7 @@ Unlike web-based chat interfaces or API-metered plugins, this agent runs on your
                           │ LocalOpenAIConnectionStrategy (POST /v1/chat/completions)
                           ▼
    ┌──────────────────────────────────────────────┐
-   │ Ollama Inference Engine (localhost:11434)    │
+   │ Ollama Inference Engine (127.0.0.1:11434)    │
    │ Models: qwen2.5:14b / llama3.1:8b            │
    └──────────────────────┬───────────────────────┘
                           │ Model emits function call: write_to_file(TargetFile, CodeContent)
@@ -79,58 +79,46 @@ Unlike web-based chat interfaces or API-metered plugins, this agent runs on your
 
 ## 3. Zero setup (3-minute quickstart)
 
-Goal: go from nothing to your first AI-written file. The bootstrap itself takes a few minutes. Add the model download if you have no model yet. The download is roughly 9 GB for the 14B model.
+Goal: go from nothing to your first AI-written file. The setup itself takes a few minutes. Add the model download if you have no model yet. The download is roughly 9 GB for the 14B model.
 
 > Pre-flight checklist
 > - Windows 11 is the only system we tested natively. macOS and Linux should work, and we have not checked.
 > - Free disk: about 10 GB for the 14B model.
 > - RAM: 16 GB or more is comfortable. With 8 GB, use a 3B or 7B model, and let `run.py` pick.
-> - Python 3.11, 3.12 or 3.13 and git.
+> - Python 3.11, 3.12 or 3.13, and git.
 > - Ollama: install it from [ollama.com/download](https://ollama.com/download) (Windows, macOS, and Linux installers are all there).
 > - Time: a few minutes of setup plus the download, and the first run goes quiet while packages install.
 
-### Step 1: Install & launch Ollama
-Takes about 3 minutes.
-1. Download Ollama from [ollama.ai/download](https://ollama.ai/download) and install it.
-2. Start it. On Windows it runs from the system tray on its own. Otherwise run `ollama serve` in a terminal and leave that window open.
-3. Check that it answers:
+### Step 1: Install
+Install three things: Python, git and Ollama. Most of the waiting is downloads.
+
+1. Check that Python and git are installed (use `python3` instead of `python` on macOS and Linux):
+   ```bash
+   python --version
+   git --version
+   ```
+   You should see Python 3.11, 3.12 or 3.13, and a git version. If Python is missing, install 3.12 from [python.org](https://www.python.org) or run `winget install Python.Python.3.12`.
+2. Download Ollama from [ollama.com/download](https://ollama.com/download) and install it.
+3. Start it. On Windows it runs from the system tray on its own. Otherwise run `ollama serve` in a terminal and leave that window open.
+4. Check that it answers:
    ```bash
    ollama --version
    ```
 
 You should see a version number. If you get "command not found", close the terminal and open a new one. The installer updates your PATH, and an old terminal doesn't know yet.
 
-### Step 2: Download the agent coding model
-
-**Optional: you can skip this one.** Step 3 picks a model that fits your machine and offers to download it if you have none (nothing downloads until you type y), and it reuses any capable model you already have, so nothing downloads twice. On a normal terminal, step 3 shows a short menu and Enter takes the pick for your machine; `--yes` skips the menu and never downloads. If you want the default pick for your hardware, skip ahead.
-
-Want to choose the model yourself? Pull the one `run.py` would pick for your machine, or any tool-capable model. The download time depends on your connection.
-```bash
-# What run.py picks when no model is installed:
-#   15 GB+ VRAM (or 8 GB VRAM and 32 GB RAM):  ollama pull qwen2.5-coder:14b   (about 9 GB)
-#   8 GB+ VRAM or 16 GB+ RAM:                  ollama pull qwen2.5-coder:7b
-#   anything smaller:                          ollama pull llama3.2:3b
-```
-
-You should see the model in `ollama list`.
-
-### Step 3: Clone & bootstrap
+### Step 2: Clone and run
 The bootstrap takes about 3 minutes the first time, not counting any model download, and under a minute after that.
-1. Check that Python and git are installed (use `python3` instead of `python` on macOS and Linux):
-   ```bash
-   python --version
-   git --version
-   ```
-   You should see Python 3.11, 3.12 or 3.13 and a git version.
-2. Get the code:
+
+1. Get the code:
    ```bash
    git clone https://github.com/veeresh-bikkaneti/antigravity-local.git
    ```
-3. Step into the folder and stay there for the rest of this guide:
+2. Step into the folder and stay there for the rest of this guide:
    ```bash
    cd antigravity-local
    ```
-4. Run the one-click bootstrap. Pick the line that matches your terminal.
+3. Run the one-click bootstrap. Pick the line that matches your terminal.
    - Windows (PowerShell):
      ```powershell
      .\run.ps1
@@ -143,19 +131,55 @@ The bootstrap takes about 3 minutes the first time, not counting any model downl
      ```bash
      chmod +x run.sh && ./run.sh
      ```
-5. Wait. The middle of the run is quiet, because the packages install silently. It looks stuck, but it isn't. On Windows the first run took a few minutes, so go make a coffee.
+4. Wait. The middle of the run is quiet, because the packages install silently. It looks stuck, but it isn't. On Windows the first run took a few minutes, so go make a coffee.
 
-The bootstrap creates your Python virtual environment, installs dependencies, configures `.env`, checks that Ollama answers, and runs a short demo that writes `workspace/index.html`. You should see five steps, each in its own frame (Environment, Server, Model, Context, Launch), and `System Online: Autonomous Agent Ready!` near the end. A lot of HTML scrolls past while the model writes the demo page, and that is normal. You then land at a `You >` chat prompt. Type `exit` for now. Section 4 shows how to use it properly.
+From here the bootstrap runs five stages, and Homeport starts right after the Server stage. The next sections walk through each one in order. Each stage gets its own frame on screen, and you only answer questions in Stage 3 (the model menu) and Stage 4 (the offers).
+
+#### Stage 1 of 5: Environment
+It creates your Python virtual environment (`venv`), copies `.env.example` to `.env` if you don't have one yet, and installs the packages if `google.antigravity` won't import. Then it relaunches itself with the venv's Python. The first run does all of this. Later runs skip this stage, because they already run inside the venv.
+
+#### Stage 2 of 5: Server
+It checks that Ollama answers. If it doesn't, the bootstrap starts `ollama serve` for this PC only (bound to `127.0.0.1`) and waits up to 12 seconds for it to answer. If Ollama isn't installed at all, it prints the install line and stops, so go back to Step 1. If your `.env` points at an OpenAI-compatible server such as LM Studio or vLLM (see [section 8](#8-advanced-backend-integration-lm-studio-vllm--google-research-harness)), this check is skipped and nothing is downloaded.
+
+#### Homeport: starts after Server
+Once Ollama answers, the launcher starts Homeport, a small live page about your model, and prints one line:
+
+```
+Homeport is running at http://127.0.0.1:<port>. Type stop there, or run python homeport.py stop, to end it.
+```
+
+The browser opens once. A second run reuses the Homeport that is already up. To stop it, type `stop` in the Homeport page or run `python homeport.py stop`. Homeport doesn't start with `--monitor`, `--no-monitor`, or an OpenAI-compatible server. [The Homeport guide](docs/HOMEPORT.md) has the details.
+
+#### Stage 3 of 5: Model
+**Optional: you can skip this one.** Stage 3 picks a model that fits your machine and offers to download it if you have none (nothing downloads until you type y), and it reuses any capable model you already have, so nothing downloads twice. On a normal terminal, stage 3 shows a short menu, and Enter takes the pick for your machine. `--yes` skips the menu and never downloads. If you want the default pick for your hardware, skip ahead.
+
+Want to choose the model yourself? Pull the one `run.py` would pick for your machine, or any tool-capable model. The download time depends on your connection.
+```bash
+# What run.py picks when no model is installed:
+#   15 GB+ VRAM (or 8 GB VRAM and 32 GB RAM):  ollama pull qwen2.5-coder:14b   (about 9 GB)
+#   8 GB+ VRAM or 16 GB+ RAM:                  ollama pull qwen2.5-coder:7b
+#   anything smaller:                          ollama pull llama3.2:3b
+```
+
+You should see the model in `ollama list`.
 
 When the model menu shows up, each row says how the model fits: `fits GPU` (fits in your graphics card), `part on CPU` or `mostly CPU`. It is an estimate from size and memory, and `edits files` or `chat only` tells you whether the model can change files. Enter keeps the model marked `current`. The README has a sample menu.
 
-If Ollama isn't installed, the bootstrap says so. Go back to Step 1.
+#### Stage 4 of 5: Context
+It reads the context window your model really has, and checks it against what your graphics card can hold. Once in a real terminal, it may offer a larger copy of the model, sized to your GPU. With `--agent`, this stage also offers VS Code and a small checkpoint file, `.agl/checkpoint.md`, that keeps your plan and progress in one place.
+
+#### Stage 5 of 5: Launch
+It starts the built-in shell. With `--agent pi`, `opencode`, `codex` or `claude`, your chosen coding agent starts instead, and the one-job demo below does not run.
+
+In the built-in shell, the agent does one small job first: it writes `workspace/index.html`, the file gets checked, and you see either "Demonstration complete" or a plain note that nothing was written. A lot of HTML scrolls past while the model writes the demo page, and that is normal. You then land at a `You >` chat prompt. Type `exit` for now. Section 4 shows how to use it properly.
+
+No terminal at all (piped input, CI, or `--yes`)? Stage 5 is skipped. The run ends in the LEVEL CLEAR box with a `Ready:` line, and it never runs the demo or the chat.
 
 Prefer a browser? `python run.py --serve` starts a memory search page on a free port. On its first run it builds its own virtual environment and installs packages, so expect a wait. It has no login, so keep it on your own machine.
 
 #### Two errors you may meet
 - `No module named 'google'`: you are outside the virtual environment. Activate it (see the start of section 4), then run the command again.
-- `Connection refused` on `localhost:11434`: Ollama is not running. Start the Ollama app, or run `ollama serve` in a terminal and leave it open.
+- `Connection refused` on `127.0.0.1:11434`: Ollama is not running. Start the Ollama app, or run `ollama serve` in a terminal and leave it open.
 
 ---
 
@@ -163,7 +187,7 @@ Prefer a browser? `python run.py --serve` starts a memory search page on a free 
 
 The interactive shell lets you chat with your local agent about any project folder on your machine. Prefer working inside an editor? See [Use your local model from Antigravity or VS Code](README.md#use-your-local-model-from-antigravity-or-vs-code).
 
-Long tasks can outgrow the window, and that is normal. Step 4 of 5 can offer a small file, `.agl/checkpoint.md`, that keeps your plan and progress in one place. Your coding app reads it first and updates it before it stops, so a fresh session can carry on where the last one left off. Say no and nothing changes.
+Long tasks can outgrow the window, and that is normal. Stage 4 of 5 can offer a small file, `.agl/checkpoint.md`, that keeps your plan and progress in one place. Your coding app reads it first and updates it before it stops, so a fresh session can carry on where the last one left off. Say no and nothing changes.
 
 ### Before you start: activate the virtual environment
 
@@ -190,7 +214,7 @@ python code_agent.py --workspace "C:\path\to\my-app"
 ============================================================================
  🚀 Homeport - Local Developer Coding Shell
 ============================================================================
- • Server Endpoint : http://localhost:11434/v1
+ • Server Endpoint : http://127.0.0.1:11434/v1
  • Active Model    : qwen2.5:14b
  • Active Workspace: C:\path\to\antigravity-local\workspace
  • Safety Policy   : policy.allow_all() (Autonomous Disk Access)
@@ -344,7 +368,7 @@ async def build_software():
     # 2. Configure the local agent
     config = LocalOpenAIAgentConfig(
         model="qwen2.5:14b",                          # Your local model
-        base_url="http://localhost:11434/v1",         # Local Ollama endpoint
+        base_url="http://127.0.0.1:11434/v1",         # Local Ollama endpoint
         workspaces=[workspace],                       # Allowed disk access
         policies=[policy.allow_all()],                # Autonomous permission
     )

@@ -41,7 +41,7 @@ flowchart TD
     DaemonCheck --> DaemonRunning{"Which server?"}
     DaemonRunning -- "OpenAI-compatible (LM Studio, llama.cpp, vLLM)" --> OpenAIModels["List the models the server has loaded<br/>--model, .env, the menu, or the top rank picks one<br/>Never downloads. Nothing loaded = exit 1"]
     DaemonRunning -- "None, and a custom URL" --> NoServer(["Exit 1: one line naming the URL"])
-    DaemonRunning -- "None, default localhost:11434" --> SpawnOllama["Spawn 'ollama serve' background process<br/>Wait for socket handshake"]
+    DaemonRunning -- "None, default 127.0.0.1:11434" --> SpawnOllama["Spawn 'ollama serve' background process<br/>Wait for socket handshake"]
     DaemonRunning -- Ollama --> ModelInventory["Phase 4: Defensive Model Pre-Check<br/>Query /api/tags & 'ollama list'"]
     SpawnOllama --> ModelInventory
     OpenAIModels --> WorkspaceDemo
@@ -83,7 +83,7 @@ To avoid downloading multi-gigabyte models you already have, the system checks t
 
 ```mermaid
 flowchart LR
-    Request["Requested Model / Auto-Detect"] --> RESTCheck["Tier 1: Ollama REST API<br/>GET http://localhost:11434/api/tags"]
+    Request["Requested Model / Auto-Detect"] --> RESTCheck["Tier 1: Ollama REST API<br/>GET http://127.0.0.1:11434/api/tags"]
     
     RESTCheck --> RESTSuccess{"REST Response OK?"}
     RESTSuccess -- Yes --> ParseTags["Parse tag list<br/>(e.g., ['qwen2.5:14b', 'gemma2:27b'])"]
@@ -426,7 +426,7 @@ One publishing rule to remember: Vite copies `site/public/` verbatim into `site/
 
 ## Setup stages and the LEVEL CLEAR summary
 
-Setup prints five steps: Environment, Server, Model, Context, and Launch. Each step is a frame, not one line. The title is 72 columns: `Homeport setup` on the left, `step N of 5` on the right. A 75-column rule sits under it, then a strip of the five names. A check is done, a filled dot is the current step, and an empty dot is later. There is no `STAGE 2/5` line and no progress bar.
+Setup prints five steps: Environment, Server, Model, Context, and Launch. Homeport starts right after Server, before Model. Each step is a frame, not one line. The title is 72 columns: `Homeport setup` on the left, `step N of 5` on the right. A 75-column rule sits under it, then a strip of the five names. A check is done, a filled dot is the current step, and an empty dot is later. There is no `STAGE 2/5` line and no progress bar.
 
 ```
  ◆ Homeport setup                                            step 2 of 5

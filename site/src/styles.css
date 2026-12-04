@@ -110,10 +110,11 @@ h3 { font: 700 19px var(--body); margin: 0 0 6px; }
 .tag.warn { color: #f2b450; border-color: rgba(242,180,80,.5); }
 .app p { margin: 0; color: var(--muted); font-size: 15px; }
 
-/* watch + game side by side */
-.duo { display: grid; grid-template-columns: 7fr 5fr; gap: 18px; }
+/* watch, then game */
+.duo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+[id] { scroll-margin-top: 90px; }
 .video { aspect-ratio: 16/9; border-radius: var(--radius); border: 1px solid var(--edge); background: #050807; display: grid; place-items: center; font: 800 44px var(--display); color: #f2a33a; letter-spacing: .06em; }
-.game { background: linear-gradient(160deg, #2b1f2a, var(--panel)); border: 1px solid var(--edge); border-radius: var(--radius); padding: 26px; display: grid; align-content: space-between; gap: 16px; }
+.game { display: grid; justify-items: start; gap: 16px; }
 
 /* limits + faq side by side */
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
@@ -240,6 +241,11 @@ header { background: var(--solid); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .hero { padding: 28px 0 20px; border-top: 0; }
 .hero > * { min-width: 0; }
+.ha-face { fill: var(--panel-2); stroke: var(--holo); stroke-width: 1.5; }
+.ha-num, .ha-label { fill: var(--text); font: 600 21px var(--body); }
+.ha-num { font-family: var(--mono); font-size: 19px; }
+.ha-lead { stroke: var(--flag); stroke-width: 1.5; fill: none; }
+.ha-caption { fill: var(--muted); font: 500 17px var(--mono); }
 .hero-art { display: none; margin: 0; } html.no-3d .hero-art { display: block; } .hero-art svg { width: 100%; height: auto; }
 html.no-3d .deck { display: none; }
 html.no-3d .hero-controls, html.no-3d .stack-readout { display: none; }
@@ -260,7 +266,6 @@ ol.steps { list-style: none; margin: 0; padding-left: 0; }
 .coding { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
 .coding > :not(details) { grid-column: 1 / -1; }
 .duo > section, .split > section { border-top: 0; min-width: 0; }
-.duo .game { padding: 26px; }
 video, iframe { width: 100%; max-width: 100%; border: 1px solid var(--edge); border-radius: var(--radius); }
 iframe { min-height: 560px; }
 ol.flow { list-style: none; padding: 0; }
@@ -283,3 +288,6 @@ html.motion-off [data-reveal] { opacity: 1; transform: none; transition: none; }
   html.reveal [data-reveal] { opacity: 1; transform: none; transition: none; }
 }
 .llogos { order: 3; } /* the name is last in the button so it is read last; the logos sit under it */
+/* copy buttons: a real target, bigger for fingers */
+.cmd button.copy, .code button.copy { display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 44px; min-height: 28px; cursor: pointer; }
+@media (pointer: coarse) { .cmd button.copy, .code button.copy { min-height: 44px; } }

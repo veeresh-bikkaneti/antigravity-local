@@ -34,7 +34,7 @@ graph TB
         end
 
         subgraph LocalInference["Local Inference & Hardware Offload"]
-            Ollama["Ollama REST Daemon<br/>(http://localhost:11434/v1)"]
+            Ollama["Ollama REST Daemon<br/>(http://127.0.0.1:11434/v1)"]
             ModelWeights["Local Model Weights<br/>(Nanbeige / Qwen 2.5 / Gemma 2)"]
             GPU["GPU VRAM<br/>(example: 16 GB card)"]
             RAM["Host system RAM"]
@@ -86,7 +86,7 @@ graph TB
 2. Bootstrap engine (`run.py`):
    - A Python orchestrator that uses only the standard library, so it has no external dependencies.
    - Performs hardware inspection (CPU cores, RAM size, disk capacity).
-   - Manages virtual environments and installs packages defensively. It also checks the Ollama daemon, checks which models are already installed, and runs the 5 setup stages (ENVIRONMENT, SERVER, MODEL, CONTEXT, LAUNCH). Then it runs the demo in a real terminal. With `--yes`, piped input or CI, it stops after setup and prints the `Ready:` line.
+   - Manages virtual environments and installs packages defensively. It also checks the Ollama daemon, checks which models are already installed, and runs the 5 setup stages (ENVIRONMENT, SERVER, MODEL, CONTEXT, LAUNCH) and starts Homeport right after SERVER. Then it runs the demo in a real terminal. With `--yes`, piped input or CI, it stops after setup and prints the `Ready:` line.
 4. Memory web app (`serve.py`):
    - A standard-library HTTP server started with `python run.py --serve` or the Docker image. It serves a search page, `GET /api/search`, `GET /healthz`, and the diagrams.
    - It has no authentication. Locally it binds to `127.0.0.1`. The Docker image sets `HOST=0.0.0.0`, so publish the port to `127.0.0.1` only unless you want the LAN to reach it.
@@ -105,7 +105,7 @@ graph TB
    - Tracks multi-turn conversation state and runs the tool-call cycles.
 2. Connection strategy (`LocalOpenAIConnectionStrategy`):
    - This component decouples the Antigravity SDK from Google Cloud.
-   - Intercepts every outgoing LLM request and sends it over Server-Sent Events (SSE) to the local Ollama endpoint (`http://localhost:11434/v1/chat/completions`).
+   - Intercepts every outgoing LLM request and sends it over Server-Sent Events (SSE) to the local Ollama endpoint (`http://127.0.0.1:11434/v1/chat/completions`).
    - Skips Google Cloud IAM, OAuth tokens, and Google API keys entirely.
 3. Security policy (`policy.allow_all()`):
    - Antigravity needs explicit policy approval before a tool can touch disk or run a system process.
@@ -115,7 +115,7 @@ graph TB
    - Validates paths so files are written only inside the target workspace.
 
 ### 2.3. Local inference and hardware offload layer
-1. Ollama daemon (`http://localhost:11434`):
+1. Ollama daemon (`http://127.0.0.1:11434`):
    - Manages the model lifecycle and GGUF/safetensors quantization, and exposes REST endpoints (`/api/tags`, `/api/generate`, `/v1/chat/completions`).
    - Models from Hugging Face: `ollama pull hf.co/{username}/{repository}:{quantization}` pulls any public GGUF from the Hub. The model menu has a "Hugging Face model" row for it, and `model_wizard.hf_check` asks the Hub API (404 refused, missing quant warned, offline allowed) before anything downloads.
    - Not using Ollama? `run.py` calls `detect_backend(LOCAL_LLM_BASE_URL)`: Ollama's `/api/tags` first, then an OpenAI-compatible `/v1/models` (LM Studio, llama.cpp, vLLM). On the second kind it lists the loaded models, picks one, and never downloads. The agents (`code_agent.py`, `agent_with_workspace.py`, the SDK shell) only ever needed the OpenAI-compatible URL, so nothing else changes. Ollama-only spots on purpose: pulls, the Hugging Face row, `--agent codex` (`--oss`), and the memory index's embedding probe.
@@ -131,7 +131,7 @@ Inference never leaves the machine. Here is how that compares with a standard cl
 
 | Dimension | Standard Cloud Agent | Homeport |
 |---|---|---|
-| **API Endpoint** | `https://generativelanguage.googleapis.com` | `http://localhost:11434/v1` |
+| **API Endpoint** | `https://generativelanguage.googleapis.com` | `http://127.0.0.1:11434/v1` |
 | **Authentication** | Google Cloud Service Account / API Key | None (no authentication required) |
 | **Data Privacy** | Prompts and code leave local machine | Inference is on-device. Setup downloads packages, Ollama, and the model. |
 | **Model Hosting** | Remote Google Cloud datacenter | Local Ollama daemon on user hardware |
