@@ -29,3 +29,21 @@ Homeport shows you what the model is doing. Type help to see its commands, and t
 
 00:01:06,59 --> 00:01:13,39
 Last step: point your coding app at the same model. From here on, your code and prompts stay on your own computer.
+
+00:01:13,54 --> 00:01:18,41
+Let me show you the Homeport web page in full - it's how you check on your model.
+
+00:01:19,96 --> 00:01:30,52
+Reading it is easy: the top card names your model, one line tells you how full its notebook is, and the request path shows every stop your words take on the way.
+
+00:01:32,07 --> 00:01:38,38
+Now an example test. Pi is the lightest coding assistant - let's set it up on this same model.
+
+00:01:38,43 --> 00:01:44,14
+Pi installs with one command, and I point it at the model already running on this machine.
+
+00:01:44,19 --> 00:01:58,04
+I ask Pi for a small job: write a function and a test for it, then run the test. Pi writes both files, but the code comes out broken, and the test does not pass. That is the honest limit of a model this small.
+
+00:01:58,09 --> 00:02:04,45
+That's the whole loop: set up, read the page, and code - all on your own computer.
