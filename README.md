@@ -75,7 +75,7 @@ chmod +x run.sh && ./run.sh
 1. Hardware & Inventory Inspection: Probes dedicated GPU VRAM (via `nvidia-smi` / Apple Silicon) and System RAM. Checks local Ollama inventory first to reuse existing weights with **zero downloads**.
 2. Model Matching: Shows a short menu of installed and newer candidate models (see "Pick your model" above), or with `--yes` (which never downloads) ranks your installed models (Qwen3, Devstral, gpt-oss, Nanbeige, DeepSeek, Qwen 2.5 Coder, Command-R, Codestral, GLM-4 and friends) and picks the most capable one your hardware can run.
 3. Virtual Environment Setup: Creates isolated `venv`, installs `requirements.txt`, and generates `.env` if missing.
-4. Ollama auto-start: Pings `http://localhost:11434`. If down, launches `ollama serve` in the background.
+4. Ollama auto-start: Pings `http://127.0.0.1:11434`. If down, launches `ollama serve` in the background.
 5. Autonomous Verification (real terminal only): Asks the local agent to create `workspace/index.html` with its built-in tool calling.
 6. Interactive Shell (real terminal only): Drops you into a `You >` chat where you can ask your local agent to write code or inspect files.
 
@@ -166,7 +166,7 @@ When setup finishes, LEVEL CLEAR lists Model, Agent, Context, Log, and Next. Con
   Context   16,384 tokens
   Log       logs/run-2026-11-28.log
 
-  Next      Ready: qwen2.5:14b at http://localhost:11434. Run python run.py in a terminal to chat.
+  Next      Ready: qwen2.5:14b at http://127.0.0.1:11434. Run python run.py in a terminal to chat.
 ```
 
 - `--plain`, or `NO_COLOR=1`, makes those screens ASCII. The title mark is `*`. The strip uses `[x]`, `[>]`, and `[ ]`. The current model row uses `>`. The rule and the mid-dot become hyphens.
