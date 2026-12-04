@@ -109,7 +109,8 @@ class SitePage(unittest.TestCase):
         css = (SITE / "src" / "styles.css").read_text(encoding="utf-8")
         self.assertIn("prefers-reduced-motion", css)
         self.assertIn(":focus-visible", css)
-        self.assertIn("prefers-color-scheme: dark", css)  # light by default, dark variant follows the OS
+        self.assertIn('<meta name="color-scheme" content="dark">', HTML)  # one dark theme
+        self.assertNotIn("prefers-color-scheme: light", css)
 
     def test_every_step_focus_exists_in_the_scene(self):
         scene = (SITE / "src" / "scene" / "index.js").read_text(encoding="utf-8")
@@ -166,32 +167,31 @@ class SitePage(unittest.TestCase):
     def test_coding_apps_are_taught_on_the_page_itself(self):
         self.assertIn('id="coding-apps"', HTML)
         self.assertIn('<a href="#coding-apps">Coding apps</a>', HTML)
-        section = HTML[HTML.index('id="coding-apps"'):HTML.index('id="architecture"')]
+        section = HTML[HTML.index('id="coding-apps"'):HTML.index('id="watch"')]
         self.assertEqual(section.count("<details"), 6)
         for needle in ("Ollama.ollama", "apiBase: http://localhost:11434", "LiteLLM", "localhost:11434/v1"):
             self.assertIn(needle, section, needle)
-        step4 = HTML[HTML.index('data-step="4"'):HTML.index('data-step="5"')]
-        for agent in ("--agent pi", "--agent opencode", "--agent codex"):
-            self.assertIn(agent, step4, agent)
-        step8 = HTML[HTML.index('data-step="8"'):HTML.index('id="coding-apps"')]
-        self.assertIn("Continue", step8)
-        self.assertIn("Cline", step8)
+        apps_step = HTML[HTML.index('data-step="10"'):HTML.index('id="coding-apps"')]
+        for needle in ("--agent pi", "--agent opencode", "--agent codex", "Continue", "Cline"):
+            self.assertIn(needle, apps_step, needle)
         self.assertGreaterEqual(HTML.count("docs/zero-to-coding.html"), 2)  # v1.2.5: the guide is rendered on Pages, not linked on GitHub
         self.assertIn("litert-lm", HTML)
         game = (SITE / "public" / "game" / "index.html").read_text(encoding="utf-8")
         self.assertIn("#coding-apps", game)
 
-    def test_game_checkpoints_are_the_eight_home_steps_in_order(self):
-        home = []
-        for n in range(1, 9):
-            start = HTML.index(f'data-step="{n}"')
-            home.append(re.search(r"<h3>(.*?)</h3>", HTML[start:]).group(1))
-            self.assertIn(f'id="step-{n}"', HTML)
+    def test_game_checkpoints_are_the_ten_stops_in_order(self):
+        steps = (SITE / "src" / "steps.js").read_text(encoding="utf-8")
+        stops = re.findall(r'\{ key: "(\w+)", name: "([^"]+)"', steps)
+        self.assertEqual(len(stops), 10)
+        titles = [name for _, name in stops]
+        titles[:2] = ["Install Python, Git and Ollama", "Clone and run the bootstrap"]
         game = (SITE / "public" / "game" / "index.html").read_text(encoding="utf-8")
         block = game[game.index("var HOPS=["):game.index("var ORDER=")]
-        shorts = re.findall(r"\{short:'([^']*)'", block)
-        self.assertEqual(shorts, home)
-        self.assertEqual(re.findall(r"step:(\d)", block), [str(n) for n in range(1, 9)])
+        self.assertEqual(re.findall(r"\{short:'([^']*)'", block), titles)
+        self.assertEqual(re.findall(r"step:(\d+)", block), [str(n) for n in range(1, 11)])
+        self.assertEqual(re.findall(r"scene:'(\w+)'", block), [key for key, _ in stops])
+        for n in range(1, 11):
+            self.assertIn(f'id="step-{n}"', HTML)
         self.assertNotIn("of 9", game)
         self.assertIn("../#step-", game)
 
@@ -209,39 +209,31 @@ def latest_tag():
     return out.stdout.strip()
 
 
-class TextOverDrawing(unittest.TestCase):
+class OneLayerPerStep(unittest.TestCase):
+    """The hologram sits in a pane beside the guide and stacks one layer for each step."""
     css = (SITE / "src" / "styles.css").read_text(encoding="utf-8")
     js = (SITE / "src" / "main.js").read_text(encoding="utf-8")
 
-    def test_text_sections_sit_on_a_solid_sheet(self):
-        rule = re.search(r"([^{}]*)\{\s*background: var\(--sheet\)[^}]*\}", self.css[self.css.index("Text-heavy sections"):])
-        for sel in (".guide", ".arch", ".faq"):  # .faq also covers #coding-apps
-            self.assertIn(sel, rule.group(1))
+    def test_the_strip_has_one_layer_for_each_guide_card(self):
+        layers = re.findall(r'class="stack-item" data-layer="(\d+)"', HTML)
+        cards = re.findall(r'class="step" data-step="(\d+)" id="step-\1"', HTML)
+        self.assertEqual(layers, [str(n) for n in range(1, 11)])
+        self.assertEqual(cards, layers)
 
-    def test_stage_dims_for_every_text_section_but_is_never_hidden(self):
-        for sel in ('".guide"', '"#coding-apps"', '"#architecture"'):
-            self.assertIn("dimWhile(" + sel, self.js)
-        self.assertRegex(self.css, r"body\.dim-stage #stage \{ opacity: 0\.[1-9]")
+    def test_the_card_being_read_drives_the_hologram(self):
+        self.assertIn("scene.show(cards.indexOf(e.target))", self.js)
+        self.assertIn("scene.overview()", self.js)  # back at the top
 
-    def test_only_the_hero_slides_the_drawing_sideways(self):
-        self.assertNotIn("slide(0.2)", self.js)  # the old guide slide
-        for sel in ('dimWhile(".guide"', 'dimWhile("#coding-apps"', 'dimWhile("#architecture"'):
-            line = next(l for l in self.js.splitlines() if sel in l)
-            self.assertNotRegex(line, r"slide\(-?0\.[1-9]")
-        hero = next(l for l in self.js.splitlines() if 'trigger: ".hero"' in l)
-        self.assertIn("slide(-0.24)", hero)
+    def test_the_pane_stays_beside_the_cards(self):
+        self.assertRegex(self.css, r"\.guide \.deck \{ position: sticky;")
 
 
-class OrbitHint(unittest.TestCase):
-    def test_hint_matches_the_pass_through_behaviour(self):
-        css = (SITE / "src" / "styles.css").read_text(encoding="utf-8")
-        scene = (SITE / "src" / "scene" / "index.js").read_text(encoding="utf-8")
-        hint = re.search(r'class="stack-note">([^<]*)', HTML).group(1)
-        self.assertIn("empty space", hint)
-        self.assertRegex(css, r"main, footer \{ pointer-events: none; \}")  # wrappers let drags through
-        self.assertIn("main :is(a, button, summary", css)  # things you can click keep their pointer events
-        self.assertIn('canvas.addEventListener("pointerdown"', scene)  # the handler the hint promises
-        self.assertIn("ctrlKey", scene)
+class StripReplays(unittest.TestCase):
+    def test_a_strip_button_replays_its_stop_and_nothing_promises_dragging(self):
+        js = (SITE / "src" / "main.js").read_text(encoding="utf-8")
+        self.assertIn("scene.replay(i)", js)
+        self.assertIn('canvas.setAttribute("aria-hidden", "true")', js)
+        self.assertNotIn("stack-note", HTML)
 
 
 class StepLinksToGuide(unittest.TestCase):
@@ -262,8 +254,8 @@ class StepLinksToGuide(unittest.TestCase):
 
 
 class WizardCopy(unittest.TestCase):
-    def test_step_2_says_what_the_rows_show(self):
-        step = HTML[HTML.index('id="step-2"'):HTML.index('id="step-3"')]
+    def test_the_model_step_says_what_the_rows_show(self):
+        step = HTML[HTML.index('id="step-6"'):HTML.index('id="step-7"')]
         self.assertIn("fits GPU, part on CPU or mostly CPU", step)
 
 

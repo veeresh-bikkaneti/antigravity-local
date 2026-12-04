@@ -8,6 +8,8 @@ Read this guide on the website: https://veeresh-bikkaneti.github.io/antigravity-
 > - **Vision:** local AI coding as easy as starting a game, and never stuck on an old model.
 > - **Mission:** bootstrap, pick, pull only with your yes, serve, wire any agent, keep shared memory current, and recommend upgrades, all in a guided wizard with plain, readable logs and an arcade feel.
 
+**A coding agent that runs on your PC. No cloud, no API key.**
+
 > Run fully autonomous, private AI agents on your local machine using the official Google Antigravity SDK (`google-antigravity`) connected to local models (Ollama, LM Studio, vLLM) or Google's open-source Research AI Harness. No cloud lock-in, no API fees.
 >
 > Prefer a guided tour? The [project site](https://veeresh-bikkaneti.github.io/antigravity-local/) walks through each step beside a drawing of your machine, with the architecture diagrams.
@@ -42,11 +44,28 @@ chmod +x run.sh && ./run.sh
 
 **What to expect:** setup takes a few minutes plus the model download, which is roughly 9 GB for the 14B model if you have no model yet. The run goes quiet in the middle while packages install. That is normal, so grab a coffee. Setup ends at a `You >` chat prompt. Type `exit` to leave, or carry on with [the guide](ZERO_TO_CODING.md#4-start-coding-interactive-pair-programmer-shell).
 
-**Pick your model (takes one keypress):** models move fast, so on a normal terminal the bootstrap shows a short menu before it settles. You see what is already installed (no download), plus a few newer candidates with their download size and whether they fit your GPU. Press Enter to keep the current pick, type a number to switch, or type any Ollama tag you like. On a machine with no models at all, Enter offers the pick for your hardware, shown at the top as "recommended for this PC" with its size marked unknown, because we only list sizes we checked. A typed tag is checked against the public Ollama registry first, so a typo cannot start a 20 GB download of nothing. The candidate list in `model_wizard.py` carries its check date and says plainly that nobody has run those models through this project's agent loop yet. Treat it as a menu, not a leaderboard. Want the hands-off behavior (CI, scripts, piped input)? Add `--yes`. Piped runs skip the menu on their own, and neither ever downloads. Ctrl+C at the menu cancels and downloads nothing, and a model you download becomes the saved pick for the next run. Not an Ollama person? The launcher also works with LM Studio, llama.cpp and vLLM, see [Use another server](#use-another-server-lm-studio-llamacpp-vllm). Want a model that is not in Ollama's library? See [Models from Hugging Face](#models-from-hugging-face). You can also name the model up front, as `python run.py <tag>` or `python run.py --model <tag>`: same tag, same thing.
+**Pick your model (takes one keypress):**
 
-**Nothing downloads without your yes.** Before any pull, big or small, you see the tag, the quant, the size, the license and how much disk you will have left, then a `Download? [y/N]` prompt. Only `y` or `yes` downloads; Enter means no. `--yes`, piped input and CI never download: they use your best installed model, or exit 1 and print the exact `ollama pull ...` line for you to run yourself. The menu fits models to what is free right now (VRAM and RAM), not what the box has in total, and a pull that would leave less than 10% of your disk free is refused. Type `hf.co/user/repo` with no quant and we pick the biggest quant that fits. Everything the run prints also lands in `logs/run-<date>.log`, and the Ollama server we start listens on `127.0.0.1` only.
+- models move fast, so on a normal terminal the bootstrap shows a short menu before it settles. You see what is already installed (no download), plus a few newer candidates with their download size and whether they fit your GPU.
+- Press Enter to keep the current pick, type a number to switch, or type any Ollama tag you like. On a machine with no models at all, Enter offers the pick for your hardware, shown at the top as "recommended for this PC" with its size marked unknown, because we only list sizes we checked. A typed tag is checked against the public Ollama registry first, so a typo cannot start a 20 GB download of nothing.
+- The candidate list in `model_wizard.py` carries its check date and says plainly that nobody has run those models through this project's agent loop yet. Treat it as a menu, not a leaderboard.
+- Want the hands-off behavior (CI, scripts, piped input)? Add `--yes`. Piped runs skip the menu on their own, and neither ever downloads. Ctrl+C at the menu cancels and downloads nothing, and a model you download becomes the saved pick for the next run.
+- Not an Ollama person? The launcher also works with LM Studio, llama.cpp and vLLM, see [Use another server](#use-another-server-lm-studio-llamacpp-vllm). Want a model that is not in Ollama's library? See [Models from Hugging Face](#models-from-hugging-face). You can also name the model up front, as `python run.py <tag>` or `python run.py --model <tag>`: same tag, same thing.
 
-**Badges, ranking and the probe.** Every model in the menu carries short badges: `tools`, `thinking`, `vision`, `embedding`, `coding`. For models you already have, Ollama tells us for sure. For Hugging Face models we can only guess from the chat template, so those badges end in a `?` (`tools?`) until a live check passes on your PC. Embedding models and picture, video or sound models are listed but never picked for a coding agent, even by `--yes`. When more than one installed model can do the job, the pick goes in this order: it fits your PC, it has not failed a probe, it has tools (a confirmed `tools` beats a guessed `tools?`), it is a big model (a known size under 4 GB ranks below any bigger or unknown one), it is installed, it passed a probe, it is newer, and only then does the old name score break a tie. A model with no capabilities data (an old Ollama) is treated like a guess, never like "no tools".
+**Nothing downloads without your yes.**
+
+- Before any pull, big or small, you see the tag, the quant, the size, the license and how much disk you will have left, then a `Download? [y/N]` prompt. Only `y` or `yes` downloads; Enter means no.
+- `--yes`, piped input and CI never download: they use your best installed model, or exit 1 and print the exact `ollama pull ...` line for you to run yourself. The menu fits models to what is free right now (VRAM and RAM), not what the box has in total, and a pull that would leave less than 10% of your disk free is refused.
+- Type `hf.co/user/repo` with no quant and we pick the biggest quant that fits.
+- Everything the run prints also lands in `logs/run-<date>.log`, and the Ollama server we start listens on `127.0.0.1` only.
+
+**Badges, ranking and the probe.**
+
+- Every model in the menu carries short badges: `tools`, `thinking`, `vision`, `embedding`, `coding`.
+- For models you already have, Ollama tells us for sure. For Hugging Face models we can only guess from the chat template, so those badges end in a `?` (`tools?`) until a live check passes on your PC.
+- Embedding models and picture, video or sound models are listed but never picked for a coding agent, even by `--yes`.
+- When more than one installed model can do the job, the pick goes in this order: it fits your PC, it has not failed a probe, it has tools (a confirmed `tools` beats a guessed `tools?`), it is a big model (a known size under 4 GB ranks below any bigger or unknown one), it is installed, it passed a probe, it is newer, and only then does the old name score break a tie.
+- A model with no capabilities data (an old Ollama) is treated like a guess, never like "no tools".
 
 **See for yourself with `python run.py --probe [model]`.** It hands the model a throw-away folder with a random marker in `seed.md`, two tools (`read_file`, `write_file`), and asks it to copy the marker into `output.md`. A plain-text imitation of a tool call counts as a fail. The result goes into `~/.antigravity-local/ledger.jsonl`, one line per run, newest wins. A model that failed ranks below models you have not tried yet, and it is only a warning: you can still pick it. It also prints how fast the model ran, and says "slow on this PC" under 5 tokens a second. Set `ANTIGRAVITY_LOCAL_HOME` to keep the ledger and the Hugging Face cache somewhere else.
 
@@ -164,16 +183,18 @@ When setup finishes, LEVEL CLEAR lists Model, Agent, Context, Log, and Next. Con
 
 ## Play the setup as a game
 
-[Play the zero-to-coding game](https://veeresh-bikkaneti.github.io/antigravity-local/game/) on the project site. It is a side-scrolling walkthrough of the same setup, in eight stations in order:
+[Play the zero-to-coding game](https://veeresh-bikkaneti.github.io/antigravity-local/game/) on the project site. It is a side-scrolling walkthrough of the same setup, in ten stops in order:
 
 1. Install Python, Git and Ollama
-2. Choose a model (optional; the guide pulls `qwen2.5-coder:14b`, about 9 GB)
-3. Clone the repo and run setup
-4. Use your model in a coding app
-5. Activate the virtual environment
-6. Chat with your agent
-7. Give it one job: the agent calls Ollama, gets a `tool_call` back and writes a file through the Policy Gate
-8. Use it from your editor or the browser: it ends with the local model saying Hello World
+2. Clone and run the bootstrap: one command does stops 3 to 9
+3. Environment: the Python venv, packages and `.env`
+4. Server: Ollama answers on `:11434`
+5. Homeport: the live page about your model opens
+6. Model: pick one; nothing downloads until you type `y`
+7. Context: the window check, with an optional larger copy
+8. Launch: the built-in shell, or another agent with `--agent`
+9. One job: the agent writes `workspace/index.html` and the file is checked
+10. Coding apps: point your editor at the same model. It ends with the local model saying Hello World
 
 Each station is guarded by the system it sets up, and clearing it drops that system's tool into a pocket that fills up to POCKET FULL. The game is a documentation walkthrough: it shows the real commands and the real flow, but it does not run Ollama, pull a model, or write a file for you. To actually set up, run the one command above.
 
@@ -430,7 +451,7 @@ ollama launch claude --model qwen2.5-coder:14b
 
 Add `--config` to set an app up without starting it, for example `ollama launch opencode --config`. Ollama's docs list OpenCode, Claude Code, Codex and Droid as apps it can launch, and they ask for Ollama 0.15 or newer. Run `ollama launch` with no app name to see the full picker.
 
-**The 64k context note.** Coding apps want a context window of 64k tokens. Stage 4 of the run checks it. Stage 4 says the window your model runs with and the largest one this GPU can hold on top of the weights. It never changes your Ollama settings for you.
+**The 64k context note.** Coding apps want a context window of 64k tokens. Step 4 of 5 of the run checks it. It says the window your model runs with and the largest one this GPU can hold on top of the weights. It never changes your Ollama settings for you.
 
 ## Step mode: `/steps <task>` in the shell
 

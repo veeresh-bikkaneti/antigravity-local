@@ -1,200 +1,228 @@
-// The home page hologram: wires the bench, cards and hero to the timeline, and owns the camera and loop.
+// The home page hologram: wires the vortex, the logos and the hero to the timeline, and owns
+// the camera and the loop. It draws into whichever framed pane is on screen, one pass per frame.
 import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { STEPS } from "../steps.js";
-import { buildBench, slabEdge } from "./bench.js";
-import { buildCards } from "./cards.js";
 import { buildHero } from "./hero.js";
-import { cardFace, iconTile } from "./logos.js";
-import { buildStage, selectiveBloom } from "./stage.js";
+import { buildLogo } from "./logos3d.js";
 import { createTimeline } from "./timeline.js";
+import { buildWorld, cssVar, PERSON_POS, slot, SOURCES } from "./vortex.js";
 
-// What each guide step and page section does: `stop` builds that stop; `turn` and `zoom` nudge the camera.
+const MAX_RATIO = 1.25, REST_Y = 0.07;
+const clamp = (x, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
+const inOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
+const out = (x) => 1 - (1 - x) ** 3;
+
 const FOCUS = {
-  overview: { turn: 0, zoom: 1 },
-  ollama: { stop: 0, turn: 0, zoom: 1 },
-  model: { stop: 5, turn: 0.08, zoom: 0.96 },
-  repo: { stop: 1, turn: -0.08, zoom: 0.96 },
-  app: { stop: 9, turn: 0.12, zoom: 0.96 },
-  venv: { stop: 2, turn: -0.1, zoom: 0.94 },
-  agent: { stop: 7, turn: 0.06, zoom: 0.94 },
-  job: { stop: 8, turn: 0.14, zoom: 0.92 },
-  editor: { stop: 9, turn: -0.04, zoom: 0.96 },
-  person: { turn: -0.25, zoom: 0.85 },
-  pillars: { turn: 0.2, zoom: 1.05 },
-  cloud: { turn: -0.15, zoom: 1.15 },
-  showcase: { turn: 0.25, zoom: 1.05 },
-  assembly: { all: true, turn: 0, zoom: 1 },
+  overview: { cam: [4.5, 2.75, 7.6], look: [-0.5, 0.65, 0] },
+  install: { cam: [3.9, 1.30, 7.10], look: [-0.05, -0.10, 0] },
+  clone: { cam: [3.9, 1.45, 7.22], look: [-0.05, 0.07, 0] },
+  env: { cam: [3.9, 1.60, 7.34], look: [-0.05, 0.24, 0] },
+  server: { cam: [3.9, 1.75, 7.46], look: [-0.05, 0.41, 0] },
+  homeport: { cam: [3.9, 1.90, 7.58], look: [-0.05, 0.58, 0] },
+  pick: { cam: [3.9, 2.05, 7.70], look: [-0.05, 0.75, 0] },
+  context: { cam: [3.9, 2.20, 7.82], look: [-0.05, 0.92, 0] },
+  launch: { cam: [3.9, 2.35, 7.94], look: [-0.05, 1.09, 0] },
+  onejob: { cam: [3.9, 2.50, 8.06], look: [-0.05, 1.26, 0] },
+  apps: { cam: [3.9, 2.65, 8.18], look: [-0.05, 1.43, 0] },
 };
-const LOOK = new THREE.Vector3(0.6, 1.95, 0), DISTANCE = 7.8, HEIGHT = 0.1;
-const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
-/** The camera: eases toward the focused view, plus whatever the visitor dragged or zoomed. */
-function cameraRig(camera) {
-  const aim = { turn: 0, zoom: 1 }, eased = { turn: 0, zoom: 1 }, drag = { turn: 0, zoom: 1 };
-  return {
-    aim, drag,
-    place(blend) {
-      eased.turn += (aim.turn - eased.turn) * blend;
-      eased.zoom += (aim.zoom - eased.zoom) * blend;
-      const turn = eased.turn + drag.turn;
-      const far = DISTANCE * eased.zoom * drag.zoom * Math.max(1, 1.15 / camera.aspect);
-      camera.position.set(LOOK.x + Math.sin(turn) * far, LOOK.y + HEIGHT, LOOK.z + Math.cos(turn) * far);
-      camera.lookAt(LOOK);
-      camera.updateMatrixWorld();
-    },
-  };
+function stage(canvas) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setClearColor(0x000000, 0);
+  const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const key = new THREE.DirectionalLight(0xfff1e2, 2.4);
+  key.position.set(3, 4, 5);
+  const rim = new THREE.DirectionalLight(0x5fe3d6, 2.2);
+  rim.position.set(-4, 2, -3);
+  scene.add(new THREE.HemisphereLight(0xcfe9f2, 0x1a2733, 1.1), key, rim);
+  return { renderer, scene, env, camera: new THREE.PerspectiveCamera(34, 1, 0.1, 80) };
 }
 
-/** Drag the empty space to look around; Ctrl + scroll zooms. Plain scrolling stays with the page. */
-function orbit(canvas, drag, changed) {
-  let grab = null;
-  canvas.addEventListener("pointerdown", (e) => { grab = { x: e.clientX, turn: drag.turn }; canvas.setPointerCapture(e.pointerId); });
-  canvas.addEventListener("pointermove", (e) => {
-    if (!grab) return;
-    drag.turn = clamp(grab.turn - (e.clientX - grab.x) * 0.004, -0.7, 0.7);
-    changed();
+function rings(world, color) {
+  return STEPS.map((_, i) => {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.012, 8, 56), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.25 }));
+    ring.position.copy(slot(i));
+    ring.rotation.x = Math.PI / 2;
+    world.add(ring);
+    return ring;
   });
-  for (const type of ["pointerup", "pointercancel"]) canvas.addEventListener(type, () => { grab = null; });
-  canvas.addEventListener("wheel", (e) => {
-    if (!e.ctrlKey) return;
-    e.preventDefault();
-    drag.zoom = clamp(drag.zoom * (1 + Math.sign(e.deltaY) * 0.08), 0.7, 1.4);
-    changed();
-  }, { passive: false });
 }
 
-/** Names beside the slabs, one per placed stop. */
-function tagPlacer(tags, camera) {
-  const at = new THREE.Vector3();
-  return (snap, width, height) => {
-    for (const tag of tags) {
-      const i = STEPS.findIndex((s) => s.key === tag.dataset.anchor);
-      const show = i >= 0 && i < snap.placed;
-      tag.classList.toggle("is-visible", show);
-      tag.classList.toggle("is-active", show && i === snap.placed - 1);
-      if (!show) continue;
-      slabEdge(i, at).project(camera);
-      tag.style.transform = `translate(${(((at.x + 1) / 2) * width + 6).toFixed(1)}px, ${(((1 - at.y) / 2) * height).toFixed(1)}px) translate(0, -50%)`;
+/** A short comet tail behind the flying logo. Zero length switches it off. */
+function tail(world, count, color) {
+  const dots = Array.from({ length: count }, (_, i) => {
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.035 * (1 - i / count), 8, 6), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.6 * (1 - i / count), depthWrite: false }));
+    dot.visible = false;
+    world.add(dot);
+    return dot;
+  });
+  return function follow(target) {
+    for (let i = dots.length - 1; i >= 0; i--) {
+      const lead = i ? dots[i - 1] : target;
+      if (!target || !lead || (i && !lead.visible)) { dots[i].visible = false; continue; }
+      if (!dots[i].visible) dots[i].position.copy(lead.position);
+      else dots[i].position.lerp(lead.position, 0.55);
+      dots[i].visible = true;
     }
   };
 }
 
-/** Everything the page buttons and the guide scroll can ask of the build. */
-function director({ line, rig, isPaused, emit }) {
-  let wanted = null; // a request made before the model finished loading
-  function jump(i) {
-    const k = clamp(i, 0, STEPS.length - 1);
-    wanted = k + 1;
-    line.pause();
-    if (isPaused()) line.setPlaced(k + 1);
-    else line.jump(k);
-    emit("jump");
-  }
-  function stepTo(n) {
-    if (n === line.snapshot().placed + 1) { jump(n - 1); return; }
-    wanted = n;
-    line.setPlaced(n);
-    emit("set");
-  }
-  return {
-    jump,
-    stepTo,
-    begin() {
-      line.ready();
-      if (wanted !== null) line.setPlaced(wanted);
-      else if (isPaused()) line.setPlaced(STEPS.length);
-      else line.jump(4); // the mockup opens mid-build, with Homeport on its way
-      emit("ready");
-    },
-    focus(name) {
-      const f = FOCUS[name] ?? FOCUS.overview;
-      Object.assign(rig.aim, { turn: f.turn, zoom: f.zoom });
-      if (f.all) stepTo(STEPS.length);
-      else if (f.stop !== undefined) jump(f.stop);
-      else emit("look");
-    },
-    getCount: () => line.snapshot().placed,
-    play() {
-      if (line.snapshot().playing) line.pause();
-      else if (isPaused()) line.setPlaced(STEPS.length);
-      else line.play();
-      emit("play");
-    },
-    replay() { jump(Math.max(0, line.snapshot().placed - 1)); },
-    reset() { Object.assign(rig.drag, { turn: 0, zoom: 1 }); Object.assign(rig.aim, FOCUS.overview); stepTo(0); },
+/** Where stop i's logo is right now. Every phase starts where the one before it ended. */
+function flight(arc, bounce) {
+  const held = new THREE.Vector3(), from = new THREE.Vector3(), over = new THREE.Vector3(), end = new THREE.Vector3();
+  const a = new THREE.Vector3(), b = new THREE.Vector3();
+  let releasing = -1;
+  return function place(logo, i, snap, hand) {
+    const { phase, u } = snap;
+    end.copy(slot(i)).y += REST_Y + 0.14;
+    logo.visible = phase !== "highlight";
+    let size = 1, spin = 0;
+    held.copy(hand).y += 0.12;
+    if (phase !== "flick" && phase !== "land") releasing = -1;
+    if (phase === "reach") { logo.position.copy(SOURCES[i]); size = out(u) * 0.9; spin = (1 - u) * 1.2; }
+    else if (phase === "pinch") { logo.position.lerpVectors(SOURCES[i], held, inOut(u)); size = 0.9; }
+    else if (phase === "pull" || phase === "turn") { logo.position.copy(held); size = phase === "pull" ? 0.9 + 0.25 * inOut(u) : 1.15; spin = Math.sin(u * Math.PI) * 0.25; }
+    else if (phase === "flick") {
+      if (releasing !== i) { releasing = i; from.copy(logo.position); }
+      over.lerpVectors(from, end, 0.45).y += arc;
+      const v = inOut(u);
+      a.lerpVectors(from, over, v); b.lerpVectors(over, end, v);
+      logo.position.lerpVectors(a, b, v);
+      size = 1.15 - 0.15 * v; spin = v * Math.PI * 2;
+    } else if (phase === "land") { logo.position.copy(end).y -= 0.14 * out(u) + Math.sin(u * Math.PI * 2) * bounce * (1 - u); size = 1 + Math.sin(u * Math.PI) * bounce * 1.4; }
+    logo.scale.setScalar(Math.max(0.001, size));
+    logo.rotation.y = spin;
   };
 }
 
-export function start({ canvas, tags, isPaused, onStack }) {
-  const { renderer, scene, env, camera } = buildStage(canvas); // throws without WebGL; main.js handles that
-  const bloom = selectiveBloom(renderer, scene, camera);
-  const line = createTimeline({ count: STEPS.length, reduced: matchMedia("(prefers-reduced-motion: reduce)").matches });
-  const rig = cameraRig(camera);
-  const placeTags = tagPlacer(tags, camera);
-  const view = { ox: -0.24 };
-  const wide = matchMedia("(min-width: 62em)");
-  const hand = new THREE.Vector3();
-  let parts = null, dirty = true, width = 1, height = 1;
+export function start({ canvas, panes, isPaused, onStop, motion = {} }) {
+  const { fade = 0.3, arc = 0.75, camera: follow = 2.2, pulse = 1, bounce = 0, trail = 0 } = motion;
+  const { renderer, scene, env, camera } = stage(canvas); // throws without WebGL; the page handles that
+  const world = new THREE.Group();
+  scene.add(world);
+  const bench = buildWorld(world, STEPS.length);
+  const slots = rings(world, bench.colors.line);
+  const flash = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.02, 8, 56), new THREE.MeshBasicMaterial({ color: bench.colors.signal, transparent: true, opacity: 0 }));
+  flash.rotation.x = Math.PI / 2;
+  world.add(flash);
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const line = createTimeline({ count: STEPS.length, reduced });
+  const hero = buildHero(world, { position: PERSON_POS, env, fallback: bench, fade });
+  const place = flight(arc, bounce);
+  const comet = tail(world, trail, bench.colors.line);
+  const hand = new THREE.Vector3(), cam = new THREE.Vector3(...FOCUS.overview.cam), look = new THREE.Vector3(...FOCUS.overview.look);
+  let view = FOCUS.overview, logos = [], plates = [], flashT = 1, dirty = true, shown = "";
 
-  function emit(event) {
-    const s = line.snapshot();
-    dirty = true;
-    if (s.phase !== "loading") onStack({ count: s.placed, top: s.placed - 1, landing: s.stop, playing: s.playing, event });
-  }
-  const direct = director({ line, rig, isPaused, emit });
-
-  const heroLoaded = new Promise((done) => { parts = { hero: buildHero(scene, env, done) }; });
-  Promise.all([Promise.all(STEPS.map(iconTile)), heroLoaded]).then(([tiles]) => {
-    parts.bench = buildBench(scene, tiles);
-    parts.cards = buildCards(scene, STEPS.map((s, i) => cardFace(s, i, tiles[i])));
-    direct.begin();
+  const cyan = new THREE.Color(cssVar("--line"));
+  Promise.all([Promise.all(STEPS.map((s) => buildLogo(s.logo3d, cyan))), hero.loaded, document.fonts.ready]).then(([built]) => {
+    logos = built;
+    plates = STEPS.map((s, i) => {
+      const plate = bench.makePlate(`${i + 1} · ${s.name.toUpperCase()}`);
+      plate.position.copy(slot(i)).add(new THREE.Vector3(0.98, 0.03, 0.05));
+      plate.material.depthTest = false; // rings must not strike through the name
+      plate.renderOrder = 10;
+      world.add(plate);
+      return plate;
+    });
+    for (const logo of logos) { logo.visible = false; world.add(logo); }
+    line.ready();
+    hold();
   });
 
-  function applyView() {
-    camera.aspect = width / height;
-    // Wide screens slide the bench right of the text; narrow ones lift it above the text.
-    camera.setViewOffset(width, height, (wide.matches ? view.ox : 0) * width, (wide.matches ? 0 : 0.22) * height, width, height);
+  /** Something changed: draw again. While paused, whatever was asked to fly lands at once. */
+  function hold() {
+    if (isPaused()) line.settle();
+    dirty = true;
+  }
+
+  function report(snap) {
+    const now = `${snap.stop}:${snap.landed.map(Number).join("")}`;
+    if (now === shown) return;
+    shown = now;
+    onStop({ stop: snap.stop, landed: [...snap.landed] });
+  }
+  function dress(snap, clock) {
+    logos.forEach((logo, i) => {
+      const flying = snap.stop === i, down = snap.landed[i];
+      if (flying) place(logo, i, snap, hand);
+      else {
+        logo.visible = down;
+        if (down) {
+          logo.position.copy(slot(i)).y += REST_Y + (reduced ? 0 : Math.sin(clock * 1.3 + i * 0.7) * 0.012 * pulse);
+          logo.rotation.y = reduced ? 0 : Math.sin(clock * 0.7 + i) * 0.22 * pulse;
+          logo.scale.setScalar(1);
+        }
+      }
+      const lit = down || (flying && snap.reading === i); // the card being read lights its own layer at once
+      plates[i].visible = lit;
+      slots[i].material.opacity = lit ? 0.8 : flying ? 0.5 + Math.sin(clock * 7) * 0.25 : 0.2;
+    });
+  }
+  function draw(dt, clock) {
+    const flown = line.snapshot().stop;
+    if (line.tick(dt) === "landed") { flashT = 0; flash.position.copy(slot(flown)); } // not the highest layer: a replay lands lower down
+    const snap = line.snapshot();
+    hero.update(snap, clock, dt);
+    scene.updateMatrixWorld();
+    dress(snap, clock);
+    comet(["pull", "turn", "flick"].includes(snap.phase) ? logos[snap.stop] : null);
+    flashT = Math.min(1, flashT + dt * 1.5);
+    flash.scale.setScalar(0.7 + flashT * 1.3);
+    flash.material.opacity = 0.85 * (1 - flashT);
+    bench.cloud.rotation.y += dt * 0.15;
+    const blend = dt > 0 ? 1 - Math.exp(-dt * follow) : 1;
+    cam.lerp(new THREE.Vector3(...view.cam), blend);
+    look.lerp(new THREE.Vector3(...view.look), blend);
+    // Narrow panes step back so the desk, the hero and the vortex all stay in frame.
+    camera.position.copy(cam).sub(look).multiplyScalar(Math.max(1, 1.3 / camera.aspect) ** 0.8).add(look);
+    camera.lookAt(look);
+    renderer.render(scene, camera);
+    report(snap);
+  }
+
+  function resize() {
+    const box = canvas.parentElement.getBoundingClientRect();
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, MAX_RATIO));
+    renderer.setSize(Math.max(1, box.width), Math.max(1, box.height), false);
+    camera.aspect = Math.max(1, box.width) / Math.max(1, box.height);
     camera.updateProjectionMatrix();
     dirty = true;
   }
-  function resize() {
-    width = Math.max(1, innerWidth); height = Math.max(1, innerHeight);
-    const ratio = Math.min(devicePixelRatio || 1, 1.75);
-    renderer.setPixelRatio(ratio);
-    renderer.setSize(width, height, false);
-    bloom.setSize(width, height, ratio);
-    applyView();
-  }
-  addEventListener("resize", resize);
-  wide.addEventListener("change", applyView);
+  const sizer = new ResizeObserver(resize);
+  panes.forEach((p) => sizer.observe(p));
+  // One canvas, moved into whichever pane shows the most.
+  const seen = new Map();
+  const watcher = new IntersectionObserver((entries) => {
+    for (const e of entries) seen.set(e.target, e.intersectionRect.height);
+    const [best, height] = [...seen].sort((x, y) => y[1] - x[1])[0];
+    if (height > 0 && canvas.parentElement !== best) { best.append(canvas); resize(); }
+  }, { threshold: [0, 0.2, 0.4, 0.6, 0.8, 1] });
+  panes.forEach((p) => watcher.observe(p));
   resize();
-  orbit(canvas, rig.drag, () => { dirty = true; });
 
-  function draw(dt, clock, still) {
-    const event = line.tick(dt);
-    const snap = line.snapshot();
-    if (event === "landed") { parts.bench.burst(snap.placed - 1); emit("landed"); }
-    else if (snap.playing && snap.phase === "highlight") emit("next");
-    rig.place(still ? 1 : Math.min(1, dt * 2.5));
-    parts.hero.update(snap, clock, dt);
-    scene.updateMatrixWorld();
-    parts.cards.update(snap, parts.hero.handPosition(hand), camera, clock);
-    parts.bench.update(snap, clock, dt);
-    placeTags(snap, width, height);
-    bloom.render();
-  }
   let last = performance.now() / 1000, clock = 0;
   function frame(ms) {
     requestAnimationFrame(frame);
     const t = ms / 1000, dt = clamp(t - last, 0, 0.05);
     last = t;
-    const still = isPaused();
-    if (!parts.bench || document.hidden || (still && !dirty)) return;
+    const still = isPaused() || reduced;
+    if (document.hidden || (still && !dirty)) return;
     dirty = false;
     clock += still ? 0 : dt;
-    draw(still ? 0 : dt, clock, still);
+    draw(still ? 0 : dt, clock);
   }
   requestAnimationFrame(frame);
 
-  return { ...direct, view, redraw() { dirty = true; }, refresh: applyView };
+  return {
+    show(i) { view = FOCUS[STEPS[i].key]; line.show(i); hold(); },
+    overview() { view = FOCUS.overview; line.resume(); dirty = true; },
+    state: () => ({ ...line.snapshot(), landed: [...line.snapshot().landed], shown: logos.flatMap((l, i) => (l.visible ? [i] : [])) }),
+    replay(i) { line.replay(i); hold(); },
+    redraw() { dirty = true; },
+    seek(i, f) { line.seek(i, f); dirty = true; },
+    ready: () => logos.length > 0,
+  };
 }
