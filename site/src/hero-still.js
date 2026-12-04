@@ -23,5 +23,4 @@ export function drawHeroStill() {
     add(layer, "path", { class: "ha-lead", d: `M${CENTRE + (low + high) / 2 + 4} ${mid} H334` });
     add(layer, "text", { class: "ha-label", x: 342, y: mid + 7 }, step.name);
   });
-  add(svg, "text", { class: "ha-caption", x: CENTRE, y: 545, "text-anchor": "middle" }, "your machine");
 }
