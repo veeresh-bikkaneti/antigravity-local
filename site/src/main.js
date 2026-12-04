@@ -3,8 +3,6 @@ import "@fontsource/atkinson-hyperlegible-next/400.css";
 import "@fontsource/atkinson-hyperlegible-next/700.css";
 import "@fontsource/ibm-plex-mono/latin-500";
 import "./styles.css";
-import { initGameEmbed } from "./game-embed.js";
-initGameEmbed();
 // hologram feel, tuned for this page
 const motion = { fade: 0.42, arc: 1.15, camera: 3.2, pulse: 1.7, bounce: 0.06, trail: 16 };
 import { STEPS } from "./steps.js";
