@@ -27,6 +27,7 @@ MAX_BODY = 32 * 1024 * 1024
 # Requests served at once. 16 rather than 8 because an app may ask /api/show for every model together (inferred).
 MAX_ACTIVE = 16
 READ_ERRORS = http.ANSWERED_ERRORS + http.NETWORK_ERRORS  # Ollama stopped mid-reply
+DRAIN_TIMEOUT = 5  # how long a refused request may take to hand over the body we throw away
 SKIP_HEADERS = {"host", "content-length", "connection", "accept-encoding"}
 
 
@@ -67,6 +68,7 @@ class Relay(BaseHTTPRequestHandler):
         if size is None:
             return
         if not self.slots.acquire(blocking=False):
+            self._drain(size)
             self.send_error(503, "The relay is busy: try again in a moment")
             return
         try:
@@ -80,10 +82,22 @@ class Relay(BaseHTTPRequestHandler):
         if not re.fullmatch(r"[0-9]+", raw):
             self.send_error(400, "Content-Length must be a whole number")
         elif len(raw) > len(str(MAX_BODY)) or int(raw) > MAX_BODY:
+            self._drain(MAX_BODY)
             self.send_error(413, f"The request is bigger than the relay's {MAX_BODY}-byte limit")
         else:
             return int(raw)
         return None
+
+    def _drain(self, size):
+        """Read and drop up to `size` bytes, so closing the connection does not reset it before the client
+        has read our answer. A bigger body than that may still see a reset."""
+        if getattr(self, "connection", None):
+            self.connection.settimeout(DRAIN_TIMEOUT)
+        try:
+            while size > 0 and (chunk := self.rfile.read(min(CHUNK, size))):
+                size -= len(chunk)
+        except OSError:
+            pass  # the client stalled or left: answer anyway
 
     def _pass_on(self, method, size):
         data = self.rfile.read(size) if size else None

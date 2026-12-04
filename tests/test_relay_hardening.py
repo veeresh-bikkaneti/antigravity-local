@@ -45,7 +45,7 @@ class Reply:
         return False
 
 
-def run(method="POST", path="/api/chat", headers=None, body=b"{}", reply=None, window=8192, cls_attrs=None):
+def run(method="POST", path="/api/chat", headers=None, body=b"{}", reply=None, window=8192, cls_attrs=None, rfile=None):
     """(status, upstream_mock, log_meta) for one request through a handler that never touches a socket."""
     done = []
     attrs = {"upstream": "http://127.0.0.1:11434", "window": window, "chat_paths": relay_trim.CHAT_PATHS,
@@ -61,7 +61,7 @@ def run(method="POST", path="/api/chat", headers=None, body=b"{}", reply=None, w
             handler.headers[key] = value
     handler.path, handler.command, handler.request_version = path, method, "HTTP/1.1"
     handler.requestline = f"{method} {path} HTTP/1.1"
-    handler.rfile, handler.wfile = io.BytesIO(body), io.BytesIO()
+    handler.rfile, handler.wfile = rfile or io.BytesIO(body), io.BytesIO()
     with mock.patch.object(http, "open_url", return_value=reply or Reply()) as upstream:
         getattr(handler, "do_" + method)()
     status = int(handler.wfile.getvalue().split(b" ", 2)[1])
@@ -82,6 +82,11 @@ class CrossSite(unittest.TestCase):
         for origin in ("https://evil.example", "null", "http://127.0.0.1.evil.example", "http://localhost@evil.example"):
             self.refused(403, headers={"Origin": origin})
         self.refused(403, method="GET", path="/api/tags", body=b"", headers={"Sec-Fetch-Site": "cross-site"})
+
+    def test_a_loopback_origin_wins_over_cross_site(self):
+        status, upstream, _ = run(headers={"Origin": "http://localhost:3000", "Sec-Fetch-Site": "cross-site"})
+        self.assertEqual((status, upstream.call_count), (200, 1))
+        self.refused(403, headers={"Origin": "https://evil.example", "Sec-Fetch-Site": "same-origin"})
 
     def test_browser_simple_types_are_refused_on_post(self):
         for kind in ("text/plain;charset=UTF-8", "application/x-www-form-urlencoded", "Multipart/Form-Data; boundary=x"):
@@ -138,6 +143,16 @@ class BodyAndSlots(unittest.TestCase):
         slots.acquire()
         status, upstream, _ = run(cls_attrs={"slots": slots})
         self.assertEqual((status, upstream.call_count), (503, 0))
+
+    def test_a_refused_body_is_read_before_the_answer(self):
+        full = threading.BoundedSemaphore(1)
+        full.acquire()
+        body = b"x" * 20000
+        for want, attrs, limit in ((503, {"slots": full}, relay_server.MAX_BODY), (413, {}, 100)):
+            rfile = io.BytesIO(body)
+            with mock.patch.object(relay_server, "MAX_BODY", limit):
+                status, _, _ = run(body=body, rfile=rfile, cls_attrs=attrs)
+            self.assertEqual((status, rfile.tell()), (want, len(body) if want == 503 else 100), want)
 
     def test_a_stalled_client_does_not_hold_a_slot_forever(self):
         self.assertEqual(relay_server.Relay.timeout, relay_server.TIMEOUT)

@@ -103,8 +103,8 @@ _CONTROL = re.compile(r"[\x00-\x20\x7f]")
 def _cross_site(headers):
     """True when a browser says this request comes from a page that is not on this machine."""
     origin = headers.get("Origin")
-    if origin is not None and not _LOCAL_ORIGIN.fullmatch(origin.strip()):
-        return True
+    if origin is not None:  # a loopback page wins: browsers call localhost and 127.0.0.1 different sites
+        return not _LOCAL_ORIGIN.fullmatch(origin.strip())
     return (headers.get("Sec-Fetch-Site") or "").strip().lower() == "cross-site"
 
 
