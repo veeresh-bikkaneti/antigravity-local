@@ -1,0 +1,31 @@
+WEBVTT
+
+00:00:00,00 --> 00:00:06,53
+This is Homeport. It sets up a coding model on your own PC. No cloud account, no API key.
+
+00:00:06,88 --> 00:00:10,41
+First, install Python, Git and Ollama.
+
+00:00:10,76 --> 00:00:16,80
+Clone the project and run run.sh. That one command does the rest.
+
+00:00:17,15 --> 00:00:24,79
+Setup walks five steps, each in its own frame: Environment, Server, Model, Context and Launch.
+
+00:00:25,14 --> 00:00:29,98
+Once Ollama answers, Homeport starts on a free port and prints its address.
+
+00:00:30,33 --> 00:00:35,97
+Pick a model. The menu shows each model's size. Nothing downloads until you type y.
+
+00:00:36,32 --> 00:00:44,44
+Setup checks the model's context window. On this machine, the model keeps Ollama's default: 4,096 tokens.
+
+00:00:44,79 --> 00:00:52,71
+All five steps finish. Then the agent tries its first job: writing a web page. On this machine, the file does not appear.
+
+00:00:53,06 --> 00:01:00,57
+Homeport shows what the model is doing. Type help for its commands, and test for a short agent test.
+
+00:01:00,92 --> 00:01:06,99
+Point your coding app at the same model. Your code and your prompts go to the model on your own computer.

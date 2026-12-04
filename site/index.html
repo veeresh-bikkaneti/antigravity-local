@@ -324,19 +324,27 @@ python run.py</code></pre><button class="copy" type="button" aria-label="Copy th
     </section>
 
   <div class="duo"><section class="watch" id="watch" aria-labelledby="watch-title">
-      <h2 id="watch-title">Watch it in one minute</h2>
-      <p>Homeport on a real PC, in under a minute: the page shows the local model busy with an answer, then ready, lists its commands and runs a small agent test.</p>
+      <h2 id="watch-title">Watch it in about a minute</h2>
+      <p>A narrated Homeport run on a real PC, in about a minute: setup in five steps, a model pick, the page Generating an answer, then <code>help</code> for the command list and <code>test</code> for a short agent test.</p>
       <video controls preload="metadata" poster="media/brag.jpg" aria-describedby="watch-transcript">
         <source src="media/brag.mp4" type="video/mp4">
+        <track kind="captions" srclang="en" label="English" src="media/brag.vtt" default>
         Your browser cannot play this video. <a href="media/brag.mp4">Download the MP4</a> or read the transcript below.
       </video>
+      <p class="credit">Narration: Chitti (text-to-speech)</p>
+      <p class="credit">Music: "Carefree" by Kevin MacLeod (incompetech.com) - Licensed under Creative Commons: By Attribution 4.0 - <a href="https://creativecommons.org/licenses/by/4.0/">https://creativecommons.org/licenses/by/4.0/</a></p>
       <details id="watch-transcript">
         <summary>Read the transcript</summary>
-        <p>The video has no narration or music. It shows the top of the Homeport page in a browser.</p>
-        <p>The page opens as <strong>Ready</strong>, with the model <code>qwen2.5:14b-omb-32k</code> loaded.</p>
-        <p>For most of the video it says <strong>Generating</strong>: the model is writing an answer, and a note says agents wait for it. A small boat sails past the house in the picture while you wait. The question and the answer are not on screen.</p>
-        <p>Back at <strong>Ready</strong>, <code>help</code> goes into the command bar, and Homeport shows the list of commands you can type.</p>
-        <p>Last, <code>test</code> goes into the command bar, and the page reports that the model passed the agent test.</p>
+        <p>This is Homeport. It sets up a coding model on your own PC. No cloud account, no API key.</p>
+        <p>First, install Python, Git and Ollama.</p>
+        <p>Clone the project and run run.sh. That one command does the rest.</p>
+        <p>Setup walks five steps, each in its own frame: Environment, Server, Model, Context and Launch.</p>
+        <p>Once Ollama answers, Homeport starts on a free port and prints its address.</p>
+        <p>Pick a model. The menu shows each model's size. Nothing downloads until you type y.</p>
+        <p>Setup checks the model's context window. On this machine, the model keeps Ollama's default: 4,096 tokens.</p>
+        <p>All five steps finish. Then the agent tries its first job: writing a web page. On this machine, the file does not appear.</p>
+        <p>Homeport shows what the model is doing. Type help for its commands, and test for a short agent test.</p>
+        <p>Point your coding app at the same model. Your code and your prompts go to the model on your own computer.</p>
       </details>
     </section><section class="game" id="game" aria-labelledby="game-title">
       <h2 id="game-title">Play the setup as a game</h2>
