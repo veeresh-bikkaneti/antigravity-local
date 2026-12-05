@@ -2,6 +2,7 @@
 import os
 import tempfile
 import unittest
+import uuid
 from pathlib import Path
 
 from agl.app.probe import check_or_update_memory
@@ -18,7 +19,7 @@ def _writable_probe(root):
     folder, and retries forever when the ACLs deny it. mkdir fails fast
     instead, so the probe can rule such folders out before mkdtemp is called.
     """
-    probe = root / f".agl-write-probe-{os.getpid()}"
+    probe = root / f".agl-write-probe-{os.getpid()}-{uuid.uuid4().hex}"
     try:
         probe.mkdir()
     except OSError:
