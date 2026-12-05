@@ -6,7 +6,6 @@ import os
 import sys
 
 import app_roots
-import memory
 import runlog
 from agl.app import agent, bootstrap, pick, ports as app_ports, probe as probe_app, server
 from agl.platform import config, hardware, homeport_life, http, ollama, process, state
@@ -36,12 +35,16 @@ def build_ports():
         upgrade_state_file=UPGRADE_STATE_FILE,
         setup_only=_SETUP_ONLY,
         out=banner.out,
-        index_memory=memory.index_for_probe, claim_store=None,
+        index_memory=_index_memory, claim_store=None,
         open_claim_store=lambda: claim_store.ClaimStore(
             os.path.join(PROJECT_DIR, ".claim_cache.sqlite")),
         web_search=web_search, step_io=step_io,
         homeport=homeport_life, open_browser=homeport_life.open_browser,
     )
+
+def _index_memory():
+    import memory  # lazy: the memory index loads only when the shell asks for it
+    return memory.index_for_probe()
 
 def parse_args(argv=None):
     ap = argparse.ArgumentParser(
@@ -94,6 +97,7 @@ def _dispatch_simple(args, ports):
     if args.check_upgrades:
         sys.exit(pick.run_check_upgrades(ports=ports, out=banner.out))
     if args.sync_memory:
+        import memory  # lazy, like the index call: sqlite loads only when this runs
         try:
             memory.cmd_sync(argparse.Namespace())
         except Exception as exc:
