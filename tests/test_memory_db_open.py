@@ -2,6 +2,7 @@
 import os
 import tempfile
 import unittest
+import uuid
 from pathlib import Path
 
 from agl.app.probe import check_or_update_memory
@@ -10,18 +11,51 @@ from agl.platform.memory_store import MemoryDatabase
 _NEXT_STEP = "create the folder, or pick a folder you can write to, then run again"
 
 
+def _writable_probe(root):
+    """True when one throwaway folder can be created in `root`.
+
+    A plain mkdir is used on purpose: on Python 3.14, tempfile.mkdtemp treats a
+    PermissionError as a name clash while os.access() is optimistic about the
+    folder, and retries forever when the ACLs deny it. mkdir fails fast
+    instead, so the probe can rule such folders out before mkdtemp is called.
+    """
+    probe = root / f".agl-write-probe-{os.getpid()}-{uuid.uuid4().hex}"
+    try:
+        probe.mkdir()
+    except OSError:
+        return False
+    try:
+        probe.rmdir()
+    except OSError:
+        pass
+    return True
+
+
 def _temp_outside_profile():
-    """A temp directory whose path is not inside the user profile."""
+    """A temp directory whose path is not inside the user profile.
+
+    Skips the test when no writable folder outside the profile exists: plain
+    Windows users usually cannot write SYSTEMROOT\\Temp, and their own temp
+    folder is inside the profile, which the skip message must not mention.
+    """
     home = Path.home()
     roots = []
     system_root = os.environ.get("SYSTEMROOT")
     if system_root:
         roots.append(Path(system_root) / "Temp")
+    program_data = os.environ.get("ProgramData")
+    if program_data:
+        roots.append(Path(program_data))
     roots.append(Path(tempfile.gettempdir()))
     for root in roots:
-        if root.is_dir() and root != home and home not in root.parents:
+        if (
+            root.is_dir()
+            and root != home
+            and home not in root.parents
+            and _writable_probe(root)
+        ):
             return tempfile.TemporaryDirectory(dir=root)
-    return tempfile.TemporaryDirectory()
+    raise unittest.SkipTest("no writable temp folder outside the user profile")
 
 
 class OpenMemoryIndex(unittest.TestCase):
