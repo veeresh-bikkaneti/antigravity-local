@@ -60,9 +60,13 @@ def log_path(log_dir, today=None):
     return os.path.join(log_dir, f"run-{day}.log")
 
 
+_shared_log = None  # the tee's open log file while a tee block is active; file_logging writes through it
+
+
 @contextlib.contextmanager
 def tee(log_dir, today=None):
     """Mirror stdout and stderr into the day's log file for the duration of the block."""
+    global _shared_log
     log = None
     try:
         os.makedirs(log_dir, exist_ok=True)
@@ -74,9 +78,11 @@ def tee(log_dir, today=None):
         return
     real_out, real_err = sys.stdout, sys.stderr
     sys.stdout, sys.stderr = _Tee(real_out, log), _Tee(real_err, log)
+    _shared_log = log
     try:
         yield log.name
     finally:
+        _shared_log = None
         sys.stdout, sys.stderr = real_out, real_err
         log.close()
 
@@ -90,9 +96,20 @@ def file_logging(log_dir, today=None):
 
     root = logging.getLogger()
     handler = None
+    owns_file = False
+    shared = _shared_log
     try:
         os.makedirs(log_dir, exist_ok=True)
-        handler = logging.FileHandler(log_path(log_dir, today), encoding="utf-8")
+        target = log_path(log_dir, today)
+        if (
+            shared is not None
+            and not shared.closed
+            and os.path.normcase(os.path.realpath(shared.name)) == os.path.normcase(os.path.realpath(target))
+        ):
+            handler = logging.StreamHandler(shared)  # one writer: the tee owns the file and its closing
+        else:
+            handler = logging.FileHandler(target, encoding="utf-8")
+            owns_file = True
         handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s", "%H:%M:%S"))
         handler.setLevel(logging.WARNING)
     except OSError:
@@ -104,6 +121,6 @@ def file_logging(log_dir, today=None):
         yield
     finally:
         root.handlers[:] = saved
-        if handler is not None:
+        if handler is not None and owns_file:
             handler.close()
 

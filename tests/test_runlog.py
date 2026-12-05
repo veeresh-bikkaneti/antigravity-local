@@ -84,5 +84,40 @@ class Tee(unittest.TestCase):
         self.assertEqual(out.getvalue(), "still printed\n")
 
 
+class FileLoggingInsideATee(unittest.TestCase):
+    def test_logging_inside_a_tee_shares_the_tees_file_and_no_second_handle_is_opened(self):
+        import logging
+        from unittest import mock
+
+        RealFileHandler = logging.FileHandler
+        constructed = []
+        real = sys.stdout, sys.stderr
+        sys.stdout, sys.stderr = io.StringIO(), io.StringIO()
+        day = datetime.date(2026, 11, 15)
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                log_dir = os.path.join(d, "logs")
+                with mock.patch.object(
+                    logging,
+                    "FileHandler",
+                    side_effect=lambda *a, **k: constructed.append(a) or RealFileHandler(*a, **k),
+                ):
+                    with runlog.tee(log_dir, day) as path:
+                        with runlog.file_logging(log_dir, day):
+                            self.assertEqual(len(logging.getLogger().handlers), 1)
+                            print("one stdout line")
+                            logging.getLogger("agl.session").warning("one logged line")
+                written = open(path, encoding="utf-8").read()
+        finally:
+            sys.stdout, sys.stderr = real
+        self.assertEqual(constructed, [])  # no logging.FileHandler while the tee was active
+        lines = [line for line in written.splitlines() if line.strip()]
+        self.assertEqual(len(lines), 2)
+        for line in lines:  # whole lines only: a tee stamp or a logging record, never a mix of the two writers
+            self.assertRegex(
+                line, r"^\d{2}:\d{2}:\d{2} (one stdout line|WARNING agl\.session: one logged line)$"
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
