@@ -49,6 +49,8 @@ Source: [Continue Ollama guide](https://docs.continue.dev/guides/ollama-guide) [
 2. Say `y` if it offers to install the agent. It adds only an Ollama entry to that agent's own config.
 3. Prefer Ollama's own helper? `ollama launch pi` does a similar job.
 
+One Windows quirk, so it doesn't catch you out: we switch off the habit of looking in the current folder for programs, so a cloned project can't slip you a fake `git.exe`. The agent inherits that. If it runs `cmd.exe`, type `.\build.bat` (or `.\gradlew.bat`) instead of the bare name.
+
 Sources: this repo's `agent_setup.py` (covered by the offline tests), [Ollama pi guide](https://docs.ollama.com/integrations/pi) [Moderate]. The `ollama launch` app list in the README was checked on 2026-11-14 and not re-checked. Checked 2026-11-18.
 
 ## Antigravity app
