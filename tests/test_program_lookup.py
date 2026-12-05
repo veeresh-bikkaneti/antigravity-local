@@ -10,6 +10,7 @@ import unittest
 from unittest import mock
 
 import agl
+from agl.core.agent_config import AgentSetupError
 from agl.platform import agent_proc
 
 SWITCH = "NoDefaultCurrentDirectoryInExePath"
@@ -56,8 +57,9 @@ class WhichSkipsTheCurrentFolder(unittest.TestCase):
     def test_launch_never_runs_the_planted_hit(self):
         seen = []
         with mock.patch.dict(os.environ, {"PATH": ""}), mock.patch("shutil.which", return_value=PLANTED):
-            agent_proc.launch("pi", "qwen2.5:14b", "ws", call_fn=lambda cmd, **kw: seen.append(cmd) or 0)
-        self.assertEqual(seen[0][0], "pi")
+            with self.assertRaises(AgentSetupError):
+                agent_proc.launch("pi", "qwen2.5:14b", "ws", call_fn=lambda cmd, **kw: seen.append(cmd) or 0)
+        self.assertEqual(seen, [])
 
 
 if __name__ == "__main__":

@@ -81,7 +81,9 @@ def launch(name, model, workspace, call_fn=None, which_fn=None, env=None, prompt
     `env` (Claude Code) is a full child environment; `argv(exe)` replaces the default command (resume)."""
     call_fn = call_fn or subprocess.call
     which_fn = which_fn or which
-    exe = which_fn(name) or name
+    exe = which_fn(name)
+    if not exe:  # a bare name would let the system go looking, maybe in the project folder
+        raise AgentSetupError(f"{name} was not found on PATH, so nothing was started.")
     command = argv(exe) if argv else agent_command(name, model, exe, prompt=prompt)
     if env is not None:
         return call_fn(command, cwd=workspace, env=env)
