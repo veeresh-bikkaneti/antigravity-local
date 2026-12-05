@@ -1,0 +1,8 @@
+# One owner for "which author emails may appear on commits in a PR range".
+# Read by scripts/check_commit_authors.py (CI + tests).
+# One email per line, matched case-insensitively. Blank lines and lines starting with # are ignored.
+# Owner pick (2026-12-05): attributed human + GitHub noreply used by squash merges.
+veeresh.esh@gmail.com
+57240576+veeresh-bikkaneti@users.noreply.github.com
+# Dependabot opens its own PRs; without this line those PRs fail the same check.
+49699333+dependabot[bot]@users.noreply.github.com

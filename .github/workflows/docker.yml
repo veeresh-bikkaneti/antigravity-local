@@ -22,6 +22,9 @@ jobs:
       - name: No AI co-author trailers in this PR's commits (the local commit-msg hook can be skipped; this cannot)
         if: github.event_name == 'pull_request'
         run: python scripts/check_commit_trailers.py "origin/${{ github.base_ref }}..HEAD"
+      - name: Commit authors must be on the allowlist (blocks unattributed agent emails that leave PRs BLOCKED)
+        if: github.event_name == 'pull_request'
+        run: python scripts/check_commit_trailers.py --authors "origin/${{ github.base_ref }}..HEAD"
       - name: AGENTS.md rules (line caps, ASCII, referenced files exist)
         run: python scripts/check_agents_md.py
       - name: Docs checks (anchors, em dashes, emoji headings)
