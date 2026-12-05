@@ -4,7 +4,9 @@ schema, moved out of memory.py in Phase 6a, and the search queries, moved in Pha
 The db path is always passed in.
 """
 import contextlib
+import os
 import sqlite3
+import time
 from pathlib import Path
 
 DatabaseError = sqlite3.DatabaseError  # callers classify without importing sqlite3
@@ -213,3 +215,37 @@ class MemoryDatabase:
     def category_counts(conn):
         """(category, document count) rows for the status report."""
         return conn.execute("SELECT category, COUNT(*) FROM documents GROUP BY category;").fetchall()
+
+
+def is_corrupt(exc) -> bool:
+    """True when a DatabaseError says the file is not an index (malformed or not a database). Locks, I/O and read-only are not."""
+    msg = str(exc).lower()
+    return "malformed" in msg or "not a database" in msg
+
+
+def backup_path(db_path) -> Path:
+    """Where a corrupt index is moved: <name>.<unix time>.bak beside it."""
+    return db_path.with_name(f"{db_path.name}.{int(time.time())}.bak")
+
+
+def move_aside(db_path, bak) -> None:
+    """Move the index and its -wal and -shm files to the bak name (with the same suffixes). Raises OSError."""
+    for suffix in ("-wal", "-shm", ""):
+        p = db_path.with_name(db_path.name + suffix)
+        if p.exists():
+            os.replace(p, bak.with_name(bak.name + suffix) if suffix else bak)
+
+
+def recover(db_path, first, retry, on_corrupt):
+    """Run first(); if the index file is corrupt, move it aside, tell on_corrupt(error, bak_name), then run retry().
+
+    Locks, I/O and read-only errors are not corruption and re-raise. A failed move raises OSError."""
+    try:
+        return first()
+    except DatabaseError as e:
+        if not is_corrupt(e):
+            raise
+        bak = backup_path(db_path)
+        on_corrupt(str(e), bak.name)
+        move_aside(db_path, bak)
+        return retry()

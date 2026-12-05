@@ -76,6 +76,54 @@ def _split_oversize(lines, start_line, max_chars):
     return out
 
 
+MAX_CHUNK_CHARS = 2000  # an oversize markdown section is split on paragraph or line breaks
+WINDOW_LINES, WINDOW_OVERLAP = 60, 10  # code files: a sliding window of lines
+
+
+def _keep_section(chunks, section, start_line, max_chars, min_len):
+    """Append a markdown section (split if oversize) when its text is longer than min_len."""
+    if len("\n".join(section).strip()) > min_len:
+        chunks.extend(_split_oversize(section, start_line, max_chars))
+
+
+def _markdown_chunks(lines, max_chars):
+    """One chunk per '#' or '##' section. A section of 30 characters or fewer is dropped (20 for the last)."""
+    chunks, current, start = [], [], 1
+    for idx, line in enumerate(lines, start=1):
+        if (line.startswith("## ") or line.startswith("# ")) and current:
+            _keep_section(chunks, current, start, max_chars, 30)
+            current, start = [line], idx
+        else:
+            current.append(line)
+    if current:
+        _keep_section(chunks, current, start, max_chars, 20)
+    return chunks
+
+
+def _window_chunks(lines):
+    """Overlapping windows of WINDOW_LINES lines, each step WINDOW_LINES - WINDOW_OVERLAP lines."""
+    chunks, i = [], 0
+    while i < len(lines):
+        end = min(i + WINDOW_LINES, len(lines))
+        text = "\n".join(lines[i:end]).strip()
+        if text:
+            chunks.append({"start_line": i + 1, "end_line": end, "content": text})
+        if end >= len(lines):
+            break
+        i += WINDOW_LINES - WINDOW_OVERLAP
+    return chunks
+
+
+def chunk_content(content: str, is_markdown: bool, max_chars: int = MAX_CHUNK_CHARS) -> list[dict]:
+    """Split text into chunks with line bounds: markdown by headers, anything else by a line window."""
+    lines = content.splitlines()
+    if not lines:
+        return []
+    if is_markdown:
+        return _markdown_chunks(lines, max_chars)
+    return _window_chunks(lines)
+
+
 def _sanitize_fts_query(query: str) -> str:
     """Strip punctuation and format query tokens for safe SQLite FTS5 matching."""
     tokens = re.findall(r"\w+", query)

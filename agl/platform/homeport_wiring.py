@@ -7,6 +7,7 @@ before each snapshot and builds the ports namespace from wire().
 """
 import concurrent.futures
 import functools
+import os
 import threading
 import time
 import types
@@ -26,6 +27,16 @@ def loopback_base(base):
         return base
     netloc = LOOPBACK + (f":{parts.port}" if parts.port else "")
     return urlunsplit(parts._replace(netloc=netloc))
+
+
+def ollama_base():
+    """Where the Homeport reads and the pass-through point: Ollama's API base, loopback-named."""
+    return loopback_base(config.ollama_api_base())
+
+
+def configured_model():
+    """LOCAL_LLM_MODEL from the environment (the .env file is loaded there at start), or None."""
+    return os.environ.get("LOCAL_LLM_MODEL") or None
 
 
 class Wiring:
