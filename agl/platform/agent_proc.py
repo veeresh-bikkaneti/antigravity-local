@@ -6,6 +6,7 @@ registry_env so a patched sys.modules['winreg'] is picked up, and the platform s
 argument read from the caller's own `sys` at call time.
 """
 
+import os
 import shlex
 import shutil
 import subprocess
@@ -15,7 +16,19 @@ from agl.core.agent_config import AgentSetupError, agent_command
 
 
 def which(name):
-    return shutil.which(name)
+    """shutil.which, minus the current folder: Python 3.11 still searches it when Windows is told not to."""
+    hit = shutil.which(name)
+    if hit is None or os.path.dirname(hit) != os.curdir:
+        return hit
+    return _on_path(name)
+
+
+def _on_path(name):
+    """The first match in a full (absolute) PATH folder. "" and "." entries mean "right here", so skip."""
+    exts = [*filter(None, os.environ.get("PATHEXT", "").split(";")), ""]
+    folders = filter(os.path.isabs, os.environ.get("PATH", "").split(os.pathsep))
+    paths = (os.path.join(folder, name + ext) for folder in folders for ext in exts)
+    return next((p for p in paths if os.path.isfile(p) and os.access(p, os.X_OK)), None)
 
 
 def call(cmd, **kwargs):
@@ -67,8 +80,10 @@ def launch(name, model, workspace, call_fn=None, which_fn=None, env=None, prompt
     """Start the agent as a child process in `workspace` and return its exit code.
     `env` (Claude Code) is a full child environment; `argv(exe)` replaces the default command (resume)."""
     call_fn = call_fn or subprocess.call
-    which_fn = which_fn or shutil.which
-    exe = which_fn(name) or name
+    which_fn = which_fn or which
+    exe = which_fn(name)
+    if not exe:  # a bare name would let the system go looking, maybe in the project folder
+        raise AgentSetupError(f"{name} was not found on PATH, so nothing was started.")
     command = argv(exe) if argv else agent_command(name, model, exe, prompt=prompt)
     if env is not None:
         return call_fn(command, cwd=workspace, env=env)
