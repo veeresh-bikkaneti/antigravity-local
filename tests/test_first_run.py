@@ -228,7 +228,27 @@ class FileLogging(unittest.TestCase):
             )
         self.assertIn("ValueError: boom", text)
 
-    def test_an_unwritable_log_dir_changes_nothing(self):
+    def test_an_unwritable_log_dir_stays_silent(self):
+        import logging
+
+        import runlog
+
+        root = logging.getLogger()
+        before = root.handlers[:]
+        with tempfile.NamedTemporaryFile() as blocker:
+            with runlog.file_logging(os.path.join(blocker.name, "logs")):
+                stderr, sys.stderr = sys.stderr, io.StringIO()
+                try:
+                    try:
+                        raise ValueError("boom")
+                    except ValueError:
+                        logging.getLogger("agl.session").exception("did not open")
+                finally:
+                    captured, sys.stderr = sys.stderr, stderr
+                self.assertEqual(captured.getvalue(), "")
+        self.assertEqual(root.handlers, before)
+
+    def test_an_unwritable_log_dir_adds_a_silent_fallback(self):
         import logging
 
         import runlog
@@ -239,7 +259,8 @@ class FileLogging(unittest.TestCase):
             with runlog.file_logging(
                 os.path.join(blocker.name, "logs")
             ):  # a file where a folder should be
-                self.assertEqual(root.handlers, before)
+                self.assertEqual(len(root.handlers), 1)
+                self.assertIsInstance(root.handlers[0], logging.NullHandler)
         self.assertEqual(root.handlers, before)
 
 

@@ -85,7 +85,7 @@ def tee(log_dir, today=None):
 def file_logging(log_dir, today=None):
     """Send Python logging (the SDK's tracebacks included) to the run log instead of the screen.
     Without this the SDK adds its own stderr handler on its first error and prints a wall of trace.
-    If the log file cannot be opened, nothing changes."""
+    If the log file cannot be opened, logging is silenced for the duration instead of reaching the screen."""
     import logging
 
     root = logging.getLogger()
@@ -98,12 +98,12 @@ def file_logging(log_dir, today=None):
     except OSError:
         handler = None
     saved = root.handlers[:]
-    if handler is not None:
-        root.handlers[:] = [handler]
+    fallback = logging.NullHandler()
+    root.handlers[:] = [fallback] if handler is None else [handler]
     try:
         yield
     finally:
+        root.handlers[:] = saved
         if handler is not None:
-            root.handlers[:] = saved
             handler.close()
 
