@@ -115,10 +115,10 @@ def _show_memory(text, memory_search, view):
     query = text[7:].strip()
     if not query:
         view.memory_usage()
-    elif memory_search is None:
-        view.memory_unavailable()
+    elif (hits := None if memory_search is None else memory_search(query, 3)) is None:
+        view.memory_unavailable()  # no engine: the search answers None, no hits is an empty list
     else:
-        view.memory_results(query, memory_search(query, 3))
+        view.memory_results(query, hits)
 
 
 def _slash_command(text, workspace_dir, *, memory_search, wiki_dir, view):
