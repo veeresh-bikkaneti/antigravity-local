@@ -87,6 +87,14 @@ class ServeTest(unittest.TestCase):
         self.assertIn(b"<form", body)
         self.assertEqual(get(self.base + "/nope")[0], 404)
 
+    def test_index_page_says_it_is_memory_search_not_chat_and_links_homeport(self):
+        _, body = get(self.base + "/")
+        text = body.decode("utf-8")
+        self.assertIn("<title>Memory search</title>", text)
+        self.assertIn("This is not chat.", text)
+        self.assertIn('href="http://127.0.0.1:11436/"', text)
+        self.assertLess(text.index("This is not chat."), text.index("<form"))  # visible above the box
+
     def test_explicit_port_already_in_use_fails_fast(self):
         taken = self.servers[0].server_address[1]
         with self.assertRaises(OSError):

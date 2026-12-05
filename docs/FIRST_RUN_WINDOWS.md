@@ -1,0 +1,120 @@
+# Your first run on Windows, step by step
+
+You can do this. It takes about 15 minutes plus a model download if you have no model yet. Every command below says which window to type it in, so nothing is a guess.
+
+## Before you start: which terminal am I in?
+
+Windows has two text windows that look alike. The commands differ by one small thing, so check which one you have.
+
+| Look at the start of the line | You are in | Run the launcher with |
+|---|---|---|
+| `PS C:\Users\you>` (it starts with `PS`) | PowerShell | `.\run.bat` |
+| `C:\Users\you>` (no `PS`) | Command Prompt | `run.bat` |
+
+Why the difference: PowerShell does not run a program from the current folder unless you say so, and the `.\` says "this folder". Command Prompt does not need it.
+
+The same goes for activating the Python environment. You only need that if you run Python files by hand; the launcher does it for you.
+
+| Terminal | Activate line |
+|---|---|
+| PowerShell | `.\venv\Scripts\Activate.ps1` |
+| Command Prompt | `venv\Scripts\activate.bat` |
+
+A `.ps1` file is a PowerShell file. Typing it in Command Prompt does nothing useful, which is the most common mix-up. After a good activation, your line starts with `(venv)`.
+
+To open one: press the Windows key, type `PowerShell` (or `Command Prompt`), press Enter.
+
+## Step 1: install three things
+
+You install these yourself. Nothing else.
+
+1. **Python 3.12** from [python.org/downloads](https://www.python.org/downloads/). On the first installer screen, tick **Add python.exe to PATH**. (3.11 and 3.13 work too.)
+2. **Git** from [git-scm.com/downloads](https://git-scm.com/downloads).
+3. **Ollama** from [ollama.com/download](https://ollama.com/download).
+
+Now close your terminal and open a new one, so it notices the new programs. Check each one. These three lines are the same in PowerShell and Command Prompt:
+
+```cmd
+python --version
+git --version
+ollama --version
+```
+
+You should see a version number for each. If one says "not recognized", close the window, open a fresh one and try again. If it still fails, run that installer again.
+
+## Step 2: get the code
+
+Command Prompt or PowerShell, the same in both:
+
+```cmd
+git clone https://github.com/veeresh-bikkaneti/antigravity-local.git
+cd antigravity-local
+```
+
+You should see `Cloning into 'antigravity-local'...` and end up in the new folder. Stay in it for everything below.
+
+## Step 3: run it
+
+Command Prompt:
+
+```cmd
+run.bat
+```
+
+PowerShell:
+
+```powershell
+.\run.bat
+```
+
+**What you should see.** Five frames, each titled `Homeport setup`, counting `step 1 of 5` up to `step 5 of 5`. The first time, it goes quiet while packages install. That is normal, so give it a few minutes.
+
+1. Step 1, Environment: makes a private Python folder called `venv` and installs the packages.
+2. Step 2, Server: `Ollama is answering on this PC`. Homeport also starts in the background. It may print an address like `http://127.0.0.1:11436`, or it may still be waking up (see below).
+3. Step 3, Model: a numbered list. Press Enter to keep the highlighted one. Nothing downloads unless you type `y` when asked.
+4. Step 4, Context: it tells you how big a window your model runs with. If the window is small, it says so in plain words.
+5. Step 5, Launch: a `LEVEL CLEAR` box, then `System Online`.
+
+Then a short demo runs: the agent writes `workspace/index.html`. When it works you see `Demonstration complete`.
+
+If the extra fact-check tool cannot load, you will see one line saying the session runs without it. Chat and file edits still work.
+
+**If you see `Homeport didn't come up in time`.** Nothing is broken, and chat still works: keep going, and the `You >` prompt arrives as usual. The line only means the Homeport page was slow to start and the setup stopped waiting for it. Want the page now? Run `python homeport.py` in a second window and open the address it prints, usually `http://127.0.0.1:11436`.
+
+## Step 4: chat
+
+When you see `You >`, you are in the chat. Type a message and press Enter:
+
+```text
+You > Create about.html, a small page with a heading and one paragraph.
+```
+
+The agent answers and can write files into the `workspace` folder. Try `What files are in this repository?` too.
+
+Two pages that are **not** the chat:
+
+- The Homeport address printed in step 2 is a live page about your model. It does not have a chat box yet.
+- `python run.py --serve` opens a Memory search page. It looks things up in the project notes and does not talk to your model.
+
+## Step 5: stop
+
+- Leave the chat: type `exit` and press Enter (or press Ctrl+C).
+- Stop Homeport: type `python homeport.py stop` in a PowerShell or Command Prompt window opened in the `antigravity-local` folder. The command is the same in both.
+
+Next time, `run.bat` (Command Prompt) or `.\run.bat` (PowerShell) is quicker. It skips what is already set up.
+
+## If something goes wrong
+
+| What you see | What it means | What to do |
+|---|---|---|
+| `'run.bat' is not recognized` | You are in PowerShell | Type `.\run.bat` |
+| `running scripts is disabled on this system` | PowerShell blocks `.ps1` files | Run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`, then try again. It only lasts for this window. |
+| Nothing happens when you type `.\venv\Scripts\Activate.ps1` | You are in Command Prompt | Use `venv\Scripts\activate.bat` instead |
+| `python` is not recognized, or the Microsoft Store opens | Python is not on your PATH | Run the Python installer again and tick **Add python.exe to PATH**, then open a new terminal |
+| `Failed to parse the parameter claims` | An older copy of this project | Run `git pull`, then start again. Newer versions load the tool correctly and, if it ever fails, carry on without it. |
+| `Connection refused` on port 11434 | Ollama is not running | Open the Ollama app from the Start menu, or run `ollama serve` in a second terminal |
+| A warning about a small token window | The model's window is tight for this agent | Use `/steps` for long tasks, or pick a model with a bigger window at step 4 |
+| You typed hello and got search results | You are on the Memory search page | Chat in the terminal at `You >` |
+| Garbled characters or a `UnicodeEncodeError` | Windows console encoding | See [the fix in the full guide](../README.md#4-windows-unicodeencodeerror-charmap-codec-cant-encode-character) |
+
+Still stuck? Every run is saved in the `logs` folder, named `run-<date>.log`. Send that file when you ask for help.

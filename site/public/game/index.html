@@ -613,17 +613,17 @@ var HOPS=[
  {short:'Install Python, Git and Ollama',step:1,scene:'install',hoop:'INSTALL',sub:'three things you install',head:['Pull the','engine down.'],
   kicker:'Checkpoint 1 · Install Python, Git and Ollama',
   arrow:'install Python, Git and Ollama → check the version → the engine is in',
-  body:'Python 3.11, 3.12 or 3.13 (3.12 recommended; tick “Add python.exe to PATH”), Git and Ollama: these three are the only things you install yourself. Ollama is the program that holds the model and answers requests, and it comes down from the sky in a shower of glowing points.',
-  cmd:'ollama --version',where:'PowerShell; prints the Ollama version',result:'✓ The three tools are on this PC. Next: clone the repo and run it.'},
+  body:'Python 3.11, 3.12 or 3.13 (3.12 recommended; tick “Add python.exe to PATH”), Git and Ollama: these three are the only things you install yourself. Which terminal am I in? A line starting with PS C:\\ is PowerShell; C:\\ with no PS is Command Prompt. Ollama is the program that holds the model and answers requests, and it comes down from the sky in a shower of glowing points.',
+  cmd:'ollama --version',where:'PowerShell or Command Prompt; prints the Ollama version',result:'✓ The three tools are on this PC. Next: clone the repo and run it.'},
  {short:'Clone and run the bootstrap',step:2,scene:'clone',hoop:'CLONE + RUN',sub:'one command from here',head:['Spin the','wheel.'],
   kicker:'Checkpoint 2 · Clone and run the bootstrap',
-  arrow:'clone the repo → run.bat spins the wheel → it runs stops 3 to 9, you answer the model menu',
+  arrow:'clone the repo → the launcher spins the wheel → it runs stops 3 to 9, you answer the model menu',
   body:'Get the code, then run one command. It does stops 3 to 9 for you. It waits for you at the model menu at stop 6, and stop 7 may offer a copy; otherwise you mostly watch until the last stop. On macOS or Linux use chmod +x run.sh && ./run.sh (not tested yet).',
-  cmd:'git clone https://github.com/veeresh-bikkaneti/antigravity-local.git  ·  cd antigravity-local  ·  run.bat',where:'PowerShell on Windows',result:'✓ WHEEL SPUN: the bootstrap is running. Next: step 1 of 5, the environment.'},
+  cmd:'git clone https://github.com/veeresh-bikkaneti/antigravity-local.git  ·  cd antigravity-local  ·  run.bat',where:'Command Prompt (the line starts with C:\\, no PS). In PowerShell (the line starts with PS) type .\\run.bat instead',result:'✓ WHEEL SPUN: the bootstrap is running. Next: step 1 of 5, the environment.'},
  {short:'Environment',step:3,scene:'env',hoop:'ENVIRONMENT',sub:'step 1 of 5',head:['Wire the','environment.'],
   kicker:'Checkpoint 3 · Environment',
   arrow:'a private Python folder → .env, if it is missing → the packages',
-  body:'Step 1 of 5 makes a private Python folder, writes .env if it is missing, then installs the packages. It goes quiet for a bit; that is normal. First run only: later runs skip this stop.',
+  body:'Step 1 of 5 makes a private Python folder, writes .env if it is missing, then installs the packages. It goes quiet for a bit; that is normal. First run only: later runs skip this stop. The launcher activates the folder for you. By hand: PowerShell .\\venv\\Scripts\\Activate.ps1, Command Prompt venv\\Scripts\\activate.bat.',
   cmd:'step 1 of 5: Python venv and packages',where:'run.bat does this; nothing to type',auto:true,result:'✓ Environment ready. Next: the server.'},
  {short:'Server',step:4,scene:'server',hoop:'SERVER',sub:'step 2 of 5 · :11434',head:['Light the','mast.'],
   kicker:'Checkpoint 4 · Server',
@@ -659,7 +659,7 @@ var HOPS=[
   kicker:'Checkpoint 10 · Coding apps',
   arrow:'list the apps → point yours at the same model → Editor chat >',
   body:'Afterwards, point VS Code, Continue, Antigravity’s terminal or your own code at the same model. The Editor door blasts open with the local model ready to code.',
-  cmd:'python run.py --coding-apps',where:'prints the steps for each app',result:'✓ LEVEL CLEAR: +10,000. Pocket full: all ten tools collected. The POV switches to the IDE and the local model says “Hello, World!”'}
+  cmd:'python run.py --coding-apps',where:'PowerShell or Command Prompt, in the project folder; prints the steps for each app',result:'✓ LEVEL CLEAR: +10,000. Pocket full: all ten tools collected. The POV switches to the IDE and the local model says “Hello, World!”'}
 ];
 /* ORDER maps each stop to its art piece; the art arrays below keep their drawing order */
 var ORDER=[1,0,4,3,6,2,9,5,7,8];

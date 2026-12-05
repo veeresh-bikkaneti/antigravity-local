@@ -89,6 +89,17 @@ Goal: go from nothing to your first AI-written file. The setup itself takes a fe
 > - Ollama: install it from [ollama.com/download](https://ollama.com/download) (Windows, macOS, and Linux installers are all there).
 > - Time: a few minutes of setup plus the download, and the first run goes quiet while packages install.
 
+### Which terminal am I in? (Windows)
+
+Check this before you type the first command. Windows has two text windows that look alike.
+
+| The line starts with | You are in | Launch with | Activate the environment with |
+|---|---|---|---|
+| `PS C:\Users\you>` | PowerShell | `.\run.bat` | `.\venv\Scripts\Activate.ps1` |
+| `C:\Users\you>` (no `PS`) | Command Prompt | `run.bat` | `venv\Scripts\activate.bat` |
+
+A `.ps1` file only works in PowerShell. You rarely need to activate by hand, because the launcher does it for you.
+
 ### Step 1: Install
 Install three things: Python, git and Ollama. Most of the waiting is downloads.
 
@@ -118,12 +129,12 @@ The bootstrap takes about 3 minutes the first time, not counting any model downl
    ```bash
    cd antigravity-local
    ```
-3. Run the one-click bootstrap. Pick the line that matches your terminal.
-   - Windows (PowerShell):
+3. Run the one-click bootstrap. First check which terminal you are in. A line that starts with `PS C:\...>` is PowerShell. A line like `C:\...>` with no `PS` is Command Prompt. Then pick the line that matches. The [Windows step-by-step guide](docs/FIRST_RUN_WINDOWS.md) shows what you should see after each step.
+   - Windows, PowerShell (the line starts with `PS`):
      ```powershell
-     .\run.ps1
+     .\run.bat
      ```
-   - Windows (Command Prompt):
+   - Windows, Command Prompt (no `PS`):
      ```cmd
      run.bat
      ```
@@ -193,7 +204,7 @@ Long tasks can outgrow the window, and that is normal. Stage 4 of 5 can offer a 
 
 Using `run.bat`, `run.ps1` or `run.sh`? Skip this: they handle the environment for you. You only need it when you run `code_agent.py` yourself.
 Do this once per terminal window, from inside the `antigravity-local` folder. After that, plain `python` is the right command for everything below.
-- Windows PowerShell: `.\venv\Scripts\Activate.ps1` (if PowerShell blocks scripts, run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` first)
+- Windows PowerShell (the line starts with `PS`): `.\venv\Scripts\Activate.ps1` (if PowerShell blocks scripts, run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` first)
 - Windows Command Prompt: `venv\Scripts\activate.bat`
 - Git Bash on Windows: `source venv/Scripts/activate`
 - macOS / Linux: `source venv/bin/activate`

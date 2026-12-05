@@ -5,7 +5,7 @@ serve.py - tiny web UI + JSON API over the memory fabric. Standard library only.
 Port rule: no fixed port. Default is port 0, so the OS hands us a free one and we print it.
 Override with --port N or PORT=N. Local default binds 127.0.0.1 only; the Docker image sets HOST=0.0.0.0.
 
-  GET /             search page
+  GET /             memory search page (not chat)
   GET /healthz      {"status": "ok", ...}
   GET /api/search   ?q=<text>&limit=<1-20>
   GET /diagrams/X   interactive Archify diagrams from docs/diagrams
@@ -31,12 +31,15 @@ MAX_QUERY_CHARS = 500
 MAX_LIMIT = memory.MAX_LIMIT
 DIAGRAM_NAME = re.compile(r"^[\w.-]+\.html$")
 
-PAGE = """<!doctype html><meta charset="utf-8"><title>Homeport Memory</title>
+PAGE = """<!doctype html><meta charset="utf-8"><title>Memory search</title>
 <style>body{font:16px system-ui;max-width:46rem;margin:2rem auto;padding:0 1rem}
 input{width:75%%;padding:.5rem}pre{white-space:pre-wrap;background:#f4f4f4;padding:.6rem;border-radius:6px}</style>
-<h1>Homeport Memory</h1>
-<p>Ask the memory fabric a question. Backend: <b>%(backend)s</b>.</p>
-<form id=f><input id=q placeholder="how does hardware offloading work?" autofocus> <button>Search</button></form>
+<h1>Memory search</h1>
+<p><b>This is not chat.</b> It looks up notes in this project's memory and shows what it finds. Nothing here talks to your model.
+To chat, run <code>python run.py</code> and use the <code>You &gt;</code> prompt in your terminal, or open
+<a href="http://127.0.0.1:11436/">Homeport</a> (its address is printed in the terminal if it is not 11436).</p>
+<p>Search the memory fabric. Backend: <b>%(backend)s</b>.</p>
+<form id=f><input id=q placeholder="search the notes, e.g. hardware offloading" autofocus> <button>Search</button></form>
 <div id=out></div>
 <h3>Diagrams</h3><ul>%(diagrams)s</ul>
 <script>

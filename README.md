@@ -26,11 +26,31 @@ Read this guide on the website: https://veeresh-bikkaneti.github.io/antigravity-
 
 No manual environment creation or dependency hunting. Clone the repo and run one command. The bootstrap script sets up your environment, starts Ollama, offers the best model for your hardware if you have none (it downloads only after you type y), and, in a real terminal, runs a demo and opens an interactive agent chat. Without a terminal it stops after setup:
 
-### Windows (CMD or PowerShell):
+**New to Windows terminals? Start with [your first run on Windows, step by step](docs/FIRST_RUN_WINDOWS.md).** It shows what you should see after each step, how to chat, how to stop, and the fixes for the usual snags.
+
+### Which terminal am I in? (Windows)
+
+Windows has two text windows that look alike. Check the start of the line before you type anything:
+
+| The line starts with | You are in | Launch with | Activate the environment with |
+|---|---|---|---|
+| `PS C:\Users\you>` | PowerShell | `.\run.bat` | `.\venv\Scripts\Activate.ps1` |
+| `C:\Users\you>` (no `PS`) | Command Prompt | `run.bat` | `venv\Scripts\activate.bat` |
+
+PowerShell needs the `.\` to run a program from the current folder; Command Prompt does not. A `.ps1` file only works in PowerShell. You only need to activate the environment when you run Python files by hand, because the launcher does it for you.
+
+### Windows, Command Prompt:
 ```cmd
 git clone https://github.com/veeresh-bikkaneti/antigravity-local.git
 cd antigravity-local
 run.bat
+```
+
+### Windows, PowerShell:
+```powershell
+git clone https://github.com/veeresh-bikkaneti/antigravity-local.git
+cd antigravity-local
+.\run.bat
 ```
 *(Or in PowerShell: `.\run.ps1` or `python run.py`)*
 
@@ -206,7 +226,7 @@ The game page lives in the repo at `site/public/game/index.html`. The site build
 
 ## Serve it: search UI + API on a free port (local or Docker)
 
-Prefer a browser to a terminal? Both paths below start the same small web app: a memory search page, a JSON API, and your interactive diagrams. There is no fixed port. The OS hands out a free one, so it never fights with whatever else is running on your machine.
+Prefer a browser to a terminal? Both paths below start the same small web app: a memory search page, a JSON API, and your interactive diagrams. The page is called **Memory search** and it is **not chat**: it looks up project notes and never talks to your model. To chat, use the `You >` prompt in your terminal, or Homeport. There is no fixed port. The OS hands out a free one, so it never fights with whatever else is running on your machine.
 
 **Path A: run it locally (bootstrapped, no Docker):**
 ```bash
