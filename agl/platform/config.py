@@ -1,8 +1,9 @@
-"""The one default base URL and the env reads for it. The Layer contract in docs/ARCHITECTURE.md
-puts "env and config reads" here, so this is the one place the Ollama default host is written."""
+"""The env reads for the base URL. The default host itself is written once, in agl.core.endpoints,
+so core can use it too; this module re-exports it."""
 import os
 
-OLLAMA_BASE_URL = "http://127.0.0.1:11434"  # the default Ollama host, written once for the whole repo
+from agl.core.endpoints import OLLAMA_BASE_URL
+
 LLM_BASE_URL = OLLAMA_BASE_URL + "/v1"      # the OpenAI-compatible default, derived, never typed out
 LOOPBACK_OLLAMA_HOST = "127.0.0.1:11434"    # where a started `ollama serve` listens; agl.app.ports reads this
 
