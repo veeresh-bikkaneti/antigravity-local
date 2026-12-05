@@ -213,7 +213,7 @@ Prefer a browser to a terminal? Both paths below start the same small web app: a
 python run.py --serve          # prints: Serving on http://127.0.0.1:<free-port>
 python run.py --serve --port 9000   # or pick one yourself
 ```
-First run builds its own virtualenv and installs dependencies, so grab a coffee. After that it starts in seconds. It needs no Ollama. Memory search uses the built-in fallback vectors. The web app has no login. It binds to `127.0.0.1` locally, and the Docker image binds to `0.0.0.0` inside the container, so publish the port to `127.0.0.1` only. It indexes memory on startup.
+First run builds its own virtualenv and installs dependencies, so grab a coffee. After that it starts in seconds. It needs no Ollama. Memory search uses the built-in fallback vectors. The web app has no login. It binds to `127.0.0.1` locally, and the Docker image binds to `0.0.0.0` inside the container, so publish the port to `127.0.0.1` only. It indexes memory on startup. One friendly bouncer to know about: the server only answers when you reach it by a loopback name (`127.0.0.1` or `localhost`). Opening it from another machine by its LAN address gets a `403`, on purpose.
 
 **Path B: run the Docker image (nothing installed on your machine):**
 ```bash
