@@ -79,3 +79,31 @@ def tee(log_dir, today=None):
     finally:
         sys.stdout, sys.stderr = real_out, real_err
         log.close()
+
+
+@contextlib.contextmanager
+def file_logging(log_dir, today=None):
+    """Send Python logging (the SDK's tracebacks included) to the run log instead of the screen.
+    Without this the SDK adds its own stderr handler on its first error and prints a wall of trace.
+    If the log file cannot be opened, nothing changes."""
+    import logging
+
+    root = logging.getLogger()
+    handler = None
+    try:
+        os.makedirs(log_dir, exist_ok=True)
+        handler = logging.FileHandler(log_path(log_dir, today), encoding="utf-8")
+        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s", "%H:%M:%S"))
+        handler.setLevel(logging.WARNING)
+    except OSError:
+        handler = None
+    saved = root.handlers[:]
+    if handler is not None:
+        root.handlers[:] = [handler]
+    try:
+        yield
+    finally:
+        if handler is not None:
+            root.handlers[:] = saved
+            handler.close()
+

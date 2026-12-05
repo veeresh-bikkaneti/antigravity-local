@@ -14,6 +14,7 @@ const REPO = "https://github.com/veeresh-bikkaneti/antigravity-local";
 export const PAGES = [
   { src: "README.md", out: "index.html", title: "Full guide", blurb: "Everything in the README, rendered from the markdown at build time." },
   { src: "ZERO_TO_CODING.md", out: "zero-to-coding.html", title: "Zero to coding", blurb: "From nothing installed to your first real coding recipes." },
+  { src: "docs/FIRST_RUN_WINDOWS.md", out: "first-run-windows.html", title: "First run on Windows", blurb: "Step by step for a first-time Windows user: which terminal, what you should see, how to chat and stop." },
   { src: "docs/HOMEPORT.md", out: "homeport.html", title: "Homeport", blurb: "The command center: panels, tiles, commands, ports and what is never stored." },
   { src: "docs/coding-apps.md", out: "coding-apps.html", title: "Connect your coding app", blurb: "VS Code, Continue, terminal agents, Antigravity, Gemini CLI and your own code." },
 ];
@@ -22,6 +23,8 @@ export const PAGES = [
 const PAGE_OF = new Map([
   ["README.md", "index.html"],
   ["ZERO_TO_CODING.md", "zero-to-coding.html"],
+  ["docs/FIRST_RUN_WINDOWS.md", "first-run-windows.html"],
+  ["FIRST_RUN_WINDOWS.md", "first-run-windows.html"],
   ["docs/HOMEPORT.md", "homeport.html"],
   ["HOMEPORT.md", "homeport.html"],
   ["docs/coding-apps.md", "coding-apps.html"],

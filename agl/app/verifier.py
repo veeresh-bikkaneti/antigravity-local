@@ -47,7 +47,7 @@ def _open_cache(ports):
 def bind_verify_claims(ports):
     """A tool closure named verify_claims. The SDK reads that __name__."""
 
-    def verify_claims(claims, provided_context=""):
+    def verify_claims(claims: list[str], provided_context: str = "") -> str:
         """Check atomic factual claims. provided_context is optional text to read first."""
         rows = run_verifier_subagent(claims, provided_context, ports=ports)
         return json.dumps({"results": rows}, separators=(",", ":"), ensure_ascii=True)

@@ -1,0 +1,188 @@
+"""First-run behaviour: the session opens before "Ready", tool failures retry once without tools,
+nothing prints a traceback, and the window warning fires on small windows only."""
+
+import asyncio
+import contextlib
+import glob
+import io
+import os
+import sys
+import tempfile
+import types
+import unittest
+from unittest import mock
+
+import agl.app.agent
+import run
+from agl.core import prompt_fit
+from agl.core.verification_prompts import MAIN_SYSTEM_PROMPT
+from agl.ui import banner
+
+
+def make_sdk(fail_when):
+    """A fake google.antigravity. `fail_when(config_kwargs)` returns an exception to raise on open, or None."""
+    state = {"opens": [], "events": []}
+
+    class FakeAgent:
+        def __init__(self, config):
+            self.config = config
+
+        async def __aenter__(self):
+            state["opens"].append(self.config.kwargs)
+            state["events"].append("open")
+            problem = fail_when(self.config.kwargs)
+            if problem is not None:
+                raise problem
+            return self
+
+        async def __aexit__(self, *exc_info):
+            return False
+
+        async def chat(self, prompt):
+            async def chunks():
+                if False:
+                    yield ""
+
+            return chunks()
+
+    class FakeConfig:
+        def __init__(self, **kwargs):
+            self.kwargs = kwargs
+
+    pkg = types.ModuleType("google.antigravity")
+    pkg.Agent = FakeAgent
+    pkg.LocalOpenAIAgentConfig = FakeConfig
+    types_mod = types.ModuleType("google.antigravity.types")
+    types_mod.CapabilitiesConfig = lambda **kw: object()  # a real config object, as the SDK returns
+    hooks_mod = types.ModuleType("google.antigravity.hooks")
+    hooks_mod.policy = types.SimpleNamespace(allow_all=lambda: None)
+    modules = {
+        "google": types.ModuleType("google"),
+        "google.antigravity": pkg,
+        "google.antigravity.types": types_mod,
+        "google.antigravity.hooks": hooks_mod,
+    }
+    return modules, state
+
+
+def run_session(fail_when, *, window=(32768, "ollama"), inputs=("exit",), model="qwen2.5:14b"):
+    """Returns (stdout, stderr, state, project_dir_log_text, level_clear_calls, error)."""
+    modules, state = make_sdk(fail_when)
+    answers = iter(inputs)
+    out, err = io.StringIO(), io.StringIO()
+    error = None
+    with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(
+        sys.modules, modules
+    ), mock.patch.object(run, "PROJECT_DIR", tmp), mock.patch.object(
+        run, "_SETUP_ONLY", False
+    ), mock.patch.object(
+        banner, "stage"
+    ), mock.patch.object(
+        banner, "context_check", return_value=window
+    ), mock.patch.object(
+        banner, "level_clear", side_effect=lambda *a, **k: state["events"].append("ready")
+    ) as clear, mock.patch(
+        "builtins.input", side_effect=lambda prompt="": next(answers)
+    ), contextlib.redirect_stdout(
+        out
+    ), contextlib.redirect_stderr(
+        err
+    ):
+        try:
+            asyncio.run(
+                agl.app.agent.run_agent(
+                    model,
+                    "http://localhost:11434/v1",
+                    ports=run.build_ports(),
+                    out=banner.out,
+                    input_fn=input,
+                )
+            )
+        except BaseException as exc:
+            error = exc
+        log_text = "".join(
+            open(path, encoding="utf-8").read()
+            for path in glob.glob(os.path.join(tmp, "logs", "*"))
+        )
+    return out.getvalue(), err.getvalue(), state, log_text, clear.call_count, error
+
+
+def tool_parse_error(kwargs):
+    return (
+        ValueError("Failed to parse the parameter claims of function verify_claims")
+        if "tools" in kwargs
+        else None
+    )
+
+
+def always_broken(kwargs):
+    return ValueError("Failed to parse the parameter claims of function verify_claims")
+
+
+class SessionOpensBeforeReady(unittest.TestCase):
+    def test_ready_comes_after_the_session_opens(self):
+        out, _, state, _, _, error = run_session(lambda kwargs: None)
+        self.assertIsNone(error)
+        self.assertEqual(state["events"][:2], ["open", "ready"])
+        self.assertIn("System Online", out)
+
+    def test_tool_failure_retries_once_without_tools_and_says_so_in_one_line(self):
+        out, err, state, log_text, _, error = run_session(tool_parse_error)
+        self.assertIsNone(error)
+        self.assertIn("tools", state["opens"][0])
+        self.assertNotIn("tools", state["opens"][1])
+        self.assertEqual(out.count("so this session runs without it"), 1)
+        self.assertIn("System Online", out)
+        self.assertNotIn("Traceback", out + err)
+        self.assertIn("Traceback", log_text)  # the full trace is kept in logs/
+
+    def test_second_failure_names_cause_and_next_step_without_a_traceback(self):
+        out, err, state, log_text, clear_calls, error = run_session(always_broken)
+        self.assertIsNone(error)
+        self.assertEqual(len(state["opens"]), 2)
+        self.assertIn("Cause: ValueError: Failed to parse the parameter claims", out)
+        self.assertIn("Next step:", out)
+        self.assertIn("run-", out)  # the log file is named on screen
+        self.assertNotIn("Traceback", out + err)
+        self.assertNotIn("System Online", out)
+        self.assertEqual(clear_calls, 0)  # "all done" never prints for a session that did not open
+        self.assertIn("Traceback", log_text)
+
+    def test_gemma_has_no_tools_so_a_failure_is_not_retried(self):
+        _, _, state, _, _, error = run_session(always_broken, model="gemma4:latest")
+        self.assertIsNone(error)
+        self.assertEqual(len(state["opens"]), 1)
+
+
+class WindowWarning(unittest.TestCase):
+    def test_4k_window_warns(self):
+        out, *_ = run_session(lambda kwargs: None, window=(4096, "ollama"))
+        self.assertIn("4,096 token window", out)
+
+    def test_32k_window_is_quiet(self):
+        out, *_ = run_session(lambda kwargs: None, window=(32768, "ollama"))
+        self.assertNotIn("token window", out)
+
+    def test_unknown_window_is_quiet(self):
+        out, *_ = run_session(lambda kwargs: None, window=None)
+        self.assertNotIn("token window", out)
+
+
+class PromptFitMath(unittest.TestCase):
+    def test_fixed_part_counts_prompt_tools_and_sdk_allowance(self):
+        def tool(claims: list[str]) -> str:
+            """Check claims."""
+
+        fixed = prompt_fit.fixed_tokens(MAIN_SYSTEM_PROMPT, [tool])
+        self.assertGreater(fixed, prompt_fit.SDK_OVERHEAD_TOKENS + len(MAIN_SYSTEM_PROMPT) // 4)
+
+    def test_thresholds(self):
+        self.assertIsNone(prompt_fit.fit_warning(3000, 32768))
+        self.assertIn("long chats", prompt_fit.fit_warning(3000, 4096))
+        self.assertIn("do not fit", prompt_fit.fit_warning(5000, 4096))
+        for unknown in (None, 0, -1, True, "4096"):
+            self.assertIsNone(prompt_fit.fit_warning(3000, unknown))
+
+
+if __name__ == "__main__":
+    unittest.main()

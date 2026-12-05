@@ -4,6 +4,11 @@ All the notable changes to Homeport live here, newest first. The format follows 
 
 ## [1.3.0] - unreleased
 
+### Fixed
+- The demo and the chat shell no longer crash at start with `Failed to parse the parameter claims`. The fact-check tool now has type hints, and a test runs every tool through the real SDK converter. If a tool ever fails to load, the session retries once without it and says so in one line. Errors name a cause and a next step, and the full trace goes to `logs/`, not the screen. "Ready" prints only after the session opens, and a small context window gets a plain warning.
+- The Windows docs, the site guide and the game now say which terminal each command is for: `.\run.bat` in PowerShell, `run.bat` in Command Prompt. New: [First run on Windows](docs/FIRST_RUN_WINDOWS.md).
+- The `--serve` page is now called Memory search and says it is not chat.
+
 ### Added
 - **Homeport**, a small live page about the model on your PC. It shows what is loaded, what is on the graphics card, how full the window is, and whether a request is still running. It starts after the Server step and has its own guide, [docs/HOMEPORT.md](docs/HOMEPORT.md) (#108, #109, #110, #111).
 - The setup guide now walks ten stops, from Install to Coding apps, on the home page and in the game (#112, #115).

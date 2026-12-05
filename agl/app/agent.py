@@ -5,9 +5,12 @@ Input is read via `input_fn` (defaults to builtin `input`).
 Collaborators are injected through `ports`.
 """
 import asyncio
+import contextlib
+import logging
 
 from agl.app import big_prompt, step_shell
 from agl.app.verifier import bind_verify_claims
+from agl.core import prompt_fit
 from agl.core.agent_config import receives_window
 from agl.core.verification_prompts import MAIN_SYSTEM_PROMPT
 
@@ -49,11 +52,8 @@ def _setup_only_path(model, base_url, *, ports, out):
     ports.level_clear(model, "built-in shell", ready=f"Ready: {model} at {base_url}. Run python run.py in a terminal to chat.", window=checked)
 
 
-async def _run_demo(agent_config, workspace_dir, *, ports, out):
-    """Autonomous Demonstration creating workspace/index.html."""
-    sdk = _get_sdk(ports)
-    Agent = getattr(sdk, "Agent")
-
+async def _run_demo(agent, workspace_dir, *, ports, out):
+    """Autonomous Demonstration creating workspace/index.html, in the session that just opened."""
     target_demo = ports.path_join(workspace_dir, "index.html")
     out("▶ Running quick autonomous demonstration (Agent creating 'workspace/index.html')...")
     demo_prompt = (
@@ -63,19 +63,15 @@ async def _run_demo(agent_config, workspace_dir, *, ports, out):
 
     ports.task_report.set_aside(target_demo)
     before = ports.task_report.snapshot(workspace_dir)
-    try:
-        async with Agent(agent_config) as agent:
-            response = await agent.chat(demo_prompt)
-            async for chunk in response:
-                out(chunk, end="", flush=True)
-            created, changed = ports.task_report.summarize(before, ports.task_report.snapshot(workspace_dir))
-            if "index.html" in created + changed and ports.task_report.demo_page_ok(target_demo):
-                out("\n\n✅ Demonstration complete! File generated at: workspace/index.html\n")
-            else:
-                out("\n\n⚠️ The agent finished, but it did not write a dark-mode page to workspace/index.html.")
-                out("Small local models sometimes answer without writing anything. Try the same prompt below.\n")
-    except Exception as exc:
-        out(f"\n⚠️ Demo notice: {exc}\n")
+    response = await agent.chat(demo_prompt)
+    async for chunk in response:
+        out(chunk, end="", flush=True)
+    created, changed = ports.task_report.summarize(before, ports.task_report.snapshot(workspace_dir))
+    if "index.html" in created + changed and ports.task_report.demo_page_ok(target_demo):
+        out("\n\n✅ Demonstration complete! File generated at: workspace/index.html\n")
+    else:
+        out("\n\n⚠️ The agent finished, but it did not write a dark-mode page to workspace/index.html.")
+        out("Small local models sometimes answer without writing anything. Try the same prompt below.\n")
 
 
 async def _run_shell(model, agent_config, leave, *, ports, out, input_fn=None, workspace=None, window=None):
@@ -149,8 +145,8 @@ async def _resume(steps_kw, out):
         out("")
 
 
-def _shell_config(model, base_url, workspace_dir, policy, capabilities, ports):
-    """Config kwargs. system_instructions always. tools= only when capabilities is None."""
+def _shell_config(model, base_url, workspace_dir, policy, capabilities, ports, custom_tools=True):
+    """Config kwargs. system_instructions always. tools= only when capabilities is None and custom_tools is on."""
     kwargs = {
         "model": model,
         "base_url": base_url,
@@ -159,9 +155,86 @@ def _shell_config(model, base_url, workspace_dir, policy, capabilities, ports):
         "capabilities": capabilities,
         "system_instructions": MAIN_SYSTEM_PROMPT,
     }
-    if capabilities is None:
+    if capabilities is None and custom_tools:
         kwargs["tools"] = [bind_verify_claims(ports)]
     return kwargs
+
+
+def _log_dir(ports):
+    return ports.path_join(ports.PROJECT_DIR, "logs")
+
+
+def _short_cause(exc):
+    """One line of what went wrong: the exception type and the first line of its message."""
+    first = (str(exc).strip().splitlines() or [""])[0][:200]
+    return f"{type(exc).__name__}: {first}" if first else type(exc).__name__
+
+
+def _explain_open_failure(exc, *, ports, out):
+    log = ports.runlog.log_path(_log_dir(ports))
+    out(f"\n⚠️ The agent could not start. Cause: {_short_cause(exc)}")
+    out("   Next step: run git pull, then start again. If it stops again, send the log file when you ask for help:")
+    out(f"   {log}\n")
+
+
+async def _open_first_session(stack, Agent, make_config, *, tools, ports, out):
+    """Open the first agent session on `stack`. If it fails while custom tools are attached, say so in one
+    line and retry once without them. Returns (agent, config), or None after explaining why it could not open.
+    The SDK's own trace goes to logs/ (see runlog.file_logging); the screen gets plain lines."""
+    attempts = (True, False) if tools else (False,)
+    for position, with_tools in enumerate(attempts):
+        config = make_config(with_tools)
+        try:
+            return await stack.enter_async_context(Agent(config)), config
+        except Exception as exc:
+            if _is_harness_error(exc):
+                raise  # run_agent explains backend errors
+            logging.getLogger("agl.session").exception("Agent session did not open (custom tools: %s)", with_tools)
+            if position == len(attempts) - 1:
+                _explain_open_failure(exc, ports=ports, out=out)
+                return None
+            out(f"\nThe extra fact-check tool did not load ({_short_cause(exc)}), so this session runs without it. "
+                "Chat and file edits still work.")
+    return None
+
+
+def _known_window(checked):
+    """The window stage 4 read, or None when it read nothing."""
+    if isinstance(checked, tuple) and checked and isinstance(checked[0], int) and checked[0] > 0:
+        return checked[0]
+    return None
+
+
+def _sdk_parts(ports):
+    """(sdk, LocalOpenAIAgentConfig, CapabilitiesConfig, policy) as the SDK offers them; a missing piece is None."""
+    import importlib
+
+    sdk = _get_sdk(ports)
+    sys_mod = getattr(ports, "sys", None)
+    sys_modules = getattr(sys_mod, "modules", {}) if sys_mod else {}
+
+    def submodule(name):
+        found = getattr(sdk, name, None) or sys_modules.get("google." + "antigravity." + name)
+        if found is None:
+            try:
+                found = importlib.import_module("google." + "antigravity." + name)
+            except ImportError:
+                pass
+        return found
+
+    types_mod, hooks_mod = submodule("types"), submodule("hooks")
+    return (sdk, getattr(sdk, "LocalOpenAIAgentConfig", None),
+            getattr(types_mod, "CapabilitiesConfig", None) if types_mod else None,
+            getattr(hooks_mod, "policy", None) if hooks_mod else None)
+
+
+def _print_ready(model, base_url, workspace_dir, *, out):
+    out("=============================================================================")
+    out(" ✨ System Online: Autonomous Agent Ready!")
+    out(f"    - Endpoint  : {base_url}")
+    out(f"    - Model     : {model}")
+    out(f"    - Workspace : {workspace_dir}")
+    out("=============================================================================\n")
 
 
 async def _run_agent_session(model, base_url, leave, *, ports, out, input_fn=None):
@@ -173,29 +246,8 @@ async def _run_agent_session(model, base_url, leave, *, ports, out, input_fn=Non
     checked = ports.context_check(interactive=True, model=model, base_url=base_url)
     model = _switch_to_copy(checked, model, ports=ports)
     ports.stage(5, 5, "LAUNCH", "start the agent")
-    ports.level_clear(model, "built-in shell", window=checked)
 
-    sdk = _get_sdk(ports)
-    LocalOpenAIAgentConfig = getattr(sdk, "LocalOpenAIAgentConfig", None)
-    sys_mod = getattr(ports, "sys", None)
-    sys_modules = getattr(sys_mod, "modules", {}) if sys_mod else {}
-    types_mod = getattr(sdk, "types", None) or sys_modules.get("google." + "antigravity.types")
-    if types_mod is None:
-        try:
-            import importlib
-            types_mod = importlib.import_module("google." + "antigravity.types")
-        except ImportError:
-            pass
-    CapabilitiesConfig = getattr(types_mod, "CapabilitiesConfig", None) if types_mod else None
-
-    hooks_mod = getattr(sdk, "hooks", None) or sys_modules.get("google." + "antigravity.hooks")
-    if hooks_mod is None:
-        try:
-            import importlib
-            hooks_mod = importlib.import_module("google." + "antigravity.hooks")
-        except ImportError:
-            pass
-    policy = getattr(hooks_mod, "policy", None) if hooks_mod else None
+    sdk, LocalOpenAIAgentConfig, CapabilitiesConfig, policy = _sdk_parts(ports)
 
     workspace_dir = ports.path_join(ports.PROJECT_DIR, "workspace")
     ports.makedirs(workspace_dir, exist_ok=True)
@@ -203,17 +255,29 @@ async def _run_agent_session(model, base_url, leave, *, ports, out, input_fn=Non
     # Disable tools only if using Gemma under Ollama (which does not support Ollama tool schema)
     capabilities = CapabilitiesConfig(enabled_tools=[]) if "gemma" in model.lower() else None
 
-    agent_config = LocalOpenAIAgentConfig(**_shell_config(
-        model, base_url, workspace_dir, policy, capabilities, ports))
+    def make_config(with_tools):
+        return LocalOpenAIAgentConfig(**_shell_config(
+            model, base_url, workspace_dir, policy, capabilities, ports, custom_tools=with_tools))
 
-    out("=============================================================================")
-    out(" ✨ System Online: Autonomous Agent Ready!")
-    out(f"    - Endpoint  : {base_url}")
-    out(f"    - Model     : {model}")
-    out(f"    - Workspace : {workspace_dir}")
-    out("=============================================================================\n")
+    tools = _shell_config(model, base_url, workspace_dir, policy, capabilities, ports).get("tools", [])
+    warning = prompt_fit.fit_warning(prompt_fit.fixed_tokens(MAIN_SYSTEM_PROMPT, tools), _known_window(checked))
+    if warning:
+        out(f"  {warning}")
 
-    await _run_demo(agent_config, workspace_dir, ports=ports, out=out)
+    Agent = getattr(sdk, "Agent")
+    stack = contextlib.AsyncExitStack()
+    opened = await _open_first_session(stack, Agent, make_config, tools=bool(tools), ports=ports, out=out)
+    if opened is None:
+        return
+    agent, agent_config = opened
+    ports.level_clear(model, "built-in shell", window=checked)
+    _print_ready(model, base_url, workspace_dir, out=out)
+
+    try:
+        async with stack:
+            await _run_demo(agent, workspace_dir, ports=ports, out=out)
+    except Exception as exc:
+        out(f"\n⚠️ Demo notice: {exc}\n")
     await _run_shell(model, agent_config, leave, ports=ports, out=out, input_fn=input_fn,
                      workspace=workspace_dir, window=checked)
 
@@ -222,7 +286,8 @@ async def run_agent(model, base_url, *, ports, out, input_fn=None):
     """Run the demo and the shell. Leaving (exit word or Ctrl+C) ends quietly; the SDK's close-time error is not shown."""
     leave = {"left": False}  # set once the user chose to leave; Agent.__aexit__ may fail after that
     try:
-        await _run_agent_session(model, base_url, leave, ports=ports, out=out, input_fn=input_fn)
+        with ports.runlog.file_logging(_log_dir(ports)):  # the SDK's traces go to logs/, not the screen
+            await _run_agent_session(model, base_url, leave, ports=ports, out=out, input_fn=input_fn)
     except KeyboardInterrupt:
         out("\n\n👋 Goodbye!\n")
     except Exception as exc:
