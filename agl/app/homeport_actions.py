@@ -91,6 +91,8 @@ def _reindex(arg, ports, facts):
 
 def _rewire(arg, ports, facts):
     changed = ports.rewire(arg)
+    if changed is None:  # nothing loaded and no LOCAL_LLM_MODEL: there is no model to point the agent at
+        return {"msg": "Load a model first, so the agent has one to use. Type switch and press Tab."}
     return {"msg": f"{arg} now uses the pass-through. Restart it to pick that up." if changed
             else f"{arg} already used the pass-through."}
 
