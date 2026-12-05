@@ -1,6 +1,7 @@
 """Root-import guard: agl/ must not import the root modules and must not look modules up by name.
 
 Usage: python scripts/check_root_imports.py
+It also keeps the root shells thin: each file in SHELL_CAPS stays at or under its line cap.
 Exit 0: clean. Exit 1: one line per violation, as path:line: message.
 
 Rules (Layer contract in docs/ARCHITECTURE.md):
@@ -17,6 +18,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ALLOWED_PREFIXES = ("google.antigravity",)
+# the root shells and the most lines each may have
+SHELL_CAPS = {"run.py": 199, "homeport.py": 120, "memory.py": 120, "agent_setup.py": 120,
+              "code_agent.py": 120, "serve.py": 120}
 
 
 def const_str(node):
@@ -82,14 +86,26 @@ def check(root):
     return found
 
 
+def check_shell_caps(root):
+    """Root shells under `root` that outgrew SHELL_CAPS, as 'path:line: message' strings."""
+    found = []
+    for name, cap in sorted(SHELL_CAPS.items()):
+        path = root / name
+        if path.is_file():
+            lines = len(path.read_text(encoding="utf-8").splitlines())
+            if lines > cap:
+                found.append(f"{name}:{lines}: root shell is {lines} lines, cap {cap}")
+    return found
+
+
 def main():
-    found = check(ROOT)
+    found = check(ROOT) + check_shell_caps(ROOT)
     for line in found:
         sys.stdout.write(line + "\n")
     if found:
-        sys.stdout.write(f"{len(found)} root-import violation(s)\n")
+        sys.stdout.write(f"{len(found)} root-import or shell-cap violation(s)\n")
         return 1
-    sys.stdout.write("root imports: clean\n")
+    sys.stdout.write("root imports and shell caps: clean\n")
     return 0
 
 
