@@ -89,6 +89,17 @@ Goal: go from nothing to your first AI-written file. The setup itself takes a fe
 > - Ollama: install it from [ollama.com/download](https://ollama.com/download) (Windows, macOS, and Linux installers are all there).
 > - Time: a few minutes of setup plus the download, and the first run goes quiet while packages install.
 
+### Which terminal am I in? (Windows)
+
+Check this before you type the first command. Windows has two text windows that look alike.
+
+| The line starts with | You are in | Launch with | Activate the environment with |
+|---|---|---|---|
+| `PS C:\Users\you>` | PowerShell | `.\run.bat` | `.\venv\Scripts\Activate.ps1` |
+| `C:\Users\you>` (no `PS`) | Command Prompt | `run.bat` | `venv\Scripts\activate.bat` |
+
+A `.ps1` file only works in PowerShell. You rarely need to activate by hand, because the launcher does it for you.
+
 ### Step 1: Install
 Install three things: Python, git and Ollama. Most of the waiting is downloads.
 

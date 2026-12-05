@@ -155,9 +155,16 @@ def _shell_config(model, base_url, workspace_dir, policy, capabilities, ports, c
         "capabilities": capabilities,
         "system_instructions": MAIN_SYSTEM_PROMPT,
     }
-    if capabilities is None and custom_tools:
-        kwargs["tools"] = [bind_verify_claims(ports)]
+    if custom_tools:
+        tools = _custom_tools(capabilities, ports)
+        if tools:
+            kwargs["tools"] = tools
     return kwargs
+
+
+def _custom_tools(capabilities, ports):
+    """The tools we hand the SDK: none when capabilities are held back (Gemma under Ollama)."""
+    return [bind_verify_claims(ports)] if capabilities is None else []
 
 
 def _log_dir(ports):
@@ -193,8 +200,8 @@ async def _open_first_session(stack, Agent, make_config, *, tools, ports, out):
             if position == len(attempts) - 1:
                 _explain_open_failure(exc, ports=ports, out=out)
                 return None
-            out(f"\nThe extra fact-check tool did not load ({_short_cause(exc)}), so this session runs without it. "
-                "Chat and file edits still work.")
+            out(f"\nThe session did not start with the extra fact-check tool ({_short_cause(exc)}), "
+                "so this one runs without it. Chat and file edits still work.")
     return None
 
 
@@ -259,7 +266,7 @@ async def _run_agent_session(model, base_url, leave, *, ports, out, input_fn=Non
         return LocalOpenAIAgentConfig(**_shell_config(
             model, base_url, workspace_dir, policy, capabilities, ports, custom_tools=with_tools))
 
-    tools = _shell_config(model, base_url, workspace_dir, policy, capabilities, ports).get("tools", [])
+    tools = _custom_tools(capabilities, ports)
     warning = prompt_fit.fit_warning(prompt_fit.fixed_tokens(MAIN_SYSTEM_PROMPT, tools), _known_window(checked))
     if warning:
         out(f"  {warning}")
@@ -270,14 +277,14 @@ async def _run_agent_session(model, base_url, leave, *, ports, out, input_fn=Non
     if opened is None:
         return
     agent, agent_config = opened
-    ports.level_clear(model, "built-in shell", window=checked)
-    _print_ready(model, base_url, workspace_dir, out=out)
-
     try:
-        async with stack:
+        async with stack:  # closes the session even if the next print or the demo fails
+            ports.level_clear(model, "built-in shell", window=checked)
+            _print_ready(model, base_url, workspace_dir, out=out)
             await _run_demo(agent, workspace_dir, ports=ports, out=out)
     except Exception as exc:
-        out(f"\n⚠️ Demo notice: {exc}\n")
+        logging.getLogger("agl.session").exception("Demo did not finish")
+        out(f"\n⚠️ Demo notice: {_short_cause(exc)}\n")
     await _run_shell(model, agent_config, leave, ports=ports, out=out, input_fn=input_fn,
                      workspace=workspace_dir, window=checked)
 

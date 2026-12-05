@@ -32,7 +32,7 @@ You install these yourself. Nothing else.
 2. **Git** from [git-scm.com/downloads](https://git-scm.com/downloads).
 3. **Ollama** from [ollama.com/download](https://ollama.com/download).
 
-Now close your terminal and open a new one, so it notices the new programs. Check each one:
+Now close your terminal and open a new one, so it notices the new programs. Check each one. These three lines are the same in PowerShell and Command Prompt:
 
 ```cmd
 python --version
@@ -97,9 +97,9 @@ Two pages that are **not** the chat:
 ## Step 5: stop
 
 - Leave the chat: type `exit` and press Enter (or press Ctrl+C).
-- Stop Homeport: type `python homeport.py stop` in a terminal opened in the same folder.
+- Stop Homeport: type `python homeport.py stop` in a PowerShell or Command Prompt window opened in the `antigravity-local` folder. The command is the same in both.
 
-Next time, `run.bat` (or `.\run.bat`) is quicker. It skips what is already set up.
+Next time, `run.bat` (Command Prompt) or `.\run.bat` (PowerShell) is quicker. It skips what is already set up.
 
 ## If something goes wrong
 

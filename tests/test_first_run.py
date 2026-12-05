@@ -131,7 +131,7 @@ class SessionOpensBeforeReady(unittest.TestCase):
         self.assertIsNone(error)
         self.assertIn("tools", state["opens"][0])
         self.assertNotIn("tools", state["opens"][1])
-        self.assertEqual(out.count("so this session runs without it"), 1)
+        self.assertEqual(out.count("so this one runs without it"), 1)
         self.assertIn("System Online", out)
         self.assertNotIn("Traceback", out + err)
         self.assertIn("Traceback", log_text)  # the full trace is kept in logs/
@@ -168,13 +168,89 @@ class WindowWarning(unittest.TestCase):
         self.assertNotIn("token window", out)
 
 
+class SessionClosesWhenReadyFails(unittest.TestCase):
+    def test_a_failing_ready_print_still_closes_the_session(self):
+        closed = []
+        modules, state = make_sdk(lambda kwargs: None)
+        agent_cls = modules["google.antigravity"].Agent
+        original_exit = agent_cls.__aexit__
+
+        async def tracking_exit(self, *exc_info):
+            closed.append(True)
+            return await original_exit(self, *exc_info)
+
+        agent_cls.__aexit__ = tracking_exit
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(
+            sys.modules, modules
+        ), mock.patch.object(run, "PROJECT_DIR", tmp), mock.patch.object(
+            run, "_SETUP_ONLY", False
+        ), mock.patch.object(
+            banner, "stage"
+        ), mock.patch.object(
+            banner, "context_check", return_value=(32768, "ollama")
+        ), mock.patch.object(
+            banner, "level_clear", side_effect=OSError("console went away")
+        ), mock.patch(
+            "builtins.input", side_effect=lambda prompt="": "exit"
+        ), contextlib.redirect_stdout(
+            io.StringIO()
+        ):
+            asyncio.run(
+                agl.app.agent.run_agent(
+                    "qwen2.5:14b",
+                    "http://localhost:11434/v1",
+                    ports=run.build_ports(),
+                    out=banner.out,
+                    input_fn=input,
+                )
+            )
+        self.assertTrue(closed)  # the first session was closed, not left open
+
+
+class FileLogging(unittest.TestCase):
+    def test_root_handlers_are_restored_and_traces_reach_the_file(self):
+        import logging
+
+        import runlog
+
+        root = logging.getLogger()
+        before = root.handlers[:]
+        with tempfile.TemporaryDirectory() as tmp:
+            with runlog.file_logging(tmp):
+                self.assertEqual(len(root.handlers), 1)
+                try:
+                    raise ValueError("boom")
+                except ValueError:
+                    logging.getLogger("agl.session").exception("did not open")
+            self.assertEqual(root.handlers, before)
+            text = "".join(
+                open(path, encoding="utf-8").read() for path in glob.glob(os.path.join(tmp, "*"))
+            )
+        self.assertIn("ValueError: boom", text)
+
+    def test_an_unwritable_log_dir_changes_nothing(self):
+        import logging
+
+        import runlog
+
+        root = logging.getLogger()
+        before = root.handlers[:]
+        with tempfile.NamedTemporaryFile() as blocker:
+            with runlog.file_logging(
+                os.path.join(blocker.name, "logs")
+            ):  # a file where a folder should be
+                self.assertEqual(root.handlers, before)
+        self.assertEqual(root.handlers, before)
+
+
 class PromptFitMath(unittest.TestCase):
     def test_fixed_part_counts_prompt_tools_and_sdk_allowance(self):
         def tool(claims: list[str]) -> str:
             """Check claims."""
 
-        fixed = prompt_fit.fixed_tokens(MAIN_SYSTEM_PROMPT, [tool])
-        self.assertGreater(fixed, prompt_fit.SDK_OVERHEAD_TOKENS + len(MAIN_SYSTEM_PROMPT) // 4)
+        bare = prompt_fit.fixed_tokens(MAIN_SYSTEM_PROMPT)
+        self.assertGreaterEqual(bare, prompt_fit.SDK_OVERHEAD_TOKENS + len(MAIN_SYSTEM_PROMPT) // 4)
+        self.assertGreater(prompt_fit.fixed_tokens(MAIN_SYSTEM_PROMPT, [tool]), bare)
 
     def test_thresholds(self):
         self.assertIsNone(prompt_fit.fit_warning(3000, 32768))
