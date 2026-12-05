@@ -70,7 +70,7 @@ PowerShell:
 **What you should see.** Five frames, each titled `Homeport setup`, counting `step 1 of 5` up to `step 5 of 5`. The first time, it goes quiet while packages install. That is normal, so give it a few minutes.
 
 1. Step 1, Environment: makes a private Python folder called `venv` and installs the packages.
-2. Step 2, Server: `Ollama is answering on this PC`. Homeport also starts and prints an address like `http://127.0.0.1:11436`.
+2. Step 2, Server: `Ollama is answering on this PC`. Homeport also starts in the background. It may print an address like `http://127.0.0.1:11436`, or it may still be waking up (see below).
 3. Step 3, Model: a numbered list. Press Enter to keep the highlighted one. Nothing downloads unless you type `y` when asked.
 4. Step 4, Context: it tells you how big a window your model runs with. If the window is small, it says so in plain words.
 5. Step 5, Launch: a `LEVEL CLEAR` box, then `System Online`.
@@ -78,6 +78,8 @@ PowerShell:
 Then a short demo runs: the agent writes `workspace/index.html`. When it works you see `Demonstration complete`.
 
 If the extra fact-check tool cannot load, you will see one line saying the session runs without it. Chat and file edits still work.
+
+**If you see `Homeport didn't come up in time`.** Nothing is broken, and chat still works: keep going, and the `You >` prompt arrives as usual. The line only means the Homeport page was slow to start and the setup stopped waiting for it. Want the page now? Run `python homeport.py` in a second window and open the address it prints, usually `http://127.0.0.1:11436`.
 
 ## Step 4: chat
 
