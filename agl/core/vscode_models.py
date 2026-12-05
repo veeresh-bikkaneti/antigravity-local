@@ -2,12 +2,14 @@
 
 from pathlib import PurePath
 
+from agl.core.endpoints import OLLAMA_BASE_URL
+
 GROUP = "Local Ollama (antigravity-local)"
 QUESTION = (
     "Make VS Code Chat plan for the real window? "
     "Adds one model entry to your VS Code chat models file. [y/N] "
 )
-DEFAULT_ENDPOINTS = ("http://localhost:11434", "http://127.0.0.1:11434")
+DEFAULT_ENDPOINTS = (OLLAMA_BASE_URL, OLLAMA_BASE_URL.replace("127.0.0.1", "localhost"))
 
 _VENDOR = "customendpoint"
 _FOLDERS = (("VS Code", "Code"), ("VS Code Insiders", "Code - Insiders"))
