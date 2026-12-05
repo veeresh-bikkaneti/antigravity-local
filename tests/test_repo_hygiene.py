@@ -150,13 +150,14 @@ class CommitTrailers(unittest.TestCase):
 @real_tool
 class CommitAuthors(unittest.TestCase):
     """PR commits must use an allowlisted author email. Catches the resume.qasdet / Claude / Muse
-    authors that leave a PR BLOCKED under require_extra_approval_for_unattributed_changes."""
+    authors that leave a PR BLOCKED under require_extra_approval_for_unattributed_changes.
+    Lives in check_commit_trailers.py so the ruff baseline does not grow a new per-file ignore."""
 
     @classmethod
     def setUpClass(cls):
         import importlib.util
         spec = importlib.util.spec_from_file_location(
-            "check_commit_authors", ROOT / "scripts" / "check_commit_authors.py"
+            "check_commit_trailers", ROOT / "scripts" / "check_commit_trailers.py"
         )
         cls.script = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.script)
@@ -191,18 +192,18 @@ class CommitAuthors(unittest.TestCase):
             run("commit", "-q", "--allow-empty", "-m", "ok")
             run("commit", "-q", "--allow-empty", "-m", "bad", email="resume.qasdet@gmail.com")
             repo = Path(d)
-            # Point the script at this temp allowlist copy of the real one.
             allow = self.script.allowed_emails()
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
-                # Patch via allow= kw only on bad_commits; main reads the real file.
-                clean = 0 if not self.script.bad_commits(repo, "HEAD~2..HEAD~1", allow) else 1
-                dirty_list = self.script.bad_commits(repo, "HEAD~2..HEAD", allow)
+                clean = 0 if not self.script.bad_authors(repo, "HEAD~2..HEAD~1", allow) else 1
+                dirty_list = self.script.bad_authors(repo, "HEAD~2..HEAD", allow)
                 dirty = 0 if not dirty_list else 1
                 for sha, subject, email in dirty_list:
                     print(f"unallowed author email in commit: {sha[:7]} {subject!r}: {email}", file=out)
+                via_main = self.script.main(["--authors", "HEAD~2..HEAD"], repo=repo)
         self.assertEqual(clean, 0)
         self.assertEqual(dirty, 1)
+        self.assertEqual(via_main, 1)
         text = out.getvalue()
         self.assertIn("'bad'", text)
         self.assertIn("resume.qasdet@gmail.com", text)
