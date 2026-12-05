@@ -154,6 +154,73 @@ class SessionOpensBeforeReady(unittest.TestCase):
         self.assertEqual(len(state["opens"]), 1)
 
 
+class HarnessErrorReachesTheCaller(unittest.TestCase):
+    def test_the_sdk_execution_error_is_re_raised_not_explained(self):
+        class AntigravityExecutionError(Exception):
+            pass
+
+        class FailingAgent:
+            def __init__(self, config):
+                self.config = config
+
+            async def __aenter__(self):
+                raise AntigravityExecutionError("the backend stopped mid-open")
+
+            async def __aexit__(self, *exc_info):
+                return False
+
+        lines = []
+        ports = types.SimpleNamespace(
+            PROJECT_DIR="proj",
+            path_join=os.path.join,
+            runlog=types.SimpleNamespace(log_path=lambda d: os.path.join(d, "run-2026-01-01.log")),
+        )
+
+        async def open_session():
+            async with contextlib.AsyncExitStack() as stack:
+                return await agl.app.agent._open_first_session(
+                    stack, FailingAgent, lambda tools: object(), tools=False, ports=ports, out=lines.append
+                )
+
+        with self.assertRaises(AntigravityExecutionError):
+            asyncio.run(open_session())
+        self.assertEqual(lines, [])  # the harness error never reached _explain_open_failure
+
+
+class StartFailureAdvice(unittest.TestCase):
+    ports = types.SimpleNamespace(
+        PROJECT_DIR="proj",
+        path_join=os.path.join,
+        runlog=types.SimpleNamespace(log_path=lambda d: os.path.join(d, "run-2026-01-01.log")),
+    )
+
+    def explained(self, exc):
+        lines = []
+        agl.app.agent._explain_open_failure(exc, ports=self.ports, out=lines.append)
+        return "\n".join(lines)
+
+    def test_an_unreachable_model_server_says_start_it(self):
+        text = self.explained(ConnectionError("connection refused by 127.0.0.1:11434"))
+        self.assertIn("Cause: ConnectionError", text)
+        self.assertIn("Next step:", text)
+        self.assertIn("ollama serve", text)
+        self.assertNotIn("git pull", text)
+        self.assertIn("run-2026-01-01.log", text)  # the log path is still named
+
+    def test_a_tool_loading_failure_says_pick_a_tool_capable_model(self):
+        text = self.explained(ValueError("Failed to parse the parameter claims of function verify_claims"))
+        self.assertIn("Cause: ValueError", text)
+        self.assertIn("Next step:", text)
+        self.assertIn("tool-capable model", text)
+        self.assertNotIn("git pull", text)
+
+    def test_any_other_failure_keeps_the_git_pull_advice(self):
+        text = self.explained(ValueError("the config had an unexpected shape"))
+        self.assertIn("Cause: ValueError", text)
+        self.assertIn("Next step:", text)
+        self.assertIn("git pull", text)
+
+
 class WindowWarning(unittest.TestCase):
     def test_4k_window_warns(self):
         out, *_ = run_session(lambda kwargs: None, window=(4096, "ollama"))
@@ -279,6 +346,12 @@ class PromptFitMath(unittest.TestCase):
         self.assertIn("do not fit", prompt_fit.fit_warning(5000, 4096))
         for unknown in (None, 0, -1, True, "4096"):
             self.assertIsNone(prompt_fit.fit_warning(3000, unknown))
+
+    def test_fit_warning_sits_exactly_on_the_half_window_line(self):
+        # The limit is "fixed * 2 > window": exactly half is fine, one token over warns, one under is fine.
+        self.assertIsNone(prompt_fit.fit_warning(500, 1000))
+        self.assertIn("long chats", prompt_fit.fit_warning(501, 1000))
+        self.assertIsNone(prompt_fit.fit_warning(499, 1000))
 
 
 if __name__ == "__main__":

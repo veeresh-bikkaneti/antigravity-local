@@ -177,10 +177,23 @@ def _short_cause(exc):
     return f"{type(exc).__name__}: {first}" if first else type(exc).__name__
 
 
+def _next_step(exc):
+    """The next-step line for a start failure, picked from what the exception looks like (R23)."""
+    text = f"{type(exc).__name__} {exc}".lower()
+    if any(word in text for word in ("connect", "connection", "refused", "unreachable", "timed out", "timeout")):
+        return ("start the model server (for example: ollama serve), then start again. "
+                "If it stops again, send the log file when you ask for help:")
+    if any(word in text for word in ("tool", "claims", "schema", "function parsing")):
+        return ("this model could not load the agent's tools, so pick a tool-capable model, then start again. "
+                "If it stops again, send the log file when you ask for help:")
+    return ("run git pull, then start again. If it stops again, "
+            "send the log file when you ask for help:")
+
+
 def _explain_open_failure(exc, *, ports, out):
     log = ports.runlog.log_path(_log_dir(ports))
     out(f"\n⚠️ The agent could not start. Cause: {_short_cause(exc)}")
-    out("   Next step: run git pull, then start again. If it stops again, send the log file when you ask for help:")
+    out(f"   Next step: {_next_step(exc)}")
     out(f"   {log}\n")
 
 
