@@ -17,11 +17,12 @@ from agl.core.agent_config import AgentSetupError, receives_window
 from agl.core.handoff import HandoffError
 
 
-def resolve_model(cli_model, *, environ, default_base_url):
+def resolve_model(cli_model, *, environ, default_base_url, cli_base_url=None):
     """The one model/base-url resolution for every side script (Phase 6c): the CLI flag wins, then
-    LOCAL_LLM_MODEL, then none; LOCAL_LLM_BASE_URL wins over the default base URL."""
+    LOCAL_LLM_MODEL, then none. The base URL: --base-url (cli_base_url) wins, then LOCAL_LLM_BASE_URL, then the
+    default (RC-13: a --base-url that was parsed and then dropped sent the request back to the default port)."""
     model = cli_model or environ.get("LOCAL_LLM_MODEL") or None
-    base_url = environ.get("LOCAL_LLM_BASE_URL", default_base_url)
+    base_url = cli_base_url or environ.get("LOCAL_LLM_BASE_URL", default_base_url)
     return model, base_url
 
 
@@ -126,6 +127,11 @@ def setup_run(name, model, base_url, workspace, *, config_only=False, home=None,
     except AgentSetupError as e:
         out(f"\n[agent setup] {e}")
         return e.code
+
+
+def no_transcript(_ident):
+    """Stand-in when the shell gave no transcript lookup: resuming then says so."""
+    raise AgentSetupError("No transcript lookup is available.")
 
 
 def _hit(findings, out, where, what, fix):
