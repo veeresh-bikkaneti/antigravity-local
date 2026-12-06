@@ -1,0 +1,24 @@
+#!/bin/sh
+# pre-push hook: run the repo gates before anything leaves this machine. No network calls.
+# CI runs the same scripts, so this just tells you sooner. Turn it on once per clone: git config core.hooksPath .githooks
+# Skip it for one push only if you really must: git push --no-verify
+LC_ALL=C
+export LC_ALL
+root=$(cd "$(dirname "$0")/.." && pwd) || exit 1
+cd "$root" || exit 1
+if [ -x ./venv/Scripts/python.exe ]; then
+    py=./venv/Scripts/python.exe
+elif [ -x ./venv/bin/python ]; then
+    py=./venv/bin/python
+else
+    py=python
+fi
+for gate in check_arch check_root_imports check_agents_md check_docs; do
+    echo "pre-push: $gate"
+    if ! "$py" "scripts/$gate.py"; then
+        echo "pre-push: FAILED gate $gate. Rerun it: $py scripts/$gate.py" >&2
+        exit 1
+    fi
+done
+echo "pre-push: all 4 gates passed"
+exit 0

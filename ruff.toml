@@ -5,7 +5,10 @@
 # (scripts/check_arch.py).
 
 # Top-level key: ruff only honours `exclude` at the root of the config, not under [lint].
-exclude = ["tests", "site", "graphify-out", "workspace", ".memory", ".wiki"]
+exclude = ["tests", "site", "graphify-out", "workspace", ".memory", ".wiki",
+           # untracked scratch folders; a clean CI checkout does not have them
+           ".skill-audit", ".first-run-verify", "security-investigation-readonly", "security-triage-2026-12-05",
+           "sandbox-test", "handover", "tmp*"]
 
 [lint]
 select = ["TID251", "T201", "C901", "PLR0915"]

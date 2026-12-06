@@ -210,6 +210,30 @@ class CommitAuthors(unittest.TestCase):
         self.assertNotIn("'ok'", text)
 
 
+class PrePushHook(unittest.TestCase):
+    """The pre-push hook runs the four repo gates, and ruff skips scratch folders a clean CI checkout lacks."""
+
+    GATES = ("check_arch", "check_root_imports", "check_agents_md", "check_docs")
+    SCRATCH = (".skill-audit", ".first-run-verify", "security-investigation-readonly", "security-triage-2026-12-05",
+               "sandbox-test", "handover", "tmp*")
+
+    def test_pre_push_hook_runs_all_four_gates_with_lf_endings(self):
+        raw = (ROOT / ".githooks" / "pre-push").read_bytes()
+        self.assertTrue(raw.startswith(b"#!/bin/sh"))
+        self.assertNotIn(b"\r", raw, "hook must use LF line endings or sh fails on Windows")
+        text = raw.decode("utf-8")
+        positions = [text.find(gate) for gate in self.GATES]
+        for gate, pos in zip(self.GATES, positions):
+            self.assertNotEqual(pos, -1, gate + " is not named in .githooks/pre-push")
+        self.assertEqual(positions, sorted(positions), "gates must run in the documented order")
+
+    def test_ruff_excludes_untracked_scratch_folders(self):
+        import tomllib
+        config = tomllib.loads((ROOT / "ruff.toml").read_text(encoding="utf-8"))
+        for folder in self.SCRATCH:
+            self.assertIn(folder, config["exclude"], folder)
+
+
 if __name__ == "__main__":
     unittest.main()
 
