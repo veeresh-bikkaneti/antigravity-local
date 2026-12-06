@@ -116,6 +116,8 @@ The second line's reason is the real error, cut to one short line. The sample ab
        Your options: pick a smaller model at the model step, or type /steps <task> in the chat to split a long task into small steps.
 ```
 
+The last two lines show only when the running window is below the smallest rung (8,192). A model already on a bigger window, such as 32,768, gets just the first two lines, because it is not short of room.
+
 ## 4. Target window rule
 
 Room for the cache, in GiB (2^30). Inferred until a `/api/ps` `size_vram` delta checks it:

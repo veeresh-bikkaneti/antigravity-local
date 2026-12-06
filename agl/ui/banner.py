@@ -226,8 +226,9 @@ def _context_lines(tag, tokens, source, target, trained, told):
         lines = [f"{tag} runs with {_article(tokens)} {tokens:,} token window."]
     if target == 0:
         lines.append(f"This GPU cannot fit an {window_fit.RUNGS[0]:,} window on top of the weights, so no larger copy can be made.")
-        lines.append("What this means: short chats work, but long tasks will run out of room.")
-        lines.append("Your options: pick a smaller model at the model step, or type /steps <task> in the chat to split a long task into small steps.")
+        if tokens < window_fit.RUNGS[0]:  # only a window below the smallest rung runs out of room
+            lines.append("What this means: short chats work, but long tasks will run out of room.")
+            lines.append("Your options: pick a smaller model at the model step, or type /steps <task> in the chat to split a long task into small steps.")
     elif target is None:
         lines.append("Free GPU memory or the model's shape was not read, so there is no target.")
     elif window_fit.wants_copy(tokens, target, trained):

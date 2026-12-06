@@ -221,6 +221,17 @@ class BannerTextTests(unittest.TestCase):
             "Your options: pick a smaller model at the model step, or type /steps <task> in the chat to split a long task into small steps.",
         ])
 
+    def test_no_rung_fits_but_the_running_window_is_big(self):
+        # A model already on a 32,768 window is not short of room, so "run out of room" would be false.
+        lines = banner._context_lines("m", 32768, "model", 0, 131072, False)
+        self.assertEqual(lines, [
+            "m runs with a 32,768 token window.",
+            "This GPU cannot fit an 8,192 window on top of the weights, so no larger copy can be made.",
+        ])
+        text = "\n".join(lines)
+        self.assertNotIn("run out of room", text)
+        self.assertNotIn("Your options", text)
+
     def test_target_not_read(self):
         lines = banner._context_lines("qwen2.5:14b", 4096, "default", None, None, True)
         self.assertEqual(lines[1], "Free GPU memory or the model's shape was not read, so there is no target.")
