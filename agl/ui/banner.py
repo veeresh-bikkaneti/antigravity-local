@@ -249,10 +249,20 @@ def use_agent_setup(module):
     default_agent_setup = module
 
 
+_shown = None  # the (tokens, source) the last stage 4 check printed; the setup run compares its second read with it
+
+
+def shown_window():
+    """The window the last stage 4 check showed as (tokens, source), or None when it showed nothing."""
+    return _shown
+
+
 def context_check(interactive, ask=None, *, model=None, base_url=None, told=False, ports=None, out=print):
     """Stage 4: read the window Ollama runs now and say how it fits coding agents. When interactive and a bigger
     copy would help, offer it once (agent_setup.offer_window_copy). Returns (tokens, source); after a copy is
     made, (target, "model", new_tag). None when the check does not apply (no agent_setup, or the OpenAI backend)."""
+    global _shown
+    _shown = None
     if ports is not None and hasattr(ports, "agent_setup"):
         agent_setup = ports.agent_setup
     else:
@@ -275,6 +285,7 @@ def context_check(interactive, ask=None, *, model=None, base_url=None, told=Fals
         tokens, source = target, "model"
     if asks and told:
         out(f"  The coding app we set up is told: {tokens:,}.")
+    _shown = (tokens, source)
     return (tokens, source, made) if made else (tokens, source)
 
 
