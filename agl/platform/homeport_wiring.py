@@ -21,11 +21,16 @@ LOOPBACK = "127.0.0.1"
 
 
 def loopback_base(base):
-    """The same base with a `localhost` host swapped for 127.0.0.1. The port and the rest stay as they are."""
-    parts = urlsplit(base)
-    if (parts.hostname or "").lower() != "localhost":
+    """The same base with a `localhost` host swapped for 127.0.0.1. The port and the rest stay as they are.
+    A base whose port will not parse comes back unchanged: `stop` builds this too, and the Ollama read reports it."""
+    try:
+        parts = urlsplit(base)
+        if (parts.hostname or "").lower() != "localhost":
+            return base
+        port = parts.port
+    except ValueError:
         return base
-    netloc = LOOPBACK + (f":{parts.port}" if parts.port else "")
+    netloc = LOOPBACK + (f":{port}" if port else "")
     return urlunsplit(parts._replace(netloc=netloc))
 
 
