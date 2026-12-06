@@ -4,6 +4,19 @@ next command. Every fact arrives through ports; a fact that cannot be read is re
 as not reported, never guessed. Returns 0 when the machine is ready, 1 when it is not."""
 
 
+def _installed_names(ports, base, timeout=3):
+    """The model names the checked server lists in its /api/tags reply, lowercased, each once, sorted.
+    This reads that one server only. ollama.installed_models falls back to the `ollama` CLI (the default
+    server) when the checked server has no models, so it could name another machine's models."""
+    data = ports.http.get_json(f"{base.rstrip('/')}/api/tags", timeout=timeout)
+    names = set()
+    for m in data.get("models", []):
+        name = (m.get("name") or "").strip().lower()
+        if name:
+            names.add(name)
+    return sorted(names)
+
+
 def run_doctor(*, ports, out):
     sys_mod = ports.sys
     words = str(getattr(sys_mod, "version", "")).split()
@@ -18,12 +31,11 @@ def run_doctor(*, ports, out):
         out("Next: ollama serve (or open the Ollama app), then run this check again.")
         return 1
     try:
-        models = ports.ollama.installed_models(base)
+        models = _installed_names(ports, base)
     except Exception:
         models = None
     if models:
-        # installed_models is a set (names plus short forms), so sort it before showing a few.
-        out(f"Models installed: {', '.join(sorted(models)[:3])}")
+        out(f"Models installed: {', '.join(models[:3])}")
     elif models is None:
         out("Models installed: not reported")
     else:
