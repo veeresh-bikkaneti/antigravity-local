@@ -71,5 +71,21 @@ class ReplyHeaders(unittest.TestCase):
         self.assertIn("sandbox", headers["Content-Security-Policy"])
 
 
+class SearchPageCsp(unittest.TestCase):
+    def test_the_search_page_gets_the_policy_its_site_names(self):
+        page = memory_server.Site(
+            health=lambda: {}, search=lambda q, limit: [], diagram=lambda name: None,
+            index=lambda: "<p>search</p>", max_limit=20, index_csp="default-src 'none'; script-src 'sha256-X'")
+        _, headers, _ = memory_server.route("GET", "/", f"127.0.0.1:{PORT}", {}, None,
+                                            site=page, loopback_host=relay_trim.loopback_host)
+        self.assertEqual(headers["Content-Security-Policy"], "default-src 'none'; script-src 'sha256-X'")
+
+    def test_a_site_without_a_policy_gets_one_that_allows_no_script_at_all(self):
+        _, headers, _ = go(target="/")
+        csp = headers["Content-Security-Policy"]
+        self.assertIn("default-src 'none'", csp)
+        self.assertNotIn("script-src", csp)
+
+
 if __name__ == "__main__":
     unittest.main()

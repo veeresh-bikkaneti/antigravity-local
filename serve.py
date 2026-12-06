@@ -47,7 +47,7 @@ def _site(db, embedder, searcher):
         search=search,
         diagram=lambda name: memory_server.read_diagram(DIAGRAMS, name),
         index=lambda: memory_page.index_page(embedder.mode, memory_server.diagram_names(DIAGRAMS)),
-        max_limit=MAX_LIMIT,
+        max_limit=MAX_LIMIT, index_csp=memory_page.CSP,
     )
 
 
