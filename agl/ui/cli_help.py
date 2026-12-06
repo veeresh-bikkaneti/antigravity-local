@@ -7,7 +7,7 @@ options and their validation, the sentences a user reads live here.
 HELP = {
     "model": "Ollama model to use (pulled if missing)",
     "model_flag": "same as the positional model",
-    "serve": "start the web UI + API (needs no Ollama)",
+    "serve": "start the Memory Search web page + API (search only, not chat; needs no Ollama)",
     "host": "with --serve: bind address",
     "port": "with --serve: port (default: a free one)",
     "check_upgrades": (
