@@ -251,7 +251,7 @@ The context window is read twice: once at the stage 4 banner (`agl/ui/banner.con
 
 ### Thin root shells (root-script lanes)
 
-Five more root scripts are thin shells now: `homeport.py`, `memory.py`, `agent_setup.py`, `code_agent.py` and `serve.py` each stay at or under 120 lines with no function over 15 lines. `scripts/check_root_imports.py` fails CI when a shell outgrows its cap (`run.py` keeps 199), and each has a shape test.
+More root scripts are thin shells now: `homeport.py`, `memory.py`, `agent_setup.py`, `code_agent.py` and `serve.py` each stay at or under 120 lines with no function over 15 lines. `scripts/check_root_imports.py` fails CI when a shell outgrows its cap (`run.py` keeps 199), and each has a shape test.
 
 | Module | Owns |
 |---|---|
@@ -268,4 +268,4 @@ Five more root scripts are thin shells now: `homeport.py`, `memory.py`, `agent_s
 | `agl/ui/memory_commands.py`, `agl/ui/memory_page.py` | the memory CLI commands and the search page |
 | `agl/core/endpoints.py` | the one default Ollama endpoint |
 
-`probe.py` was not slimmed and keeps an open row in the debt ledger.
+`probe.py` is a thin shell too: its rules live in `agl/core/probe_rules.py`, its file work in `agl/platform/probe_files.py`, and the run loop in `agl/app/probe.py`.
