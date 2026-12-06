@@ -10,6 +10,7 @@ All the notable changes to Homeport live here, newest first. The format follows 
 - The `--serve` page is now called Memory search and says it is not chat.
 
 ### Added
+- A `pre-push` git hook runs the arch, root-import, AGENTS.md and docs checks before a push, and `ruff.toml` skips untracked scratch folders so `python scripts/check_arch.py` is green on a working machine.
 - **Homeport**, a small live page about the model on your PC. It shows what is loaded, what is on the graphics card, how full the window is, and whether a request is still running. It starts after the Server step and has its own guide, [docs/HOMEPORT.md](docs/HOMEPORT.md) (#108, #109, #110, #111).
 - The setup guide now walks ten stops, from Install to Coding apps, on the home page and in the game (#112, #115).
 

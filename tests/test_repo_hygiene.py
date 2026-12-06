@@ -210,6 +210,28 @@ class CommitAuthors(unittest.TestCase):
         self.assertNotIn("'ok'", text)
 
 
+class PrePushGates(unittest.TestCase):
+    """The pre-push hook runs the CI gates early; ruff.toml keeps scratch folders out of check_arch."""
+
+    GATES = ("check_arch", "check_root_imports", "check_agents_md", "check_docs")
+    SCRATCH = (".skill-audit", ".first-run-verify", "security-investigation-readonly",
+               "security-triage-2026-12-05", "sandbox-test", "handover", "tmp*")
+
+    def test_the_hook_names_every_gate_and_is_lf_sh(self):
+        raw = (ROOT / ".githooks" / "pre-push").read_bytes()
+        self.assertTrue(raw.startswith(b"#!/bin/sh"))
+        self.assertNotIn(b"\r", raw)
+        for gate in self.GATES:
+            self.assertIn(gate.encode(), raw)
+            self.assertTrue((ROOT / "scripts" / (gate + ".py")).exists(), gate)
+
+    def test_ruff_skips_the_scratch_folders(self):
+        import tomllib
+        excluded = tomllib.loads((ROOT / "ruff.toml").read_text(encoding="utf-8"))["exclude"]
+        for name in self.SCRATCH:
+            self.assertIn(name, excluded)
+
+
 if __name__ == "__main__":
     unittest.main()
 

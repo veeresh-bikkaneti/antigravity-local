@@ -1,0 +1,20 @@
+#!/bin/sh
+# pre-push hook: run the same repo gates CI runs, so a bad push fails in seconds instead of after a CI round trip.
+# CI is still the real gate; this hook only tells you sooner. Turn it on once per clone: git config core.hooksPath .githooks
+# Skip it for one push (CI will still run): git push --no-verify
+cd "$(git rev-parse --show-toplevel)" || exit 1
+if [ -x venv/Scripts/python.exe ]; then
+    py=venv/Scripts/python.exe
+elif [ -x venv/bin/python ]; then
+    py=venv/bin/python
+elif command -v python >/dev/null 2>&1; then
+    py=python
+else
+    py=python3
+fi
+for gate in check_arch check_root_imports check_agents_md check_docs; do
+    if ! "$py" "scripts/$gate.py"; then
+        echo "pre-push: $gate failed. Rerun it with: $py scripts/$gate.py" >&2
+        exit 1
+    fi
+done
