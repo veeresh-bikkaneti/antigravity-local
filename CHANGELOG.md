@@ -5,6 +5,7 @@ All the notable changes to Homeport live here, newest first. The format follows 
 ## [1.3.0] - unreleased
 
 ### Fixed
+- A pre-push hook (`.githooks/pre-push`) now runs the four repo gates before a push, and `ruff.toml` skips untracked scratch folders so `python scripts/check_arch.py` stays green on a messy local checkout.
 - The demo and the chat shell no longer crash at start with `Failed to parse the parameter claims`. The fact-check tool now has type hints, and a test runs every tool through the real SDK converter. If a tool ever fails to load, the session retries once without it and says so in one line. Errors name a cause and a next step, and the full trace goes to `logs/`, not the screen. "Ready" prints only after the session opens, and a small context window gets a plain warning.
 - The Windows docs, the site guide and the game now say which terminal each command is for: `.\run.bat` in PowerShell, `run.bat` in Command Prompt. New: [First run on Windows](docs/FIRST_RUN_WINDOWS.md).
 - The `--serve` page is now called Memory search and says it is not chat.
