@@ -212,20 +212,17 @@ def _explain_open_failure(exc, *, ports, out):
     log = ports.runlog.log_path(_log_dir(ports))
     out(f"\n⚠️ The agent could not start. Cause: {_short_cause(exc)}")
     out(f"   Next step: {_next_step(exc)}")
-    hint = _shell_hint(ports)
-    if hint:
-        name, launch, activate = hint
-        out(f"   You look to be in {name}: start again with {launch} "
-            f"(to activate the environment by hand: {activate}).")
+    for name, launch, activate in _shell_hint(ports) or ():
+        out(f"   In {name}: start again with {launch} (activate: {activate}).")
     out(f"   {log}\n")
 
 
 def _shell_hint(ports):
-    """The Windows shell facts from ports (os/sys), or None off Windows or without them."""
-    os_mod, sys_mod = getattr(ports, "os", None), getattr(ports, "sys", None)
-    if os_mod is None or sys_mod is None:
+    """Both Windows shells with their commands, from ports.sys, or None off Windows or without it."""
+    sys_mod = getattr(ports, "sys", None)
+    if sys_mod is None:
         return None
-    return shell_detect.windows_shell(getattr(sys_mod, "platform", ""), getattr(os_mod, "environ", {}))
+    return shell_detect.windows_shells(getattr(sys_mod, "platform", ""))
 
 
 async def _open_first_session(stack, Agent, make_config, *, tools, ports, out):

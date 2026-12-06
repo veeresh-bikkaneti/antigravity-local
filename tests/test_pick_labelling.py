@@ -44,6 +44,11 @@ class UntestedLabelling(unittest.TestCase):
         text = _pick([{"modelRef": "hf.co/example/model:q4", "verdict": "pass"}])
         self.assertNotIn("untested", text.lower())
 
+    def test_failed_pick_is_not_labelled_untested(self):
+        # A failed probe is a tested model; the ledger warning already speaks for it.
+        text = _pick([{"modelRef": "hf.co/example/model:q4", "verdict": "fail"}])
+        self.assertNotIn("untested", text.lower())
+
 
 if __name__ == "__main__":
     unittest.main()

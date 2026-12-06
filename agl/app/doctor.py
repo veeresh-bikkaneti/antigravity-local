@@ -6,7 +6,8 @@ as not reported, never guessed. Returns 0 when the machine is ready, 1 when it i
 
 def run_doctor(*, ports, out):
     sys_mod = ports.sys
-    version = str(getattr(sys_mod, "version", "")).split()[0] or "not reported"
+    words = str(getattr(sys_mod, "version", "")).split()
+    version = words[0] if words else "not reported"
     out(f"Python: {version}")
     in_venv = getattr(sys_mod, "prefix", None) != getattr(sys_mod, "base_prefix", None)
     out(f"virtual environment: {'yes' if in_venv else 'no'}")
@@ -21,7 +22,8 @@ def run_doctor(*, ports, out):
     except Exception:
         models = None
     if models:
-        out(f"Models installed: {len(models)} (first: {models[0]})")
+        # installed_models is a set (names plus short forms), so sort it before showing a few.
+        out(f"Models installed: {', '.join(sorted(models)[:3])}")
     elif models is None:
         out("Models installed: not reported")
     else:
