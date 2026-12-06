@@ -10,8 +10,24 @@ if [ -x ./venv/Scripts/python.exe ]; then
     py=./venv/Scripts/python.exe
 elif [ -x ./venv/bin/python ]; then
     py=./venv/bin/python
-else
+elif command -v python >/dev/null 2>&1; then
     py=python
+else
+    py=python3
+fi
+# Git sends one line per ref on stdin: <local ref> <local sha> <remote ref> <remote sha>. A delete has a local sha of
+# all zeros and pushes nothing, so skip the gates when every ref is a delete. A terminal (manual run) has no ref lines.
+if [ ! -t 0 ]; then
+    refs=0
+    pushes=0
+    while read -r _ local_sha _ _; do
+        refs=1
+        case $local_sha in *[!0]*) pushes=1 ;; esac
+    done
+    if [ "$refs" = 1 ] && [ "$pushes" = 0 ]; then
+        echo "pre-push: delete only, gates skipped"
+        exit 0
+    fi
 fi
 for gate in check_arch check_root_imports check_agents_md check_docs; do
     echo "pre-push: $gate"

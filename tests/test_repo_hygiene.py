@@ -214,8 +214,8 @@ class PrePushHook(unittest.TestCase):
     """The pre-push hook runs the four repo gates, and ruff skips scratch folders a clean CI checkout lacks."""
 
     GATES = ("check_arch", "check_root_imports", "check_agents_md", "check_docs")
-    SCRATCH = (".skill-audit", ".first-run-verify", "security-investigation-readonly", "security-triage-2026-12-05",
-               "sandbox-test", "handover", "tmp*")
+    SCRATCH = ("./.skill-audit", "./.first-run-verify", "./security-investigation-readonly", "./security-triage-2026-12-05",
+               "./sandbox-test", "./handover", "./tmp*")
 
     def test_pre_push_hook_runs_all_four_gates_with_lf_endings(self):
         raw = (ROOT / ".githooks" / "pre-push").read_bytes()
@@ -232,6 +232,22 @@ class PrePushHook(unittest.TestCase):
         config = tomllib.loads((ROOT / "ruff.toml").read_text(encoding="utf-8"))
         for folder in self.SCRATCH:
             self.assertIn(folder, config["exclude"], folder)
+
+
+@real_tool
+class PrePushHookRuns(unittest.TestCase):
+    """Run the hook the way git does, with one ref line per pushed ref on stdin."""
+
+    def test_delete_only_push_skips_the_gates(self):
+        import shutil
+        sh = shutil.which("sh")
+        if not sh:
+            self.skipTest("no sh on PATH")
+        line = "(delete) " + "0" * 40 + " refs/heads/gone " + "1" * 40 + "\n"
+        result = subprocess.run([sh, str(ROOT / ".githooks" / "pre-push")], input=line, capture_output=True,
+                                text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("delete only", result.stdout)
 
 
 if __name__ == "__main__":
