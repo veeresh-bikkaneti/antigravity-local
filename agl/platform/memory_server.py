@@ -28,6 +28,8 @@ SECURITY = {
 }
 # A diagram runs in an opaque origin: its script cannot read /api/search as this site.
 DIAGRAM_CSP = "frame-ancestors 'none'; sandbox allow-scripts"
+# The default for a site that names no page policy: the page may run nothing. The app passes its real one.
+NO_SCRIPT_CSP = "default-src 'none'; frame-ancestors 'none'"
 JSON_TYPE = "application/json; charset=utf-8"
 TEXT_TYPE = "text/plain; charset=utf-8"
 HTML_TYPE = "text/html; charset=utf-8"
@@ -42,6 +44,7 @@ class Site:
     diagram: Callable[[str], bytes | None]
     index: Callable[[], str]
     max_limit: int
+    index_csp: str = NO_SCRIPT_CSP  # the policy for the search page at /, which names its own script's hash
 
 
 def search_params(qs, max_limit):
@@ -117,9 +120,18 @@ def route(method, target, host, headers, body=None, *, site, loopback_host):
         return _reply(405, TEXT_TYPE, b"Method not allowed.", {"Allow": ", ".join(READ_METHODS)})
     url = urlparse(target)
     status, ctype, payload = _get(url, site)
-    diagram = status == 200 and url.path.startswith("/diagrams/")
-    return _reply(status, ctype, payload, {"Content-Security-Policy": DIAGRAM_CSP} if diagram else None,
-                  head=method == "HEAD")
+    return _reply(status, ctype, payload, _page_csp(url, status, site), head=method == "HEAD")
+
+
+def _page_csp(url, status, site):
+    """The policy a 200 page needs beyond SECURITY: a diagram is sandboxed, the search page names its own script."""
+    if status != 200:
+        return None
+    if url.path.startswith("/diagrams/"):
+        return {"Content-Security-Policy": DIAGRAM_CSP}
+    if url.path == "/":
+        return {"Content-Security-Policy": site.index_csp}
+    return None
 
 
 def make_handler(site):

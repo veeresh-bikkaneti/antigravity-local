@@ -1,5 +1,8 @@
 """serve.py: free-port binding, API contract, and path-traversal safety."""
+import base64
+import hashlib
 import json
+import re
 import sys
 import tempfile
 import threading
@@ -21,6 +24,19 @@ def get(url):
             return r.status, r.read()
     except urllib.error.HTTPError as e:
         return e.code, e.read()
+
+
+def get_with_headers(url):
+    try:
+        with urllib.request.urlopen(url, timeout=5) as r:
+            return r.status, r.headers, r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.headers, e.read()
+
+
+def sha256_source(text):
+    """The CSP source expression for an inline element's exact text: 'sha256-<base64 digest>'."""
+    return "'sha256-" + base64.b64encode(hashlib.sha256(text).digest()).decode("ascii") + "'"
 
 
 class ServeTest(unittest.TestCase):
@@ -94,6 +110,28 @@ class ServeTest(unittest.TestCase):
         self.assertIn("This is not chat.", text)
         self.assertIn('href="http://127.0.0.1:11436/"', text)
         self.assertLess(text.index("This is not chat."), text.index("<form"))  # visible above the box
+
+    def test_search_page_csp_allows_exactly_its_own_script_and_style(self):
+        code, headers, body = get_with_headers(self.base + "/")
+        self.assertEqual(code, 200)
+        csp = headers["Content-Security-Policy"]
+        directives = {d.split()[0]: d.split()[1:] for d in csp.split(";") if d.strip()}
+        script = re.search(rb"<script>(.*?)</script>", body, re.S).group(1)
+        style = re.search(rb"<style>(.*?)</style>", body, re.S).group(1)
+        self.assertEqual(directives["script-src"], [sha256_source(script)])
+        self.assertEqual(directives["style-src"], [sha256_source(style)])
+        self.assertNotIn("'unsafe-inline'", csp)
+        self.assertIn("'self'", directives["connect-src"])  # the page's fetch of /api/search stays allowed
+
+    def test_search_still_works_under_the_page_csp(self):
+        code, headers, _ = get_with_headers(self.base + "/api/search?q=zebra&limit=1")
+        self.assertEqual(code, 200)
+        self.assertNotIn("script-src", headers["Content-Security-Policy"])
+
+    def test_a_diagram_keeps_its_sandbox_header(self):
+        code, headers, _ = get_with_headers(self.base + "/diagrams/a.html")
+        self.assertEqual(code, 200)
+        self.assertIn("sandbox allow-scripts", headers["Content-Security-Policy"])
 
     def test_explicit_port_already_in_use_fails_fast(self):
         taken = self.servers[0].server_address[1]
