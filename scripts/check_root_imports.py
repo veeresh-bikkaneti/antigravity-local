@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ALLOWED_PREFIXES = ("google.antigravity",)
 # the root shells and the most lines each may have
 SHELL_CAPS = {"run.py": 199, "homeport.py": 120, "memory.py": 120, "agent_setup.py": 120,
-              "code_agent.py": 120, "serve.py": 120}
+              "code_agent.py": 120, "serve.py": 120, "probe.py": 120}
 
 
 def const_str(node):
