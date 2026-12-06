@@ -236,18 +236,60 @@ class PrePushHook(unittest.TestCase):
 
 @real_tool
 class PrePushHookRuns(unittest.TestCase):
-    """Run the hook the way git does, with one ref line per pushed ref on stdin."""
+    """Run a copy of the hook the way git does, in a temp tree whose gate scripts are stubs."""
+
+    PUSH = "refs/heads/x " + "2" * 40 + " refs/heads/x " + "1" * 40 + "\n"
+    DELETE = "(delete) " + "0" * 40 + " refs/heads/gone " + "1" * 40 + "\n"
+    FROM_GIT = ("origin", "https://example.invalid/repo.git")
+
+    def run_hook(self, stdin, args=FROM_GIT, failing=None):
+        import shutil
+        import tempfile
+        sh = shutil.which("sh")
+        if not sh or not (shutil.which("python") or shutil.which("python3")):
+            self.skipTest("no sh or python on PATH")
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / ".githooks").mkdir()
+            (root / "scripts").mkdir()
+            shutil.copy(ROOT / ".githooks" / "pre-push", root / ".githooks" / "pre-push")
+            for gate in PrePushHook.GATES:
+                code = 1 if gate == failing else 0
+                (root / "scripts" / (gate + ".py")).write_text(
+                    "import sys; print('stub ran " + gate + "'); sys.exit(" + str(code) + ")", encoding="utf-8")
+            r = subprocess.run([sh, str(root / ".githooks" / "pre-push"), *args], input=stdin.encode("utf-8"),
+                               capture_output=True, timeout=60)
+        return r.returncode, r.stdout.decode("utf-8", "replace"), r.stderr.decode("utf-8", "replace")
 
     def test_delete_only_push_skips_the_gates(self):
-        import shutil
-        sh = shutil.which("sh")
-        if not sh:
-            self.skipTest("no sh on PATH")
-        line = "(delete) " + "0" * 40 + " refs/heads/gone " + "1" * 40 + "\n"
-        result = subprocess.run([sh, str(ROOT / ".githooks" / "pre-push")], input=line, capture_output=True,
-                                text=True, timeout=30)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("delete only", result.stdout)
+        code, out, err = self.run_hook(self.DELETE)
+        self.assertEqual(code, 0, err)
+        self.assertIn("delete only", out)
+        self.assertNotIn("stub ran", out)
+
+    def test_a_real_push_runs_all_four_gates_in_order(self):
+        code, out, err = self.run_hook(self.PUSH)
+        self.assertEqual(code, 0, err)
+        ran = [line for line in out.splitlines() if line.startswith("stub ran")]
+        self.assertEqual(ran, ["stub ran " + gate for gate in PrePushHook.GATES])
+        self.assertIn("all 4 gates passed", out)
+
+    def test_a_delete_mixed_with_a_push_still_runs_the_gates(self):
+        code, out, err = self.run_hook(self.DELETE + self.PUSH)
+        self.assertEqual(code, 0, err)
+        self.assertIn("all 4 gates passed", out)
+
+    def test_a_manual_run_ignores_stdin_and_runs_the_gates(self):
+        code, out, err = self.run_hook(self.DELETE, args=())
+        self.assertEqual(code, 0, err)
+        self.assertIn("all 4 gates passed", out)
+
+    def test_a_failing_gate_stops_the_run_and_is_named(self):
+        code, out, err = self.run_hook(self.PUSH, failing="check_root_imports")
+        self.assertEqual(code, 1)
+        self.assertIn("FAILED gate check_root_imports", err)
+        self.assertIn("stub ran check_arch", out)
+        self.assertNotIn("stub ran check_agents_md", out)
 
 
 if __name__ == "__main__":

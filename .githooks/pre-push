@@ -15,9 +15,10 @@ elif command -v python >/dev/null 2>&1; then
 else
     py=python3
 fi
-# Git sends one line per ref on stdin: <local ref> <local sha> <remote ref> <remote sha>. A delete has a local sha of
-# all zeros and pushes nothing, so skip the gates when every ref is a delete. A terminal (manual run) has no ref lines.
-if [ ! -t 0 ]; then
+# Git calls this hook with the remote name and URL, and sends one line per ref on stdin:
+# <local ref> <local sha> <remote ref> <remote sha>. A delete has a local sha of all zeros and pushes nothing, so skip
+# the gates when every ref is a delete. A manual run has no arguments, so stdin is never read and cannot block.
+if [ "$#" -ge 2 ]; then
     refs=0
     pushes=0
     while read -r _ local_sha _ _; do
