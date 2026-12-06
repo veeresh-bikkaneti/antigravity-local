@@ -188,7 +188,7 @@ Every Python module belongs to one layer and may import only what this table all
 
 | Layer | Lives in | May import | Owns |
 |---|---|---|---|
-| shell | `run.py`, `homeport.py`, `memory.py`, `agent_setup.py`, `code_agent.py`, `serve.py`, `agent_with_workspace.py`, `test_local.py`, `app_roots.py` at repo root | anything | parse args, wire adapters into use cases, exit codes |
+| shell | `run.py`, `homeport.py`, `memory.py`, `agent_setup.py`, `code_agent.py`, `serve.py`, `probe.py`, `agent_with_workspace.py`, `test_local.py`, `app_roots.py` at repo root | anything | parse args, wire adapters into use cases, exit codes |
 | ui | `agl/ui/` | app, core | terminal text, prompts, `print`, `input` (injected as `input_fn`/`out`) |
 | app | `agl/app/` (`pick.py`, `server.py`, `agent.py`, `probe.py`, `memory.py`) | core | use cases: bootstrap, pick and pull, upgrade check, agent session, probe |
 | core | `agl/core/` | stdlib only, no I/O | types, ports (`typing.Protocol`), ranking, catalog, fit and speed labels, menu building, pull gate |
