@@ -1168,8 +1168,9 @@ class WizardD2(unittest.TestCase):
             banner.context_check(False, ask=no_question, model="qwen2.5:14b", out=out.append)
         self.assertEqual(out, [
             "  qwen2.5:14b runs with Ollama's default 4,096 tokens.",
-            "  This GPU cannot fit an 8,192 window on top of the weights.",
-            "  No copy. A long prompt can use /steps.",
+            "  This GPU cannot fit an 8,192 window on top of the weights, so no larger copy can be made.",
+            "  What this means: short chats work, but long tasks will run out of room.",
+            "  Your options: pick a smaller model at the model step, or type /steps <task> in the chat to split a long task into small steps.",
         ])
 
     def test_context_is_skipped_for_an_openai_compatible_server(self):
