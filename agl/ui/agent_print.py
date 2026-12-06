@@ -38,8 +38,14 @@ def help():
     _OUT("   - '/memory <query>' : Search project memory (BM25 + Vector)")
     _OUT("   - '/wiki [topic]'   : Read canonical domain knowledge pages")
     _OUT("   - '/files'          : View all files created so far in workspace")
+    _OUT("   - '/steps <task>'   : Walk a long task one step at a time, each step in a fresh chat")
     _OUT("   - '/clear'          : Reset the conversation (fresh agent session)")
     _OUT("   - 'exit'            : Quit the coding session\n")
+
+
+def step_out(text="", end="\n", flush=False):
+    """Step mode's print-style writer: the runner streams a reply without a newline, then ends the line."""
+    _OUT(text, end=end, flush=flush)
 
 
 def files(workspace, names):
