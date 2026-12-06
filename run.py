@@ -7,7 +7,7 @@ import sys
 
 import app_roots
 import runlog
-from agl.app import agent, bootstrap, pick, ports as app_ports, probe as probe_app, server
+from agl.app import agent, bootstrap, doctor, pick, ports as app_ports, probe as probe_app, server
 from agl.platform import config, hardware, homeport_life, http, ollama, process, state
 from agl.ui import banner, pick_menu
 from agl.ui.cli_help import FLAGS
@@ -93,9 +93,7 @@ def _dispatch_simple(args, ports):
 
         return agent_setup.claude_doctor() or True
     if args.setup_doctor:
-        from agl.app import doctor as doctor_app
-
-        sys.exit(doctor_app.run_doctor(ports=ports, out=banner.out))
+        sys.exit(doctor.run_doctor(ports=ports, out=banner.out))
     if args.probe:
         sys.exit(probe_app.run_probe_command(args, ports=ports, out=banner.out))
     if args.check_upgrades:
