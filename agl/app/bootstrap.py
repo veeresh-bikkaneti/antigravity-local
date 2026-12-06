@@ -19,6 +19,20 @@ def _check_mark(ports):
     return "[x]" if plain else "\u2713"
 
 
+PIP_UPGRADE_TIMEOUT = 120  # seconds; the upgrade is optional, so it is cut short rather than waited on
+
+
+def _self_upgrade_pip(ports, venv_python, out):
+    """Upgrade the venv's pip, but never wait on it: a slow or failed upgrade keeps the venv's own pip."""
+    try:
+        ports.process.check_call([venv_python, "-m", "pip", "install", "--upgrade", "pip", "--quiet", "--no-cache-dir"],
+                                 timeout=PIP_UPGRADE_TIMEOUT)
+    except ports.process.TimeoutExpired:
+        out(f"       pip upgrade passed {PIP_UPGRADE_TIMEOUT} s; keeping the venv's pip.")
+    except ports.process.CalledProcessError:
+        out("       pip upgrade failed; keeping the venv's pip.")
+
+
 def bootstrap_venv(*, ports, out=print):
     """Create virtual environment and install requirements if not inside one."""
     ports.stage(1, 5, "ENVIRONMENT", "check the Python environment, then find Ollama")
@@ -61,8 +75,8 @@ def bootstrap_venv(*, ports, out=print):
         healthy = False
         out("  Installing dependencies from requirements.txt (first run only)...")
         req_file = os.path.join(project_dir, "requirements.txt")
-        ports.process.check_call([venv_python, "-m", "pip", "install", "--upgrade", "pip", "--quiet"])
-        ports.process.check_call([venv_python, "-m", "pip", "install", "-r", req_file, "--quiet"])
+        _self_upgrade_pip(ports, venv_python, out)
+        ports.process.check_call([venv_python, "-m", "pip", "install", "-r", req_file, "--quiet", "--no-cache-dir"])
         out(f"  {_check_mark(ports)} Dependencies successfully installed.")
 
     # Relaunch script using the venv python
