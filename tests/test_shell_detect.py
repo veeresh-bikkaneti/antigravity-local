@@ -58,6 +58,16 @@ class ExplainNamesBothShells(unittest.TestCase):
         self.assertNotIn("In PowerShell", self.explained("linux"))
         self.assertNotIn("In Command Prompt", self.explained("linux"))
 
+    def test_log_path_follows_next_step_then_shell_lines(self):
+        """The log path sits right under the 'send the log file' sentence; the shell lines come after it."""
+        lines = self.explained("win32").splitlines()
+        step = next(i for i, line in enumerate(lines) if "Next step:" in line)
+        self.assertEqual(lines[step + 1].strip(), "proj/logs/run.log")
+        powershell = next(i for i, line in enumerate(lines) if "In PowerShell" in line)
+        command_prompt = next(i for i, line in enumerate(lines) if "In Command Prompt" in line)
+        self.assertGreater(powershell, step + 1)
+        self.assertGreater(command_prompt, step + 1)
+
 
 if __name__ == "__main__":
     unittest.main()
