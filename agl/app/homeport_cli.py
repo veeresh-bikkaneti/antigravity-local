@@ -68,7 +68,7 @@ def deck(ports, host, args, out, sleep, plain, commands, render):
             for line in commands() if commands else []:
                 message, pending = deck_command(line, pending, actions)
             if control.stopping.is_set():
-                life_app.stop(serve_app.stop_steps(host, control, None, {}, False), homeport_facts.saved_state(host))
+                life_app.stop(serve_app.stop_steps(host, control, None, {}, False), host.state())
                 out("Homeport stopped.")
                 return 0
             view, text = _frame(ports, host, args, render, plain, message)

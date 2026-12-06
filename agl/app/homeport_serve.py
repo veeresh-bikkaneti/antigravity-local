@@ -238,7 +238,7 @@ def serve(args, ports, host, out, wait_fn):
     with contextlib.suppress(KeyboardInterrupt):
         wait_for_stop(control, wait_fn)
     life_app.stop(stop_steps(host, control, live, {"relay": relay_srv, "page": server}, wrote),
-                  homeport_facts.saved_state(host) if wrote else {})
+                  host.state() if wrote else {})
     out("Homeport stopped.")
     return 0
 
