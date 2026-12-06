@@ -188,7 +188,7 @@ Every Python module belongs to one layer and may import only what this table all
 
 | Layer | Lives in | May import | Owns |
 |---|---|---|---|
-| shell | `run.py`, `code_agent.py`, `serve.py`, `agent_with_workspace.py`, `test_local.py`, `app_roots.py` at repo root | anything | parse args, wire adapters into use cases, exit codes |
+| shell | `run.py`, `homeport.py`, `memory.py`, `agent_setup.py`, `code_agent.py`, `serve.py`, `probe.py`, `agent_with_workspace.py`, `test_local.py`, `app_roots.py` at repo root | anything | parse args, wire adapters into use cases, exit codes |
 | ui | `agl/ui/` | app, core | terminal text, prompts, `print`, `input` (injected as `input_fn`/`out`) |
 | app | `agl/app/` (`pick.py`, `server.py`, `agent.py`, `probe.py`, `memory.py`) | core | use cases: bootstrap, pick and pull, upgrade check, agent session, probe |
 | core | `agl/core/` | stdlib only, no I/O | types, ports (`typing.Protocol`), ranking, catalog, fit and speed labels, menu building, pull gate |
@@ -200,7 +200,7 @@ Rules:
 - Platform never imports app or ui.
 - Nothing under `agl/` imports a root `.py` file or looks a module up by name (`google.antigravity`, the optional SDK, is the one exception). `python scripts/check_root_imports.py` checks both.
 - Only the shell wires a platform adapter into an app use case.
-- One HTTP helper (timeout required, same-host redirects only) and one base-URL default live in platform.
+- One HTTP helper (timeout required, same-host redirects only) lives in platform. The one base-URL default lives in `agl/core/endpoints.py`, and `agl/platform/config.py` re-exports it.
 
 Where new code goes:
 
@@ -248,3 +248,24 @@ Tests patch owners, scoped: no module-level `run.X = ...` assignment remains in 
 ### Context window is read live (guard)
 
 The context window is read twice: once at the stage 4 banner (`agl/ui/banner.context_check`), and again right before each coding app is configured and launched (`agent_setup.live_window`, which `agent_session.setup_run` calls). It is not cached, because an install step can run between the two reads and the model can unload in the meantime. The rule itself (`agl/core/context_guard.py`) is pure: the caller passes the loaded-model rows, the `/api/show` dict, the env value and the graphics memory. The order is loaded row, model `num_ctx`, env, default. The target window (`agl/core/window_fit.py`, also pure) is the largest of 8K/16K/32K/64K whose KV cache fits in free GPU memory after the weights x 1.2, at most the trained max, written as at most 64,000; `agent_setup.window_target` reads the GPU and Ollama for it. OpenAI-compatible servers (`LOCAL_LLM_BACKEND=openai`) are not read at all.
+
+### Thin root shells (root-script lanes)
+
+More root scripts are thin shells now: `homeport.py`, `memory.py`, `agent_setup.py`, `code_agent.py` and `serve.py` each stay at or under 120 lines with no function over 15 lines. `scripts/check_root_imports.py` fails CI when a shell outgrows its cap (`run.py` keeps 199), and each has a shape test.
+
+| Module | Owns |
+|---|---|
+| `agl/app/homeport_cli.py` | Homeport's front door: `stop`, `--once`, the terminal deck or the page server |
+| `agl/app/homeport_facts.py` | what the deck, the page and the command engine read |
+| `agl/app/homeport_ops.py` | actions on Ollama, the agents and the login |
+| `agl/app/homeport_serve.py` | the page and the pass-through, the state file and stopping; the relay window is read on each request |
+| `agl/app/agent_install.py` | find or install the coding agent, write its config, pick the folder, read the window |
+| `agl/app/agent_claude.py` | Claude Code child environment, routing warnings, settings copy, doctor folders |
+| `agl/app/agent_code.py` | the coding shell: one-shot task, interactive session, memory block |
+| `agl/ui/agent_print.py` | terminal text for the coding shell |
+| `agl/platform/memory_server.py` | the memory web server: a pure `route()` with the loopback Host rule, behind a thin handler |
+| `agl/platform/graphify_sync.py` | `graphify update .` for `memory.py sync` |
+| `agl/ui/memory_commands.py`, `agl/ui/memory_page.py` | the memory CLI commands and the search page |
+| `agl/core/endpoints.py` | the one default Ollama endpoint |
+
+`probe.py` is a thin shell too: its rules live in `agl/core/probe_rules.py`, its file work in `agl/platform/probe_files.py`, and the run loop in `agl/app/probe.py`.

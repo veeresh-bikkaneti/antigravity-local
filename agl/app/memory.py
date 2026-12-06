@@ -4,10 +4,30 @@ Phase 6b moved them here from MemorySearcher.search and MemoryIndexer.index_all;
 agl.platform.memory_store and the ranking math in agl.core.memory, so this file is only orchestration.
 """
 import json
+from pathlib import Path
 
 from agl.core import memory as core_memory
 
 FUSE_DEPTH = 30  # rows kept from each half before fusing: today's BM25 LIMIT and the vector cut
+
+# Category priorities for ranking boost
+CATEGORY_BOOSTS = {
+    "wiki": 1.35,      # Canonical domain truth
+    "context": 1.25,   # Ongoing project progress & decisions
+    "doc": 1.10,       # Static guides & architecture
+    "root_doc": 1.10,  # README, ZERO_TO_CODING
+    "code": 1.00       # Source code files
+}
+# Relevance gates (calibrated on this repo's index with the pure-python backend: gibberish tops out
+# near 0.31 cosine, real questions sit 0.35-0.7). A vector-only hit must clear VECTOR_SIM_FLOOR; a
+# BM25 hit still needs BM25_MIN_SIM so a stray token like "00" in "%00" cannot drag in noise.
+# ponytail: one floor for all backends; Ollama vectors run higher, tune per-mode if that matters.
+VECTOR_SIM_FLOOR = 0.35
+BM25_MIN_SIM = 0.15
+ROOT_DOCS = ("README.md", "ZERO_TO_CODING.md", "AGENTS.md")
+CODE_FILES = ("run.py", "agent_with_workspace.py", "code_agent.py", "test_local.py")
+PROJECT_FILES = ((".agl/checkpoint.md", "context"), ("HANDOFF.md", "context"), ("README.md", "root_doc"),
+                 ("AGENTS.md", "root_doc"), ("CLAUDE.md", "root_doc"))
 
 
 def _bm25_ranked(store, conn, fts_query):
@@ -28,7 +48,8 @@ def _query_vector(embedder, query):
     return vector, (None if embedder.fell_back else embedder.mode)
 
 
-def search(query, limit=5, *, store, embedder, category_boosts, vector_sim_floor, bm25_min_sim):
+def search(query, limit=5, *, store, embedder, category_boosts=CATEGORY_BOOSTS,
+           vector_sim_floor=VECTOR_SIM_FLOOR, bm25_min_sim=BM25_MIN_SIM):
     """The fused top-`limit` chunks for `query`: one connection, two queries, one ranking pass."""
     query = query.strip()
     if not query:
@@ -127,3 +148,91 @@ def index_all(force=False, *, store, embedder, targets, repo_root, chunk, warn, 
                 stats["chunks"] += stored
         conn.commit()
     return stats
+
+
+def _glob(folder, pattern, category):
+    return [(p, category) for p in sorted(folder.glob(pattern))] if folder.is_dir() else []
+
+
+def _existing(paths, category):
+    return [(p, category) for p in paths if p.exists()]
+
+
+def project_targets(root):
+    """What --project indexes: the shared checkpoint, the hand-off, the project's own guides and docs/*.md."""
+    targets = _glob(root / ".agl" / "wiki", "*.md", "wiki")
+    targets += [(root / name, cat) for name, cat in PROJECT_FILES if (root / name).is_file()]
+    targets += _glob(root / "docs", "*.md", "doc")
+    return [(p, cat) for p, cat in targets if p.resolve().is_relative_to(root)]  # a link must not leave it
+
+
+def collect_targets(repo_root, wiki_dir, project_root=None):
+    """What a repo index covers, most important first. Under --project only that project's files."""
+    if project_root is not None:
+        return project_targets(project_root)
+    targets = _glob(wiki_dir, "*.md", "wiki")
+    targets += _existing([repo_root / "CONTEXT_MEMORY.md"], "context")
+    targets += _glob(repo_root / "docs", "*.md", "doc")
+    targets += _existing([repo_root / name for name in ROOT_DOCS], "root_doc")
+    return targets + _existing([repo_root / name for name in CODE_FILES], "code")
+
+
+def project_layout(path):
+    """(root, db_dir, wiki_dir) for --project PATH. Raises ValueError with the message to show when unusable."""
+    root = Path(path).expanduser().resolve()
+    if not root.is_dir():
+        raise ValueError(f"[!] --project {path} is not a folder.")
+    if not (root / ".agl").resolve().is_relative_to(root):
+        raise ValueError(f"[!] {root / '.agl'} links outside the project, so the index is not written there.")
+    return root, root / ".agl" / "memory", root / ".agl" / "wiki"
+
+
+def ensure_index_dir(db_dir):
+    """Create the index folder and its .gitignore ('*') so the index stays out of git."""
+    db_dir.mkdir(parents=True, exist_ok=True)
+    ignore = db_dir / ".gitignore"
+    if not ignore.exists():
+        ignore.write_text("*\n", encoding="utf-8")
+
+
+def chunk_file(path, max_chars):
+    """The chunks of one file, or [] when it cannot be read."""
+    try:
+        content = path.read_text(encoding="utf-8", errors="replace")
+    except Exception:
+        return []
+    return core_memory.chunk_content(content, path.suffix.lower() == ".md", max_chars)
+
+
+def _wiki_title(page):
+    """The text of the first '# ' heading in a wiki page, or ''."""
+    try:
+        for line in page.read_text(encoding="utf-8").splitlines():
+            if line.startswith("# "):
+                return line.replace("# ", "").strip()
+    except Exception:
+        pass
+    return ""
+
+
+def wiki_entries(wiki_dir):
+    """(stem, title) for each wiki page, sorted by file name."""
+    return [(p.stem, _wiki_title(p)) for p in sorted(wiki_dir.glob("*.md"))]
+
+
+def find_wiki_page(wiki_dir, topic):
+    """The page for topic: the exact file, else the first stem that contains it. Never outside wiki_dir; None if absent."""
+    wiki_root = wiki_dir.resolve()
+    exact = (wiki_dir / f"{topic}.md").resolve()
+    if exact.is_relative_to(wiki_root) and exact.is_file():
+        return exact
+    matches = [p for p in wiki_dir.glob("*.md")
+               if topic.lower() in p.stem.lower() and p.resolve().is_relative_to(wiki_root)]
+    return matches[0] if matches else None
+
+
+def status(db):
+    """(document count, chunk count, per-category counts) for the open index."""
+    with db.get_connection() as conn:
+        docs, chunks = db.counts(conn)
+        return docs, chunks, db.category_counts(conn)

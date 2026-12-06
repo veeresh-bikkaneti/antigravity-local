@@ -148,3 +148,13 @@ def render_sync_graphify_failed(text, out=print) -> None:
 
 def render_sync_graphify_missing(out=print) -> None:
     out("[!] Note: 'graphify' command not in PATH. AST graph was left untouched.")
+
+
+def render_sync_graphify(outcome, text, out=print) -> None:
+    """The graphify line of `sync`: outcome is ok, failed or missing (agl.platform.graphify_sync.update)."""
+    if outcome == "ok":
+        render_sync_graphify_ok(out=out)
+    elif outcome == "missing":
+        render_sync_graphify_missing(out=out)
+    else:
+        render_sync_graphify_failed(text, out=out)

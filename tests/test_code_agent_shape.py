@@ -11,7 +11,6 @@ from shell_shape import shape_problems  # noqa: E402
 
 
 class CodeAgentShellShape(unittest.TestCase):
-    @unittest.expectedFailure
     def test_the_shell_is_thin(self):
         self.assertEqual(shape_problems("code_agent.py"), [])
 

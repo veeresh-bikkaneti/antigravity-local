@@ -1,8 +1,95 @@
 """Probe and memory use cases (Phase 5b): live tool-call probe and memory indexing.
 
 Nothing here writes directly to stdout: output goes through `out`.
-Collaborators are injected through `ports`.
+Collaborators are injected through `ports`. The probe's HTTP call, its files and its clock come in as arguments
+(the shell wires agl/platform), so this module imports only the stdlib and agl/core.
 """
+import secrets
+
+from agl.core.probe_rules import PROMPT, ProbeState, make_result, parse_reply, request_body, run_calls, verdict_of
+
+
+class _Run:
+    """One probe run: the URL, the marker, the folder, the clock and everything the loop learns."""
+
+    def __init__(self, base_url, model, *, chat, files, clock, timeout, max_calls):
+        self.url = _chat_url(base_url)
+        self.model, self.chat, self.files, self.clock = model, chat, files, clock
+        self.timeout, self.max_calls = timeout, max_calls
+        self.marker = secrets.token_hex(16)  # only the model sees it, through read_file
+        self.folder = files.make_folder()
+        self.started = clock()
+        self.state = ProbeState()
+        self.messages = [{"role": "user", "content": PROMPT}]
+
+    def done(self, verdict, reason):
+        return make_result(verdict, reason, self.marker, self.state.tokens, self.started, self.clock,
+                           self.state.calls)
+
+    def ask(self):
+        """One chat round trip: (message, tool calls), or None when time is up or the server failed."""
+        left = self.timeout - (self.clock() - self.started)
+        if left <= 0:
+            self.state.timed_out = True
+            return None
+        try:  # transport, HTTP status, bad JSON, missing fields: all "the server did not work"
+            message, raw_calls, used = parse_reply(
+                self.chat(self.url, request_body(self.model, self.messages), min(left, 60)))
+        except Exception as exc:
+            self.state.errored = type(exc).__name__
+            return None
+        self.state.tokens += used
+        return message, [c for c in raw_calls if isinstance(c, dict)]
+
+    def step(self):
+        """One turn: ask, then run its tool calls. True when the loop should go on."""
+        asked = self.ask()
+        if asked is None:
+            return False
+        message, tool_calls = asked
+        if not tool_calls:
+            text = message.get("content") if isinstance(message.get("content"), str) else ""
+            self.state.wrote_as_text = "read_file" in text or "write_file" in text
+            return False
+        self.state.tool_seen = True
+        self.messages.append({"role": "assistant", "content": message.get("content") or "", "tool_calls": tool_calls})
+        run_calls(self.messages, self.folder, tool_calls, self.state, self.max_calls, self.files.run_tool)
+        return not (self.state.outside or self.state.looped or self.state.malformed)
+
+    def judge_output(self):
+        """The verdict after the loop: the tool checks first, then what output.md holds."""
+        verdict = verdict_of(self.state, self.max_calls, self.timeout)
+        if verdict is not None:
+            return self.done(*verdict)
+        written = self.files.read_output(self.folder)
+        if written is None:
+            return self.done("fail", "output.md was not written")
+        if not written:
+            return self.done("fail", "output.md is empty")
+        if written != self.marker and written != self.marker + "\n":  # one trailing newline is tolerated (a DEFAULT)
+            return self.done("fail", "output.md does not hold the marker")
+        return self.done("pass", "read the marker and wrote it back through tools")
+
+    def run(self):
+        try:
+            self.files.write_seed(self.folder, self.marker)
+            while self.step():
+                pass
+            return self.judge_output()
+        finally:
+            self.files.remove_folder(self.folder)
+
+
+def _chat_url(base_url):
+    base = base_url.rstrip("/")
+    return (base if base.endswith("/v1") else base + "/v1") + "/chat/completions"
+
+
+def run_probe(base_url, model, *, chat, files, clock, timeout=120, max_calls=8):
+    """Run the probe. Returns {"verdict": "pass"|"fail", "reason", "tok_s" (float or None), "calls"}. Never raises
+    for a server or tool problem. `chat(url, body, seconds)` returns the parsed reply; `files` is the file adapter
+    (make_folder, remove_folder, write_seed, read_output, run_tool)."""
+    return _Run(base_url, model, chat=chat, files=files, clock=clock, timeout=timeout, max_calls=max_calls).run()
 
 
 def check_or_update_memory(*, ports, out):

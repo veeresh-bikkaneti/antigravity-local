@@ -73,6 +73,7 @@ class TestPromptsNameRealFileTool(unittest.TestCase):
 
     # run.py is a thin shell now; the prompts it used to hold live in the app layer.
     SOURCE_OF = {"run.py": os.path.join("agl", "app", "agent.py")}
+    SOURCE_OF["code_agent.py"] = os.path.join("agl", "app", "agent_code.py")
 
     def test_prompts_use_write_to_file(self):
         for script in ("run.py", "agent_with_workspace.py", "code_agent.py"):
