@@ -15,7 +15,8 @@ positional arguments:
 options:
   -h, --help            show this help message and exit
   --model TAG           same as the positional model
-  --serve               start the web UI + API (needs no Ollama)
+  --serve               start the Memory Search web page + API (search only,
+                        not chat; needs no Ollama)
   --host HOST           with --serve: bind address
   --port PORT           with --serve: port (default: a free one)
   --check-upgrades      list catalog models that beat your best installed one
