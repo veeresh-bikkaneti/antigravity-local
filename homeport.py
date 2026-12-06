@@ -27,7 +27,9 @@ from agl.app import homeport, homeport_actions
 from agl.app import homeport_life as life_app
 from agl.core import agent_config, homeport_commands, homeport_settings, homeport_tiles, homeport_view, pull_gate
 from agl.core import relay_trim, requests, usage, window_fit
-from agl.platform import config, homeport_log, homeport_server, homeport_wiring, ollama, relay_server
+from agl.core import home_chat as home_chat_core
+from agl.platform import config, home_chat_http, home_chat_model, homeport_log, homeport_server, homeport_wiring, ollama, relay_server
+from agl.platform.home_chat_store import PersonaStore
 from agl.platform import homeport_life as life
 from agl.platform import state as ledger
 from agl.ui import homeport_deck
@@ -86,6 +88,12 @@ def _hooks(tracker):
         tracker.finished(meta, row)
 
     return on_request, on_done
+
+
+def home_chat_store_default():
+    """The personas folder for a real run (tests pass their own folder to PersonaStore)."""
+    from agl.platform import home_chat_store
+    return home_chat_store.default_dir()
 
 
 def _base():
@@ -388,6 +396,10 @@ def main(argv=None, out=print, wait=None, sleep=None, commands=None, ask=None):
     ap.add_argument("--background", action="store_true", help="print nothing (run.py and start at login use this)")
     ap.add_argument("--ollama-pid", type=int, default=None, help="the pid of the Ollama run.py started, so Homeport may restart it")
     ap.add_argument("--project", default=None, help="a project folder: its memory index is saved when Homeport stops")
+    ap.add_argument("--home-chat", action="store_true", help="turn on Home Chat (family web chat with personas); off by default")
+    ap.add_argument("--bind", default=None, help="bind address for the page (default 127.0.0.1, this PC only); a wider address needs --home-chat-pin")
+    ap.add_argument("--tailscale", action="store_true", help="bind 0.0.0.0 so other devices (for example over Tailscale) can open the page; needs --home-chat-pin")
+    ap.add_argument("--home-chat-pin", default=None, help="access PIN for Home Chat when binding beyond this PC")
     args = ap.parse_args(argv)
     if args.command == "stop":
         return _stop_running(out, ask=ask)
@@ -499,6 +511,14 @@ def _serve(args, ports, out, wait):
     if running:
         out(f"Homeport is already running at {running}. Run python homeport.py stop to end it.")
         return 0
+    chat_on = home_chat_core.chat_enabled(flag=args.home_chat, env=os.environ)
+    pin = args.home_chat_pin or os.environ.get("AGL_HOME_CHAT_PIN") or None
+    bind_host = args.bind or ("0.0.0.0" if args.tailscale else homeport_server.HOST)
+    try:
+        home_chat_core.check_bind(bind_host, pin)
+    except ValueError as exc:
+        out(str(exc))
+        return 2
     start = _start_port(args, ports)
     tracker = homeport_log.Tracker()
     live, control = Live(tracker, _history(ports)), Control(args.project)
@@ -506,11 +526,17 @@ def _serve(args, ports, out, wait):
     actions = _action_ports(ports, live, control)
     handlers = {"snapshot": snap, "view": lambda: {**homeport_view.build(snap()), "login": _login_view()},
                 "run": lambda line, confirm: homeport_actions.run(line, confirm, ports=actions)}
+    if chat_on:
+        store = PersonaStore(home_chat_store_default())
+        base = _base()
+        handlers["chat"] = lambda m, p, h, b: home_chat_http.handle(
+            m, p, h, b, store=store, model_call=lambda req: home_chat_model.ollama_model_call(req, base), pin=pin)
     token = homeport_server.new_token()
     handler = homeport_server.make_handler(handlers=handlers, assets=homeport_server.load_assets(WEB_DIR),
-                                           token=token, loopback_host=relay_trim.loopback_host)
+                                           token=token, loopback_host=relay_trim.loopback_host,
+                                           chat_pin=pin if chat_on else None)
     try:
-        server, port = homeport_server.serve(start, scan=PORT_SCAN, handler=handler)
+        server, port = homeport_server.serve(start, scan=PORT_SCAN, handler=handler, host=bind_host)
     except OSError:
         last = min(start + PORT_SCAN, 65535)
         out(f"Homeport could not start: ports {start} to {last} are all in use. "
@@ -519,6 +545,9 @@ def _serve(args, ports, out, wait):
     relay_srv, live.port = _start_relay(ports, tracker, out)
     wrote = _record_state(port, live.port, token, args.ollama_pid)
     out(_address_line(port, live.port))
+    if chat_on:
+        gate = "PIN gate on" if pin else "this PC only"
+        out(f"Home Chat on http://{bind_host}:{port}/ ({gate}). Other devices can open that address when a PIN gate is on.")
     with contextlib.suppress(KeyboardInterrupt):
         _wait(control, wait)
     life_app.stop(_stop_steps(control, live, {"relay": relay_srv, "page": server}, _base(), wrote),
