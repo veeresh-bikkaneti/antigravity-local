@@ -48,6 +48,10 @@ HELP = {
         "with --agent claude: read-only check for settings that send normal Claude "
         "Code sessions to a local model"
     ),
+    "setup_doctor": (
+        "check Python, the virtual environment, Ollama and the installed models, "
+        "print one next command, then exit"
+    ),
     "copy_user_settings": (
         "with --agent claude: copy (once) a safe slice of ~/.claude into ~/.claude-local"
     ),
@@ -84,6 +88,7 @@ FLAGS = (
     (("--continue-local",), {**_TRUE, "help": HELP["continue_local"]}),
     (("--coding-apps",), {**_TRUE, "help": HELP["coding_apps"]}),
     (("--doctor",), {**_TRUE, "help": HELP["doctor"]}),
+    (("--setup-doctor",), {**_TRUE, "help": HELP["setup_doctor"]}),
     (("--copy-user-settings",), {**_TRUE, "help": HELP["copy_user_settings"]}),
     (("--resume-from",), {"metavar": "ID|latest", "help": HELP["resume_from"]}),
     (("--monitor",), {**_TRUE, "help": HELP["monitor"]}),

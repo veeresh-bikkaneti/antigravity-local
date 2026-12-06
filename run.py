@@ -89,6 +89,10 @@ def _dispatch_simple(args, ports):
         import agent_setup
 
         return agent_setup.claude_doctor() or True
+    if args.setup_doctor:
+        from agl.app import doctor as doctor_app
+
+        sys.exit(doctor_app.run_doctor(ports=ports, out=banner.out))
     if args.probe:
         sys.exit(probe_app.run_probe_command(args, ports=ports, out=banner.out))
     if args.check_upgrades:
