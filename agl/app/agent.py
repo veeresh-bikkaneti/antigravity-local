@@ -10,7 +10,7 @@ import logging
 
 from agl.app import big_prompt, step_shell
 from agl.app.verifier import bind_verify_claims
-from agl.core import prompt_fit
+from agl.core import prompt_fit, shell_detect
 from agl.core.agent_config import receives_window
 from agl.core.verification_prompts import MAIN_SYSTEM_PROMPT
 
@@ -94,7 +94,11 @@ async def _run_shell(model, agent_config, leave, *, ports, out, input_fn=None, w
     await _resume(steps_kw, out)
 
     failures = 0  # consecutive per-turn errors; a dead backend must not loop forever
-    async with Agent(agent_config) as agent:
+    stack = contextlib.AsyncExitStack()
+    agent = await _open_shell_session(stack, Agent, agent_config, ports=ports, out=out)
+    if agent is None:
+        return
+    async with stack:
         while True:
             try:
                 user_input = _input("You > ").strip()
@@ -126,6 +130,20 @@ async def _run_shell(model, agent_config, leave, *, ports, out, input_fn=None, w
                 if failures >= ports.MAX_SHELL_FAILURES:
                     out(f"Stopping after {failures} errors in a row. Check that Ollama is running.\n")
                     break
+
+
+async def _open_shell_session(stack, Agent, agent_config, *, ports, out):
+    """Open the shell's own session on `stack`. Its config already survived the first open (or
+    had its tools stripped by that open's fallback), so there is no second retry: a failure here
+    is explained in plain words, the trace goes to logs/, and None ends the run quietly."""
+    try:
+        return await stack.enter_async_context(Agent(agent_config))
+    except Exception as exc:
+        if _is_harness_error(exc):
+            raise  # run_agent explains backend errors
+        logging.getLogger("agl.session").exception("Shell session did not open")
+        _explain_open_failure(exc, ports=ports, out=out)
+        return None
 
 
 async def _big_prompt_sent(user_input, window, steps_kw):
@@ -194,7 +212,18 @@ def _explain_open_failure(exc, *, ports, out):
     log = ports.runlog.log_path(_log_dir(ports))
     out(f"\n⚠️ The agent could not start. Cause: {_short_cause(exc)}")
     out(f"   Next step: {_next_step(exc)}")
-    out(f"   {log}\n")
+    out(f"   {log}")
+    for name, launch, activate in _shell_hint(ports) or ():
+        out(f"   In {name}: start again with {launch} (activate: {activate}).")
+    out("")
+
+
+def _shell_hint(ports):
+    """Both Windows shells with their commands, from ports.sys, or None off Windows or without it."""
+    sys_mod = getattr(ports, "sys", None)
+    if sys_mod is None:
+        return None
+    return shell_detect.windows_shells(getattr(sys_mod, "platform", ""))
 
 
 async def _open_first_session(stack, Agent, make_config, *, tools, ports, out):

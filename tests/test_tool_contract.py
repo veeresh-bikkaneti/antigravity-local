@@ -34,6 +34,21 @@ class ShellToolsPassTheSdkConverter(unittest.TestCase):
                 spec = callable_to_function_tool_dict(tool)
                 self.assertEqual(spec["name"], tool.__name__)
 
+    def test_every_tool_converts_with_the_genai_declaration(self):
+        # Kenny's trace went through this entry point, not the local converter above.
+        from google.genai.types import FunctionDeclaration
+
+        for tool in _shell_tools():
+            with self.subTest(tool=tool.__name__):
+                decl = FunctionDeclaration.from_callable_with_api_option(
+                    callable=tool, api_option="VERTEX_AI")
+                self.assertEqual(decl.name, tool.__name__)
+
+    def test_gemma_config_hands_over_no_tools(self):
+        config = _shell_config("gemma4:latest", "http://localhost:11434/v1", "ws",
+                               _Policy(), object(), object())
+        self.assertNotIn("tools", config)
+
     def test_verify_claims_takes_a_list_of_strings(self):
         tool = next(t for t in _shell_tools() if t.__name__ == "verify_claims")
         spec = callable_to_function_tool_dict(tool)
