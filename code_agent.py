@@ -1,10 +1,6 @@
 #!/usr/bin/env python3
-"""
-Homeport - Developer Coding Agent CLI & Interactive Shell (google-antigravity + Ollama, with project memory).
-
-  python code_agent.py --workspace ./workspace   # interactive shell
-  python code_agent.py --task "Build a FastAPI API" --with-memory
-  (the session lives in agl/app/agent_code.py, the text in agl/ui/agent_print.py)
+"""Homeport - Developer Coding Agent CLI & Interactive Shell (google-antigravity + Ollama, with project memory).
+The session lives in agl/app/agent_code.py and the text in agl/ui/agent_print.py. Try --task "Build a FastAPI API".
 """
 
 import argparse
@@ -30,10 +26,11 @@ if sys.platform == "win32":  # UTF-8 console output, so charmap errors cannot st
 try:
     from agl.app import agent_code
     from agl.app.agent_session import resolve_model
-    from agl.platform import config
+    from agl.platform import config, step_io
     from agl.ui import agent_print
+    import agent_setup  # the stage 4 window reader; `/steps` reads the window when it runs
 except ImportError:  # a bare copy of this script, with no agl/ beside it (tests copy it that way)
-    agent_code = config = None
+    agent_code = config = step_io = agent_setup = None
 try:
     import memory
     from agl.platform.embeddings import EmbeddingProvider
@@ -66,9 +63,12 @@ def _sdk():
 
 async def run_interactive_session(base_url, model, workspace_dir, with_memory=False):
     """Run an interactive pair-programming session with the local agent."""
+    steps ={"ports": argparse.Namespace(step_io=step_io, task_report=task_report),
+             "window_of": lambda: None if agent_setup is None or os.environ.get("LOCAL_LLM_BACKEND") == "openai"
+             else agent_setup.live_window(model, base_url)}
     await agent_code.run_interactive_session(base_url, model, workspace_dir, with_memory, sdk=_sdk(),
                                              input_fn=input, memory_search=_memory_search, wiki_dir=WIKI_DIR,
-                                             view=agent_print)
+                                             view=agent_print, steps=steps)
 
 
 async def run_one_shot(base_url, model, workspace_dir, task, with_memory=False):
