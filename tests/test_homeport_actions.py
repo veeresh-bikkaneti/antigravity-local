@@ -111,6 +111,13 @@ class RunThroughPorts(unittest.TestCase):
         self.assertIn("Stopping", _run("stop", ports, confirm=True)["msg"])
         self.assertEqual(ports.calls, [("request_stop",)])
 
+    def test_stop_reaches_homeport_when_ollama_is_down(self):
+        ports = FakePorts(state="STOPPED")
+        ports.request_stop = lambda: ports.calls.append(("request_stop",))
+        self.assertIn("ask", _run("stop", ports))
+        self.assertIn("Stopping", _run("stop", ports, confirm=True)["msg"])
+        self.assertEqual(ports.calls, [("request_stop",)])
+
     def test_a_second_command_while_one_runs_is_refused_and_the_lock_frees_after(self):
         ports = FakePorts()
         inner = []
