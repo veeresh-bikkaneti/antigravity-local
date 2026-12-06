@@ -10,11 +10,11 @@ from agl.app.agent_install import (AGENTS, BACKUP_SUFFIX, CONTINUE_PROMPT, OPENC
                                    node_ok, validate_model_tag)
 from agl.core import agent_config as core_config, vscode_models
 from agl.core.agent_config import AgentSetupError
+from agl.ui import banner
 from agl.platform import agent_files, agent_proc, config, hardware, ollama, ollama_live, vscode_files
 
 MACHINE_ENV_KEY = r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment"
 MANAGED_SETTINGS = r"C:\Program Files\ClaudeCode\managed-settings.json"
-CONTEXT_WINDOW = core_config.UNKNOWN_CONTEXT_WINDOW
 BASE = config.OLLAMA_BASE_URL  # the one default, owned by agl.platform.config
 _profile = agent_install.once(lambda: hardware.get_hardware_profile())  # one GPU probe per process
 
@@ -37,7 +37,7 @@ def resolve_workspace(arg, cwd, project_dir, out=None):
 
 
 def claude_context(environ):
-    return core_config.claude_context(environ, CONTEXT_WINDOW)
+    return core_config.claude_context(environ, core_config.UNKNOWN_CONTEXT_WINDOW)
 
 
 def live_window(model, base_url, environ=None):
@@ -66,7 +66,7 @@ def offer_checkpoint(workspace, app, input_fn=None, out=print):
 
 def claude_child_env(model, base_url, home=None, environ=None, window=None):
     return agent_claude.child_env(model, base_url, BASE, _home(home), _environ(environ), window=window,
-                                  context_window=CONTEXT_WINDOW)
+                                  context_window=core_config.UNKNOWN_CONTEXT_WINDOW)
 
 
 def claude_routing_warnings(home=None, environ=None):
@@ -117,4 +117,4 @@ def _wiring():
         routing_warnings=claude_routing_warnings, child_env=claude_child_env, copy_settings_fn=copy_user_settings,
         hint=core_config.context_hint, cmdline=lambda argv: agent_proc.cmdline(argv, sys.platform), mkdir=agent_files.mkdir,
         no_transcript=agent_session.no_transcript, continue_prompt=CONTINUE_PROMPT, backup_suffix=BACKUP_SUFFIX,
-        banner=CLAUDE_BANNER, local_config_name=LOCAL_CONFIG_NAME)
+        banner=CLAUDE_BANNER, local_config_name=LOCAL_CONFIG_NAME, shown=banner.shown_window())
