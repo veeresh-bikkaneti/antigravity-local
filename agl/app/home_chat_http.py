@@ -1,8 +1,9 @@
-"""Home Chat HTTP routes as a pure handler: (method, path, headers, body) -> (status, payload).
+"""Home Chat HTTP routes as a pure app-layer handler: (method, path, headers, body) -> (status, payload).
 
-Reuses the Homeport server patterns (JSON in, JSON out, a header gate) without adding a
-framework. The caller (homeport.py) wires this behind the per-run token; when a PIN gate is
-set for a wider bind, the x-home-chat-pin header must match it. Fake/test PINs are fixtures.
+A use case over the persona store and the model port (both duck-typed, wired by the shell), so
+it lives in agl/app. Reuses the Homeport server patterns (JSON in, JSON out, a header gate)
+without adding a framework. The caller (homeport.py) wires this behind the per-run token; when
+a PIN gate is set for a wider bind, the x-home-chat-pin header must match it. Fake/test PINs are fixtures.
 """
 import json
 

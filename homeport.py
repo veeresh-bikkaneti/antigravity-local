@@ -27,8 +27,9 @@ from agl.app import homeport, homeport_actions
 from agl.app import homeport_life as life_app
 from agl.core import agent_config, homeport_commands, homeport_settings, homeport_tiles, homeport_view, pull_gate
 from agl.core import relay_trim, requests, usage, window_fit
+from agl.app import home_chat_http
 from agl.core import home_chat as home_chat_core
-from agl.platform import config, home_chat_http, home_chat_model, homeport_log, homeport_server, homeport_wiring, ollama, relay_server
+from agl.platform import config, home_chat_model, homeport_log, homeport_server, homeport_wiring, ollama, relay_server
 from agl.platform.home_chat_store import PersonaStore
 from agl.platform import homeport_life as life
 from agl.platform import state as ledger

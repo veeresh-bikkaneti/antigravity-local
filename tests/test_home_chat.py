@@ -8,9 +8,9 @@ import unittest
 from pathlib import Path
 
 from agl.app import home_chat as chat_app
+from agl.app import home_chat_http as http_layer
 from agl.core import home_chat as core
 from agl.core import relay_trim
-from agl.platform import home_chat_http as http_layer
 from agl.platform import homeport_server as hs
 from agl.platform.home_chat_store import PersonaStore
 
