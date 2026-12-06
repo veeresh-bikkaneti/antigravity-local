@@ -422,7 +422,7 @@ def _installed_pick(best, configured_env_model, installed_models, pool, entries,
     badge_text = ports.capabilities.format_badges(best["badges"])
     out(f"       🏆 Auto-selected MOST CAPABLE installed model: '{top_model}' (Capability Score: {top_score:.1f}/100"
         f"{'; ' + badge_text if badge_text else ''})")
-    if core_ledger.status(top_model, entries) != "pass":
+    if core_ledger.status(top_model, entries) == "unproven":
         out("       ⚠️ Untested here: this model has not passed this project's agent test yet, so the score is an estimate, not a test result. Run python run.py --probe to test it.")
     out("       ✅ Zero download needed—reusing existing local weights on this machine.")
     ports._ledger_warning(top_model, entries)
