@@ -111,8 +111,9 @@ The second line's reason is the real error, cut to one short line. The sample ab
 
 ```
        qwen2.5:14b runs with Ollama's default 4,096 tokens.
-       This GPU cannot fit an 8,192 window on top of the weights.
-       No copy. A long prompt can use /steps.
+       This GPU cannot fit an 8,192 window on top of the weights, so no larger copy can be made.
+       What this means: short chats work, but long tasks will run out of room.
+       Your options: pick a smaller model at the model step, or type /steps <task> in the chat to split a long task into small steps.
 ```
 
 ## 4. Target window rule
