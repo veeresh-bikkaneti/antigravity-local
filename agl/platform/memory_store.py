@@ -228,6 +228,10 @@ def backup_path(db_path) -> Path:
     return db_path.with_name(f"{db_path.name}.{int(time.time())}.bak")
 
 
+class MoveAsideError(OSError):
+    """The corrupt index could not be moved out of the way. Any other OSError is not this."""
+
+
 def move_aside(db_path, bak) -> None:
     """Move the index and its -wal and -shm files to the bak name (with the same suffixes). Raises OSError."""
     for suffix in ("-wal", "-shm", ""):
@@ -247,5 +251,8 @@ def recover(db_path, first, retry, on_corrupt):
             raise
         bak = backup_path(db_path)
         on_corrupt(str(e), bak.name)
-        move_aside(db_path, bak)
+        try:
+            move_aside(db_path, bak)
+        except OSError as oe:
+            raise MoveAsideError(str(oe)) from oe
         return retry()

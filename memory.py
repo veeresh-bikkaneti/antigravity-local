@@ -92,7 +92,7 @@ def _ports():
         db_path=DB_PATH, wiki_dir=WIKI_DIR, repo_root=PROJECT_ROOT or REPO_ROOT, project_root=PROJECT_ROOT,
         open_store=MemoryDatabase, make_embedder=lambda: EmbeddingProvider(OLLAMA_API_BASE),
         make_indexer=MemoryIndexer, recover=memory_store.recover, db_error=memory_store.DatabaseError,
-        graphify=graphify_sync.update, max_limit=MAX_LIMIT)
+        graphify=graphify_sync.update, max_limit=MAX_LIMIT, move_error=memory_store.MoveAsideError)
 
 
 def _positive_limit(value, max_limit=MAX_LIMIT):

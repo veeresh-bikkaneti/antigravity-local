@@ -25,6 +25,7 @@ class Ports:
     make_embedder: Callable[[], Any]      # () -> embedder with .mode and .fell_back
     make_indexer: Callable[[Any, Any], Any]  # (store, embedder) -> object with index_all(force, keep_vectors)
     recover: Callable[..., Any]           # memory_store.recover(db_path, first, retry, on_corrupt)
+    move_error: type                      # memory_store.MoveAsideError
     db_error: type                        # memory_store.DatabaseError
     graphify: Callable[[Path], tuple]     # graphify_sync.update(cwd) -> (outcome, text)
     max_limit: int
@@ -72,7 +73,7 @@ def _run_index(p, force, embedder, keep_vectors=False):
     try:
         return p.recover(p.db_path, lambda: once(force, keep_vectors), lambda: once(True, False),
                          memory_cli.render_index_corrupt)
-    except OSError as oe:
+    except p.move_error as oe:
         sys.exit(f"[!] Could not move the corrupt index aside ({oe}). Close other memory.py or serve.py processes and retry.")
 
 

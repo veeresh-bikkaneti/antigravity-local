@@ -1,5 +1,5 @@
 """Claude Code use cases (Phase 6f): the child environment, the routing warnings, the settings copy and the doctor's
-project folders. Nothing here touches the disk, the registry or a process by itself: files come in through the
+project folders. The settings copy is the one thing here that writes to disk, the registry or a process by itself: files come in through the
 `files` port (agl.platform.agent_files), git through `proc` (agl.platform.agent_proc), and text leaves only through
 `out`. Standard library plus agl.core.
 """

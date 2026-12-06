@@ -37,7 +37,7 @@ def restart_ollama(ports, host, control, context):
     model = rows[0]["name"] if rows else None
     base = host.base
     steps = types.SimpleNamespace(
-        read_state=lambda: homeport_facts.saved_state(host), pid_alive=host.life.pid_alive,
+        read_state=host.state, pid_alive=host.life.pid_alive,
         stop_pid=host.life.stop_pid, start_ollama=host.life.start_ollama, merge_state=host.life.merge_state,
         wait_service=lambda: wait_service(host, base), preload=functools.partial(host.ollama.preload, base_url=base))
     keep = homeport_settings.merge(ports.store.load())["keep"]
@@ -70,7 +70,7 @@ def rewire(host, ports, live, name):
     model = rows[0]["name"] if rows else host.configured_model()
     if not model:
         return None
-    port = homeport_facts.pass_port(host, live, homeport_facts.saved_state(host))
+    port = homeport_facts.pass_port(host, live, host.state())
     return write_pass_through(host.write_config, name, model, f"http://{host.server.HOST}:{port}/v1")
 
 
@@ -82,7 +82,7 @@ def action_ports(ports, host, live, control=None):
         control.loaded = name
 
     return types.SimpleNamespace(
-        facts=lambda: dict(homeport_facts.facts(ports, host, live, homeport_facts.saved_state(host)),
+        facts=lambda: dict(homeport_facts.facts(ports, host, live, host.state()),
                            project=control.project),
         unload=functools.partial(host.ollama.unload, base_url=base),
         preload=functools.partial(host.ollama.preload, base_url=base),

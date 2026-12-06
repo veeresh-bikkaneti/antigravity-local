@@ -52,7 +52,7 @@ def _host(base=None):
         resolve_size=download_size.resolve, log_path=runlog.log_path, run_probe=probe.run_probe,
         relay_port=relay.PORT, relay_scan=relay.SCAN, relay_window=relay.WINDOW, web_dir=WEB_DIR, hooks=_hooks,
         history=lambda ports: _history(ports), start_relay=lambda ports, tracker, out: _start_relay(ports, tracker, out),
-        agent_texts=lambda: _agent_texts())
+        agent_texts=lambda: _agent_texts(), state=lambda: _state())
 
 
 def _stdin_lines():

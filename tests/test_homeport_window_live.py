@@ -45,12 +45,11 @@ class RewireWithoutAModel(unittest.TestCase):
     def _rewire(self, rows, configured):
         written = []
         host = types.SimpleNamespace(
-            base="http://127.0.0.1:11434", configured_model=lambda: configured,
+            base="http://127.0.0.1:11434", configured_model=lambda: configured, state=lambda: {},
             server=types.SimpleNamespace(HOST="127.0.0.1"),
             write_config=lambda name, model, url: written.append((name, model, url)) or types.SimpleNamespace(changed=True))
         live = types.SimpleNamespace(port=11435)
-        with mock.patch.object(homeport_ops.homeport_facts, "saved_state", lambda host: {}):
-            result = homeport_ops.rewire(host, _fake_ports(rows), live, "pi")
+        result = homeport_ops.rewire(host, _fake_ports(rows), live, "pi")
         return result, written
 
     def test_nothing_loaded_and_no_configured_model_returns_none_and_writes_nothing(self):
