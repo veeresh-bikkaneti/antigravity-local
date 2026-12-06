@@ -147,6 +147,69 @@ class CommitTrailers(unittest.TestCase):
         self.assertNotIn("'ok'", out.getvalue())
 
 
+@real_tool
+class CommitAuthors(unittest.TestCase):
+    """PR commits must use an allowlisted author email. Catches the resume.qasdet / Claude / Muse
+    authors that leave a PR BLOCKED under require_extra_approval_for_unattributed_changes.
+    Lives in check_commit_trailers.py so the ruff baseline does not grow a new per-file ignore."""
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "check_commit_trailers", ROOT / "scripts" / "check_commit_trailers.py"
+        )
+        cls.script = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.script)
+
+    def test_the_allowlist_is_not_empty_and_holds_the_owner_pick(self):
+        emails = self.script.allowed_emails()
+        self.assertIn("veeresh.esh@gmail.com", emails)
+        self.assertIn("57240576+veeresh-bikkaneti@users.noreply.github.com", emails)
+
+    def test_past_mistake_emails_are_refused(self):
+        """These exact emails blocked or delayed merge on PR #123 and PR #127."""
+        allow = self.script.allowed_emails()
+        for email in (
+            "resume.qasdet@gmail.com",
+            "noreply@anthropic.com",
+            "chitti@muse.local",
+            "veeresh.bikkaneti@gmail.com",
+        ):
+            self.assertNotIn(email.lower(), allow)
+
+    def test_a_clean_range_passes_and_a_bad_author_is_named(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            def run(*a, email="veeresh.esh@gmail.com"):
+                return subprocess.run(
+                    ["git", "-C", d, "-c", "user.name=t", "-c", f"user.email={email}", *a],
+                    capture_output=True,
+                    text=True,
+                )
+            run("init", "-q")
+            run("commit", "-q", "--allow-empty", "-m", "base")
+            run("commit", "-q", "--allow-empty", "-m", "ok")
+            run("commit", "-q", "--allow-empty", "-m", "bad", email="resume.qasdet@gmail.com")
+            repo = Path(d)
+            allow = self.script.allowed_emails()
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                clean = 0 if not self.script.bad_authors(repo, "HEAD~2..HEAD~1", allow) else 1
+                dirty_list = self.script.bad_authors(repo, "HEAD~2..HEAD", allow)
+                dirty = 0 if not dirty_list else 1
+                for sha, subject, email in dirty_list:
+                    print(f"unallowed author email in commit: {sha[:7]} {subject!r}: {email}", file=out)
+                via_main = self.script.main(["--authors", "HEAD~2..HEAD"], repo=repo)
+        self.assertEqual(clean, 0)
+        self.assertEqual(dirty, 1)
+        self.assertEqual(via_main, 1)
+        text = out.getvalue()
+        self.assertIn("'bad'", text)
+        self.assertIn("resume.qasdet@gmail.com", text)
+        self.assertNotIn("'ok'", text)
+
+
 if __name__ == "__main__":
     unittest.main()
 
