@@ -120,5 +120,42 @@ class HarnessScripts(unittest.TestCase):
                 self.assertEqual(len(flagged(["    x = 1"], [], path=path)), 1)
 
 
+class HarnessAllowList(unittest.TestCase):
+    """Only tests/e2e.py gets a pass, and only for print/echo lines and pure moves. Everything else is flagged."""
+
+    E2E = "tests/e2e.py"
+
+    def test_a_guard_constant_in_another_top_level_helper_is_flagged(self):
+        for path in ("tests/shell_shape.py", "tests/conftest.py", "tests/env_fakes.py"):
+            with self.subTest(path=path):
+                self.assertEqual(len(flagged(["MAX_LINES = 120"], [], path=path)), 1)
+
+    def test_a_removed_assertEqual_in_the_harness_is_flagged(self):
+        self.assertEqual(len(flagged(["    self.assertEqual(code, 0)"], [], path=self.E2E)), 1)
+
+    def test_a_removed_http_check_in_the_harness_is_flagged(self):
+        for line in ("            check(base)", "            check(b)"):
+            with self.subTest(line=line):
+                self.assertEqual(len(flagged([line], [], path=self.E2E)), 1)
+
+    def test_dropping_check_true_from_a_run_is_flagged(self):
+        self.assertEqual(len(flagged(['    subprocess.run(["docker", "build", "."], check=True)'],
+                                     ['    subprocess.run(["docker", "build", "."])'], path=self.E2E)), 1)
+
+    def test_a_removed_continuation_line_of_an_assert_is_flagged(self):
+        self.assertEqual(len(flagged(['        "the page did not load"'], [], path=self.E2E)), 1)
+
+    def test_a_print_turned_into_echo_is_forgiven(self):
+        self.assertEqual(flagged(['        print("   |", line.rstrip())'],
+                                 ['        echo("   | " + line.rstrip())'], path=self.E2E), [])
+
+    def test_a_pure_move_is_forgiven_even_when_the_indent_changes(self):
+        self.assertEqual(flagged(["    check(base)"], ["        check(base)"], path=self.E2E), [])
+
+    def test_one_added_line_cannot_excuse_two_removed_ones(self):
+        self.assertEqual(len(flagged(["    check(base)", "    check(base)"], ["    check(base)"],
+                                     path=self.E2E)), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
