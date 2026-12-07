@@ -16,6 +16,7 @@ from agl.core import checkpoint, steps  # noqa: E402
 from agl.platform import step_io  # noqa: E402
 
 BLANK = checkpoint.render(checkpoint.TEMPLATE, "T")
+ESC, BEL, DEL, TAB = chr(27), chr(7), chr(127), chr(9)
 OPEN_TWO = steps.with_plan(BLANK, ["a", "b"], "T")
 
 
@@ -144,6 +145,15 @@ class StepShellTests(unittest.TestCase):
         self.assertIn("Step 1 of 2: a", events[0][1])
         self.assertIn("Step 2 of 2: b", events[1][1])
         self.assertIn("Resume at step 1 of 2?", events[2][1])
+
+    def test_resume_strips_control_characters_from_the_step_text(self):
+        dirty = "go" + ESC + "[31mred" + ESC + "[0m" + BEL + DEL + "done" + TAB + "ok"
+        io = FakeIO(steps.with_plan(BLANK, [dirty], "T"))
+        shown = []
+        args, _ = kw(io, "n")
+        args["out"] = lambda text="", end=None, flush=False: shown.append(text)
+        asyncio.run(step_shell.offer_resume(**args))
+        self.assertEqual(shown, ["  Step 1 of 1: go[31mred[0mdone" + TAB + "ok"])
 
     def test_resume_no_enter_and_eof_run_nothing(self):
         for inputs in (("n",), ("",), ()):
