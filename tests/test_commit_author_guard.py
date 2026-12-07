@@ -27,7 +27,7 @@ class PastAuthorMistakeFailsLocally(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=ROOT) as d:
             def commit(name, email, subject):
                 r = subprocess.run(
-                    ["git", "-C", d, "-c", f"user.name={name}", "-c", f"user.email={email}",
+                    ["git", "-C", d, "-c", f"user.name={name}", "-c", f"user.email={email}", "-c", "commit.gpgsign=false",
                      "commit", "-q", "--allow-empty", "-m", subject],
                     capture_output=True, text=True)
                 self.assertEqual(r.returncode, 0, r.stderr)
