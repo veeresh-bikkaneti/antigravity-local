@@ -67,10 +67,7 @@
 
 ---
 
----
-
-
-## 7. How Next Model Can Resume Immediately
+## 6. How Next Model Can Resume Immediately
 1. Read this file (`CONTEXT_MEMORY.md`).
 2. Activate venv: `C:\Users\veere\antigravity-local\venv\Scripts\Activate.ps1`.
 3. Run the picker and setup:
