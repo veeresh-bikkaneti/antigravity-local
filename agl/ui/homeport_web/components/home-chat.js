@@ -19,7 +19,11 @@ async function call(method, path, data) {
     body: data === undefined ? undefined : JSON.stringify(data),
     signal: controller ? controller.signal : undefined,
   });
-  if (!res.ok) throw new Error("HTTP " + res.status);
+  if (!res.ok) {
+    let msg = "HTTP " + res.status;
+    try { const body = await res.json(); if (body && typeof body.error === "string") msg = body.error; } catch { /* keep the status */ }
+    throw new Error(msg);
+  }
   return res.json();
 }
 
@@ -52,6 +56,7 @@ async function create() {
       name: refs.name.value, system_prompt: refs.sys.value, model: refs.model.value,
     });
     current = data.persona.id;
+    refs.log.textContent = "";  // a new persona starts with a clean page, not the last one's lines
     await refresh();
     refs.pick.value = current;
     note("Persona created: " + data.persona.name);
@@ -64,10 +69,14 @@ async function send() {
   addLine("You", text);
   refs.msg.value = "";
   controller = new AbortController();
+  const who = current;
   try {
-    const data = await call("POST", "/api/chat", { persona_id: current, message: text });
-    addLine("Model", data.reply || "");
-  } catch { note("No answer came back. Check the model is running."); }
+    const data = await call("POST", "/api/chat", { persona_id: who, message: text });
+    if (who === current) addLine("Model", data.reply || "");  // the reader may have switched persona while it thought
+  } catch (err) {
+    if (err && err.name === "AbortError") note("Stopped.");
+    else note(err && err.message ? err.message : "No answer came back. Check the model is running.");
+  }
   controller = null;
 }
 

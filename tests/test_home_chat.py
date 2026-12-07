@@ -327,6 +327,42 @@ class TestOwaspWeb(unittest.TestCase):
             self.assertNotIn(sink, comp)
 
 
+class TestModelAdapter(unittest.TestCase):
+    def test_blank_model_uses_the_env_default_or_says_what_to_do(self):
+        from unittest import mock
+        from agl.platform import home_chat_model
+        sent = {}
+
+        def fake(url, body, **kw):
+            sent.update(body)
+            return {"choices": [{"message": {"content": "hi"}}]}
+
+        with mock.patch.object(home_chat_model.ollama, "chat_json", fake):
+            req = {"model": "", "messages": [], "max_tokens": 5}
+            self.assertEqual(home_chat_model.ollama_model_call(req, "http://x", environ={"LOCAL_LLM_MODEL": " m1 "}), "hi")
+            self.assertEqual(sent["model"], "m1")
+            self.assertEqual(home_chat_model.ollama_model_call({**req, "model": "own"}, "http://x", environ={}), "hi")
+            self.assertEqual(sent["model"], "own")
+            self.assertNotIn("tools", sent)
+            with self.assertRaises(core.ModelError):
+                home_chat_model.ollama_model_call(req, "http://x", environ={})
+
+    def test_a_cut_off_reply_is_a_502_not_a_dropped_connection(self):
+        import http.client
+        from unittest import mock
+        from agl.platform import home_chat_model
+        with mock.patch.object(home_chat_model.ollama, "chat_json", side_effect=http.client.IncompleteRead(b"x")):
+            with self.assertRaises(core.ModelError):
+                home_chat_model.ollama_model_call({"model": "m", "messages": []}, "http://x", environ={})
+
+    def test_a_persona_file_of_the_wrong_shape_reads_as_empty(self):
+        with tempfile.TemporaryDirectory() as d:
+            store = PersonaStore(d)
+            a = store.create("A")
+            (Path(d) / a["id"] / "persona.json").write_text("[1, 2]", encoding="utf-8")
+            self.assertEqual(store.list(), [])
+
+
 class TestOwaspLlm(unittest.TestCase):
     """OWASP Top 10 for LLM apps: no agency, no cross-persona leak, bounded consumption, safe output."""
 

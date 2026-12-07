@@ -35,9 +35,10 @@ class PersonaStore:
     @staticmethod
     def _read(path, fallback):
         try:
-            return json.loads(path.read_text(encoding="utf-8"))
+            value = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return fallback
+        return value if isinstance(value, type(fallback)) else fallback  # a hand-edited file of the wrong shape
 
     @staticmethod
     def _write(path, value):
