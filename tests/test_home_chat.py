@@ -53,6 +53,42 @@ class TestPersonas(unittest.TestCase):
             self.store.get("../evil")
 
 
+class TestWindowsReservedIds(unittest.TestCase):
+    """Windows reads these as devices, even with an extension (CON.txt), so they can never be a persona folder."""
+
+    CLASSES = ("con", "prn", "aux", "nul", "com1", "com5", "com9", "lpt1", "lpt5", "lpt9")
+
+    def test_store_refuses_each_reserved_class_in_any_case_or_with_a_dot(self):
+        with tempfile.TemporaryDirectory() as d:
+            store = PersonaStore(d)
+            for name in self.CLASSES + tuple(n.upper() for n in self.CLASSES) + ("con.txt", "nul.json", "Aux.x"):
+                with self.subTest(name=name), self.assertRaises(ValueError):
+                    store.get(name)
+
+    def test_names_that_only_look_like_devices_are_not_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            store = PersonaStore(d)
+            for name in ("com0", "com10", "lpt10", "console", "nullify", "auxiliary"):
+                with self.subTest(name=name), self.assertRaises(core.NoSuchPersona):
+                    store.get(name)
+
+    def test_generated_ids_never_land_on_a_reserved_name(self):
+        for name in self.CLASSES + ("CON", "Nul", "COM1.log"):
+            pid = core.persona_id(name, [])
+            with self.subTest(name=name):
+                self.assertFalse(core.is_reserved_name(pid), pid)
+        self.assertEqual(core.persona_id("CON", []), "con-2")
+        self.assertEqual(core.persona_id("nul", ["nul-2"]), "nul-3")
+        self.assertEqual(core.persona_id("Lpt1", []), "lpt1-2")
+
+    def test_creating_a_persona_called_nul_gets_a_safe_folder(self):
+        with tempfile.TemporaryDirectory() as d:
+            store = PersonaStore(d)
+            persona = store.create("NUL")
+            self.assertEqual(persona["id"], "nul-2")
+            self.assertTrue((Path(d) / "nul-2" / "persona.json").is_file())
+
+
 class TestSiloAndRestart(unittest.TestCase):
     def test_persona_b_store_byte_identical_and_cannot_read_a(self):
         with tempfile.TemporaryDirectory() as d:

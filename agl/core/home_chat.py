@@ -25,11 +25,20 @@ class ModelError(Exception):
     """The model did not answer. The text is safe to show; it never carries the server address or the reply."""
 
 
+RESERVED_NAMES = frozenset({"con", "prn", "aux", "nul"}
+                           | {f"com{i}" for i in range(1, 10)} | {f"lpt{i}" for i in range(1, 10)})
+
+
+def is_reserved_name(name):
+    """True for a Windows device name (CON, com1, ...) in any letter case, or with an extension (CON.txt)."""
+    return str(name).lower().split(".", 1)[0] in RESERVED_NAMES
+
+
 def persona_id(name, existing=()):
-    """A stable slug id for a display name, suffixed -2, -3, ... when taken."""
+    """A stable slug id for a display name, suffixed -2, -3, ... when taken or a Windows device name."""
     base = _ID_RE.sub("-", name.strip().lower()).strip("-") or "persona"
     taken = set(existing)
-    if base not in taken:
+    if base not in taken and not is_reserved_name(base):
         return base
     n = 2
     while f"{base}-{n}" in taken:

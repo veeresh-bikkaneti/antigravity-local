@@ -28,7 +28,7 @@ class PersonaStore:
         self._lock = threading.RLock()  # the page serves several requests at once; one writer at a time
 
     def _folder(self, persona_id):
-        if not isinstance(persona_id, str) or not _ID_RE.fullmatch(persona_id):
+        if not isinstance(persona_id, str) or not _ID_RE.fullmatch(persona_id) or core.is_reserved_name(persona_id):
             raise ValueError(f"bad persona id: {persona_id!r}")
         return self.root / persona_id
 
