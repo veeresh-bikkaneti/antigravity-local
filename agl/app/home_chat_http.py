@@ -19,8 +19,8 @@ def _body(body):
     return data if isinstance(data, dict) else {}
 
 
-def handle(method, path, body, *, store, model_call, enabled=True):
-    """One Home Chat request. 404 when the feature is off."""
+def handle(method, path, body, *, store, model_call, enabled=True, log=None):
+    """One Home Chat request. 404 when the feature is off. `log` (optional) hears one line per hidden failure."""
     if not enabled:
         return 404, {"error": "not found"}
     clean = path.split("?", 1)[0]
@@ -32,8 +32,10 @@ def handle(method, path, body, *, store, model_call, enabled=True):
         return 502, {"error": str(exc)}
     except ValueError as exc:
         return 400, {"error": str(exc)}
-    except (OSError, KeyError, TypeError):
-        # Disk trouble, or a malformed stored row. The exception text can carry a file path, so it stays out.
+    except (OSError, KeyError, TypeError) as exc:
+        # Disk trouble or a bug. The exception text can carry a file path, so only its type and the route are logged.
+        if log:
+            log(f"Home Chat {method} {clean} failed: {type(exc).__name__}")
         return 500, {"error": "chat storage failed"}
 
 
@@ -60,7 +62,7 @@ def _route(method, path, data, store, model_call):
         if method == "POST" and data.get("action") == "remember":
             return 200, {"facts": chat_app.remember(store, pid, data.get("fact"))}
         if method == "POST" and data.get("action") == "forget":
-            return 200, {"facts": chat_app.forget(store, pid, data.get("index"))}
+            return 200, {"facts": chat_app.forget(store, pid, data.get("index"), data.get("fact"))}
         if method == "POST":
             return 200, {"persona": store.update(pid, name=data.get("name"),
                                                  system_prompt=data.get("system_prompt"), model=data.get("model"))}

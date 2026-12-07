@@ -515,7 +515,7 @@ def _serve(args, ports, out, wait):
         store = PersonaStore(home_chat_store.default_dir())
         base = _base()
         handlers["chat"] = lambda m, p, h, b: home_chat_http.handle(
-            m, p, b, store=store, model_call=lambda req: home_chat_model.ollama_model_call(req, base))
+            m, p, b, store=store, model_call=lambda req: home_chat_model.ollama_model_call(req, base), log=out)
     token = homeport_server.new_token()
     handler = homeport_server.make_handler(handlers=handlers, assets=homeport_server.load_assets(WEB_DIR),
                                            token=token, loopback_host=relay_trim.loopback_host)

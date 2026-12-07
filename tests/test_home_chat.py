@@ -258,6 +258,9 @@ class _BrokenStore:
     def get(self, persona_id):
         return {"id": persona_id, "name": "A", "system_prompt": "", "model": "m"}
 
+    def generation(self, persona_id):
+        raise self.exc
+
     def history(self, persona_id):
         raise self.exc
 
@@ -288,12 +291,27 @@ class TestHttpErrorMapping(unittest.TestCase):
         with self.assertRaises(core.NoSuchPersona):
             self.store.get("no-such")
 
-    def test_malformed_history_row_is_a_500_not_a_404(self):
+    def test_malformed_history_rows_are_skipped_not_a_500(self):
         history = Path(self.tmp.name) / self.a["id"] / "history.json"
+        seen = []
+        body = json.dumps({"persona_id": self.a["id"], "message": "hi"}).encode()
         for bad in ('[1]', '[{"x": 1}]'):
             history.write_text(bad, encoding="utf-8")
-            status, payload = self._chat(self.store, self.a["id"])
-            self.assertEqual((status, payload), (500, {"error": "chat storage failed"}), bad)
+            status, payload = http_layer.handle("POST", "/api/chat", body, store=self.store,
+                                                model_call=lambda r: seen.append(r) or "yo")
+            self.assertEqual((status, payload), (200, {"reply": "yo"}), bad)
+        for request in seen:  # the model only ever saw the new message, never the hand-edited rows
+            self.assertEqual([m["role"] for m in request["messages"]], ["user"])
+
+    def test_a_hidden_500_is_logged_by_type_and_route_only(self):
+        heard = []
+        broken = _BrokenStore(OSError(13, "denied", FAKE_STORAGE_PATH))
+        body = json.dumps({"persona_id": "a", "message": "hi"}).encode()
+        status, payload = http_layer.handle("POST", "/api/chat", body, store=broken,
+                                            model_call=lambda r: "yo", log=heard.append)
+        self.assertEqual((status, payload), (500, {"error": "chat storage failed"}))
+        self.assertEqual(heard, ["Home Chat POST /api/chat failed: PermissionError"])  # errno 13 maps to this subclass
+        self.assertNotIn("fake-test-root", json.dumps(heard))
 
     def test_disk_error_is_a_generic_500_with_no_path_in_it(self):
         for exc in (OSError(13, "denied", FAKE_STORAGE_PATH), TypeError(f"bad row in {FAKE_STORAGE_PATH}")):

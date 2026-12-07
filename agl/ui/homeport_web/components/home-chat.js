@@ -42,7 +42,7 @@ function renderFacts(facts) {
     const row = el("li", "chat-fact", String(text));
     const btn = el("button", "act", "Forget");
     btn.setAttribute("type", "button");
-    btn.addEventListener("click", () => forgetFact(index));
+    btn.addEventListener("click", () => forgetFact(index, String(text)));
     row.append(btn);
     refs.facts.append(row);
   });
@@ -60,23 +60,32 @@ async function loadFacts() {
 async function rememberFact() {
   const text = refs.fact.value;
   if (!current) { note("Pick or create a persona first."); return; }
+  const who = current;
   try {
-    const data = await call("POST", "/api/chat/personas/" + encodeURIComponent(current),
+    const data = await call("POST", "/api/chat/personas/" + encodeURIComponent(who),
       { action: "remember", fact: text });
+    if (who !== current) { note("Saved. Switch back to that persona to see its list."); return; }
     refs.fact.value = "";
     renderFacts(data.facts || []);
     note("Saved. The persona will keep that in mind.");
   } catch (err) { note(err && err.message ? err.message : "Could not save that fact."); }
 }
 
-async function forgetFact(index) {
+// Forget sends the fact's text along with its place in the list, so a stale list (another tab, a quick
+// persona switch) is refused by the server instead of removing a different fact.
+async function forgetFact(index, text) {
   if (!current) return;
+  const who = current;
   try {
-    const data = await call("POST", "/api/chat/personas/" + encodeURIComponent(current),
-      { action: "forget", index });
+    const data = await call("POST", "/api/chat/personas/" + encodeURIComponent(who),
+      { action: "forget", index, fact: text });
+    if (who !== current) return;
     renderFacts(data.facts || []);
     note("Forgotten.");
-  } catch (err) { note(err && err.message ? err.message : "Could not forget that fact."); }
+  } catch (err) {
+    note(err && err.message ? err.message : "Could not forget that fact.");
+    loadFacts();  // the list may be out of date; show what is really saved
+  }
 }
 
 async function refresh() {

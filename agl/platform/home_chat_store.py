@@ -25,6 +25,7 @@ class PersonaStore:
 
     def __init__(self, root):
         self.root = Path(root)
+        self._gen = {}  # persona id -> bumps on hard reset and delete, so a late reply cannot undo them
         self._lock = threading.RLock()  # the page serves several requests at once; one writer at a time
 
     def _folder(self, persona_id):
@@ -101,6 +102,7 @@ class PersonaStore:
             for name in ("persona.json", "history.json", "facts.json"):
                 (folder / name).unlink(missing_ok=True)
             folder.rmdir()
+            self._bump(persona_id)
 
     # -- history and facts --------------------------------------------------
     def history(self, persona_id):
@@ -112,6 +114,33 @@ class PersonaStore:
             rows = self.history(persona_id)
             rows.append({"role": role, "content": content})
             self._write(self._folder(persona_id) / "history.json", rows[-core.STORED_HISTORY:])
+
+    def generation(self, persona_id):
+        """A counter that changes when this persona is reset or deleted. Read it before asking the model."""
+        with self._lock:
+            self.get(persona_id)
+            return self._gen.get(persona_id, 0)
+
+    def _bump(self, persona_id):
+        self._gen[persona_id] = self._gen.get(persona_id, 0) + 1
+
+    def append_exchange(self, persona_id, user_text, reply, generation=None):
+        """Save one user message and its reply together, under one lock. True when saved.
+
+        Nothing is saved when the persona is gone, or when it was reset or deleted since `generation` was
+        read: a reply that lands after Hard reset must not bring the chat back.
+        """
+        with self._lock:
+            try:
+                self.get(persona_id)
+            except core.NoSuchPersona:
+                return False
+            if generation is not None and self._gen.get(persona_id, 0) != generation:
+                return False
+            rows = self.history(persona_id)
+            rows.extend([{"role": "user", "content": user_text}, {"role": "assistant", "content": reply}])
+            self._write(self._folder(persona_id) / "history.json", rows[-core.STORED_HISTORY:])
+            return True
 
     def facts(self, persona_id):
         self.get(persona_id)
@@ -128,12 +157,18 @@ class PersonaStore:
             self._write(self._folder(persona_id) / "facts.json", rows)
             return rows
 
-    def forget_fact(self, persona_id, index):
-        """Remove the fact at this index (0 is the oldest). Returns the facts left."""
+    def forget_fact(self, persona_id, index, expected=None):
+        """Remove the fact at this index (0 is the oldest). Returns the facts left.
+
+        With `expected`, the row must still hold that text, so a stale list (another tab, a quick persona
+        switch) refuses instead of removing a different fact.
+        """
         with self._lock:
             rows = self.facts(persona_id)
             if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index < len(rows):
                 raise ValueError("no such fact")
+            if expected is not None and rows[index] != expected:
+                raise ValueError("that fact changed; refresh the list and try again")
             del rows[index]
             self._write(self._folder(persona_id) / "facts.json", rows)
             return rows
@@ -149,3 +184,4 @@ class PersonaStore:
             self.get(persona_id)
             self._write(self._folder(persona_id) / "history.json", [])
             self._write(self._folder(persona_id) / "facts.json", [])
+            self._bump(persona_id)
