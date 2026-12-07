@@ -257,6 +257,9 @@ class PrePushHookRuns(unittest.TestCase):
                 code = 1 if gate == failing else 0
                 (root / "scripts" / (gate + ".py")).write_text(
                     "import sys; print('stub ran " + gate + "'); sys.exit(" + str(code) + ")", encoding="utf-8")
+            authors_code = 1 if failing == "check_commit_trailers" else 0
+            (root / "scripts" / "check_commit_trailers.py").write_text(
+                "import sys; print('authors stub ok'); sys.exit(" + str(authors_code) + ")", encoding="utf-8")
             r = subprocess.run([sh, str(root / ".githooks" / "pre-push"), *args], input=stdin.encode("utf-8"),
                                capture_output=True, timeout=60)
         return r.returncode, r.stdout.decode("utf-8", "replace"), r.stderr.decode("utf-8", "replace")
