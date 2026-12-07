@@ -189,7 +189,7 @@ def _main(argv=None):
 
 def main(argv=None):
     state.load_env(os.path.join(PROJECT_DIR, ".env"))
-    if os.environ.get("ANTIGRAVITY_NO_RUN_LOG"):
+    if os.environ.get("HOMEPORT_NO_RUN_LOG") or os.environ.get("ANTIGRAVITY_NO_RUN_LOG"):
         return _main(argv)
     with runlog.tee(os.path.join(PROJECT_DIR, "logs")):
         return _main(argv)

@@ -101,6 +101,13 @@ class NeverDownloads(unittest.TestCase):
             if line.strip():
                 self.assertIn(line, log)
 
+    def test_either_log_env_name_skips_the_run_log(self):
+        for name in ("HOMEPORT_NO_RUN_LOG", "ANTIGRAVITY_NO_RUN_LOG"):  # new name first; the old one still works
+            with self.subTest(name=name):
+                code, _, pulls, log = self.main_with(["--yes"], _Tty(), env={name: "1"})
+                self.assertEqual((code, pulls), (1, []))
+                self.assertIsNone(log, f"{name}=1 should skip the run log")
+
 
 class OllamaServe(unittest.TestCase):
     def start(self, env=None, answering=False):

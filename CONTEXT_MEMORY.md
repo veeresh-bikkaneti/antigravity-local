@@ -49,6 +49,7 @@
 - Quirk: `~/.claude/hooks/guard-delete.py` blocks forced local branch deletes; deleting needs the owner to approve the path in `~/.claude/delete-approvals.txt`.
 - Quirk: after a site build, restore the share image with `git show HEAD:site/public/og.png`.
 - Quirk: if the repo folder is renamed, re-run the archify global install (`npm install -g ./.agents/skills/archify`).
+- Rename leftovers (Dec 8, 2026, branch `fix/rename-leftovers`): `run.py` now takes `HOMEPORT_NO_RUN_LOG` first, then the old `ANTIGRAVITY_NO_RUN_LOG` (the pattern `HOMEPORT_HOME` set). `bootstrap`'s fallback header flag was `ANTIGRAVITY_HEADER_PRINTED` while banner reads `ANTIGRAVITY_HEADER_SHOWN` - the fallback would reprint the header after a venv relaunch; it now matches banner. Everything else still saying antigravity is deliberate: Google's own SDK/product names, historical disk markers (`.bak-antigravity-local`, `.antigravity-local-copied`, `.antigravity_upgrade_state.json`, handoff MARKER), and the documented `ANTIGRAVITY_LOCAL_HOME` fallback.
 
 ---
 

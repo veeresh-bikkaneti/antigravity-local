@@ -70,7 +70,7 @@ def bootstrap_venv(*, ports, out=print):
     sys.stdout.flush()
     sys.stderr.flush()
     script_path = getattr(ports, "script_path", None) or os.path.join(project_dir, "run.py")
-    header_flag = getattr(ports, "HEADER_FLAG", "ANTIGRAVITY_HEADER_PRINTED")
+    header_flag = getattr(ports, "HEADER_FLAG", "ANTIGRAVITY_HEADER_SHOWN")  # must match agl/ui/banner.py HEADER_FLAG
     os.environ[header_flag] = "1"
     if ports.IS_WIN:
         try:
