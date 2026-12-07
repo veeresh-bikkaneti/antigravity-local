@@ -19,12 +19,13 @@ function token() {
   return meta ? meta.getAttribute("content") || "" : "";
 }
 
-async function call(method, path, data) {
+// `signal` is only ever passed by send(): a reply can be stopped, but a saved note or a page load never shares that switch.
+async function call(method, path, data, signal) {
   const res = await fetch(path, {
     method, cache: "no-store",
     headers: { "Content-Type": "application/json", "X-Homeport-Token": token() },
     body: data === undefined ? undefined : JSON.stringify(data),
-    signal: controller ? controller.signal : undefined,
+    signal,
   });
   if (!res.ok) {
     let msg = "HTTP " + res.status;
@@ -59,6 +60,7 @@ function setBusy(on) {
 
 // The persona cards: who you are talking to, and what it was told to be.
 function renderCards() {
+  const focused = refs.cards.contains(document.activeElement) ? document.activeElement.getAttribute("data-key") : null;
   refs.cards.textContent = "";
   for (const p of people) {
     const card = el("button", "chat-card");
@@ -68,21 +70,33 @@ function renderCards() {
     const head = el("span", "chat-card-head", p.name);
     if (p.model) head.append(" ", el("span", "chat-mono", p.model));
     text.append(head, el("span", "chat-card-sub", p.system_prompt || "No instructions yet."));
-    card.append(el("span", "chat-initial", String(p.name || "?").charAt(0).toUpperCase()), text);
-    card.addEventListener("click", () => select(p.id));
+    card.setAttribute("data-key", p.id);
+    card.append(el("span", "chat-initial", (Array.from(String(p.name || "?"))[0] || "?").toUpperCase()), text);
+    card.addEventListener("click", () => { if (p.id !== current) select(p.id); });  // the same card again changes nothing
     refs.cards.append(card);
   }
   const add = el("button", "chat-card chat-new", refs.create.hidden ? "New persona" : "Close");
   add.setAttribute("type", "button");
+  add.setAttribute("data-key", "");
   add.addEventListener("click", () => { refs.create.hidden = !refs.create.hidden; renderCards(); });
   refs.cards.append(add);
+  // The cards were rebuilt, so put the keyboard back on the same one (the New persona toggle has the empty key).
+  if (focused !== null) {
+    const again = Array.from(refs.cards.children).find((c) => c.getAttribute("data-key") === focused);
+    if (again) again.focus();
+  }
 }
 
+// The ONE place that decides who "current" is. Pick, create, refresh and reset all come through here, so the
+// log, the notes, the reset question, `busy` and `controller` can never disagree with `current`.
+// It aborts nothing: a reply still on its way is only disowned (controller = null), and send() then drops it.
 function select(id) {
   current = id;
-  controller = null;  // a reply still on its way is ignored below; it can no longer land in this persona's page
+  controller = null;
   setBusy(false);
   refs.confirm.hidden = true;
+  refs.log.textContent = "";
+  refs.notes.textContent = "";
   note("");
   renderCards();
   loadDetail();
@@ -90,6 +104,8 @@ function select(id) {
 
 // The facts list: sticky notes drawn as plain text (textContent), each with a Forget button, and a budget bar.
 function renderFacts(facts) {
+  const forgetAt = refs.notes.contains(document.activeElement)
+    ? Array.from(refs.notes.querySelectorAll(".chat-forget")).indexOf(document.activeElement) : -1;
   refs.notes.textContent = "";
   refs.count.textContent = facts.length + " of " + MAX_FACTS + " notes";
   if (!facts.length) {
@@ -113,6 +129,10 @@ function renderFacts(facts) {
     used += cost;
     sent += 1;
   }
+  if (forgetAt >= 0) {  // the Forget button that had the keyboard is gone: land on the next one, or the fact box
+    const buttons = refs.notes.querySelectorAll(".chat-forget");
+    (buttons[Math.min(forgetAt, buttons.length - 1)] || refs.fact).focus();
+  }
   refs.fill.style.width = Math.round((used / FACTS_BUDGET) * 100) + "%";
   refs.budget.textContent = "Room on the fridge: " + used + " of " + FACTS_BUDGET + " characters go out with each request."
     + (facts.length > sent ? " " + (facts.length - sent) + " oldest stay saved but are left out." : "");
@@ -120,7 +140,7 @@ function renderFacts(facts) {
 
 // One persona's saved page: its chat so far and its notes. Only the persona that is still selected draws.
 async function loadDetail() {
-  if (!current) { refs.log.textContent = ""; renderFacts([]); return; }
+  if (!current) { renderFacts([]); return; }
   const mine = current;
   try {
     const data = await call("GET", "/api/chat/personas/" + encodeURIComponent(mine));
@@ -128,7 +148,7 @@ async function loadDetail() {
     refs.log.textContent = "";
     for (const row of data.history || []) addLine(row.role === "user" ? "You" : "Model", String(row.content));
     renderFacts(data.facts || []);
-  } catch { /* the note line already says what went wrong */ }
+  } catch (err) { if (mine === current) note(err && err.message ? err.message : "Could not load that persona."); }
 }
 
 async function rememberFact() {
@@ -166,10 +186,9 @@ async function refresh() {
   try {
     const data = await call("GET", "/api/chat/personas");
     people = data.personas || [];
-    if (!people.some((p) => p.id === current)) current = people.length ? people[0].id : null;
-    renderCards();
-    note(people.length ? "" : "No personas yet. Create one with New persona.");
-    loadDetail();
+    if (people.some((p) => p.id === current)) renderCards();
+    else select(people.length ? people[0].id : null);  // the persona is gone, or none was picked yet
+    if (!people.length) note("No personas yet. Create one with New persona.");
   } catch {
     note("Home Chat is off. Start Homeport with the Home Chat flag to use it.");
   }
@@ -180,10 +199,10 @@ async function create() {
     const data = await call("POST", "/api/chat/personas", {
       name: refs.name.value, system_prompt: refs.sys.value, model: refs.model.value,
     });
-    current = data.persona.id;
     refs.name.value = ""; refs.sys.value = ""; refs.model.value = "";
     refs.create.hidden = true;
-    await refresh();
+    await refresh();  // refresh first, so it cannot move the pick away from the new persona afterwards
+    select(data.persona.id);
     note("Persona created: " + data.persona.name);
   } catch { note("Could not create that persona. Give it a name and try again."); }
 }
@@ -199,8 +218,9 @@ async function send() {
   setBusy(true);
   const who = current;
   try {
-    const data = await call("POST", "/api/chat", { persona_id: who, message: text });
-    if (who === current) addLine("Model", data.reply || "");  // the reader may have switched persona while it thought
+    const data = await call("POST", "/api/chat", { persona_id: who, message: text }, mine.signal);
+    // The reader may have switched persona, or reset this one, while it thought: select() disowned the reply then.
+    if (who === current && controller === mine) addLine("Model", data.reply || "");
   } catch (err) {
     if (err && err.name === "AbortError") note("Stopped. This exchange may still be saved; use Hard reset to clear it.");
     else note(err && err.message ? err.message : "No answer came back. Check the model is running.");
@@ -216,18 +236,21 @@ function askReset() {
     "This deletes its chat history and remembered facts. It cannot be undone.");
   refs.yes.textContent = "Yes, reset " + personaName();
   refs.confirm.hidden = false;
+  refs.keep.focus();  // the safe answer gets the keyboard
 }
 
 async function hardReset() {
   if (!current) { note("Pick a persona first."); return; }
+  const who = current;
   const name = personaName();
   refs.confirm.hidden = true;
+  refs.reset.focus();
   try {
-    await call("POST", "/api/chat/reset", { persona_id: current, confirm: true });
-    refs.log.textContent = "";
-    renderFacts([]);
+    await call("POST", "/api/chat/reset", { persona_id: who, confirm: true });
+    if (who !== current) return;  // the reader moved on; that persona's page is not ours to redraw
+    select(who);  // clears the page, disowns any reply still on its way, loads the now-empty detail
     note("Hard reset done. " + name + " starts empty now.");
-  } catch { note("Hard reset did not run."); }
+  } catch { if (who === current) note("Hard reset did not run."); }
 }
 
 function field(cls, placeholder, label) {
@@ -238,7 +261,8 @@ function field(cls, placeholder, label) {
 }
 
 function onEnter(input, run) {
-  input.addEventListener("keydown", (ev) => { if (ev.key === "Enter") run(); });
+  // isComposing: an Enter that only confirms an IME candidate (Japanese, Chinese, Korean) must not send.
+  input.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing) run(); });
 }
 
 export function mount(root) {
@@ -262,6 +286,7 @@ export function mount(root) {
   const thinking = el("p", "chat-thinking");
   thinking.hidden = true;
 
+  const resetBtn = el("button", "act chat-danger-ghost", "Hard reset"); resetBtn.setAttribute("type", "button");
   const confirmText = el("span", "chat-confirm-text");
   const yesBtn = el("button", "act chat-danger"); yesBtn.setAttribute("type", "button");
   yesBtn.addEventListener("click", hardReset);
@@ -269,7 +294,7 @@ export function mount(root) {
   const confirmBox = el("div", "chat-confirm");
   confirmBox.setAttribute("role", "alert");
   confirmBox.hidden = true;
-  keepBtn.addEventListener("click", () => { confirmBox.hidden = true; });
+  keepBtn.addEventListener("click", () => { confirmBox.hidden = true; resetBtn.focus(); });
   confirmBox.append(confirmText, yesBtn, keepBtn);
 
   const msg = field("chat-msg", "Type a message", "Message");
@@ -281,7 +306,6 @@ export function mount(root) {
   stopBtn.addEventListener("click", () => { if (controller) controller.abort(); });
   const newBtn = el("button", "act", "New chat"); newBtn.setAttribute("type", "button");
   newBtn.addEventListener("click", () => { log.textContent = ""; });
-  const resetBtn = el("button", "act chat-danger-ghost", "Hard reset"); resetBtn.setAttribute("type", "button");
   resetBtn.addEventListener("click", askReset);
   const compose = el("div", "chat-compose");
   const sendRow = el("div", "chat-send");
@@ -316,7 +340,7 @@ export function mount(root) {
   const grid = el("div", "chat-grid");
   grid.append(main, fridge);
   root.append(title, cards, createBox, grid);
-  refs = { cards, create: createBox, name, sys, model, log, thinking, confirm: confirmBox, confirmText, yes: yesBtn,
+  refs = { cards, create: createBox, name, sys, model, log, thinking, confirm: confirmBox, confirmText, yes: yesBtn, keep: keepBtn, reset: resetBtn,
     msg, send: sendBtn, stop: stopBtn, fact, notes, count, fill, budget, note: noteP };
   refresh();
 }

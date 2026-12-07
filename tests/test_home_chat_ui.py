@@ -51,7 +51,7 @@ class TestFridgeUi(unittest.TestCase):
     def test_the_reset_question_starts_hidden_and_keep_it_closes_it(self):
         js = _js()
         self.assertIn("confirmBox.hidden = true;", js)
-        self.assertIn('keepBtn.addEventListener("click", () => { confirmBox.hidden = true; });', js)
+        self.assertIn('keepBtn.addEventListener("click", () => { confirmBox.hidden = true; resetBtn.focus(); });', js)
         self.assertIn(".home-chat [hidden] { display: none !important; }", _css())  # a flex box must still hide
 
     def test_picking_a_persona_ignores_a_reply_still_on_its_way(self):
@@ -87,6 +87,79 @@ class TestFridgeUi(unittest.TestCase):
         self.assertIn('log.setAttribute("role", "log");', js)
         self.assertIn('confirmBox.setAttribute("role", "alert");', js)
         self.assertIn('card.setAttribute("aria-pressed"', js)
+
+
+def _body(name, js=None):
+    """The text of one top-level function in the page code, from its opening line to the closing brace."""
+    js = js or _js()
+    match = re.search(rf"^(?:async )?function {name}\(.*?\) \{{\n(.*?)\n\}}\n", js, re.DOTALL | re.MULTILINE)
+    assert match, f"function {name} not found in home-chat.js"
+    return match.group(1)
+
+
+class TestOneOwnerOfTheCurrentPersona(unittest.TestCase):
+    def test_current_is_assigned_in_exactly_one_place_and_it_is_select(self):
+        js = _js()
+        self.assertEqual(re.findall(r"^\s+current = ", js, re.MULTILINE), ["  current = "])
+        select = _body("select")
+        for line in ("  current = id;", "  controller = null;", "  setBusy(false);", "  refs.confirm.hidden = true;",
+                     '  refs.log.textContent = "";', '  refs.notes.textContent = "";'):
+            self.assertIn(line, select)
+
+    def test_select_aborts_nothing_and_only_send_owns_an_abort_controller(self):
+        js = _js()
+        self.assertNotIn(".abort(", _body("select"))
+        self.assertEqual(js.count("new AbortController()"), 1)
+        self.assertIn("new AbortController()", _body("send"))
+        self.assertIn("mine.signal", _body("send"))
+        for name in ("rememberFact", "forgetFact", "loadDetail", "hardReset"):  # none of these share the stop switch
+            self.assertNotIn("signal", _body(name), name)
+            self.assertNotIn("controller", _body(name), name)
+        self.assertIn("async function call(method, path, data, signal) {", js)
+
+    def test_create_selects_the_new_persona_after_refresh_so_refresh_cannot_undo_it(self):
+        create = _body("create")
+        self.assertLess(create.index("await refresh();"), create.index("select(data.persona.id);"))
+
+    def test_refresh_and_reset_go_through_select_and_a_late_reply_is_dropped(self):
+        self.assertIn("select(people.length ? people[0].id : null);", _body("refresh"))
+        reset = _body("hardReset")
+        self.assertIn("select(who);", reset)
+        self.assertLess(reset.index("if (who !== current) return;"), reset.index("select(who);"))
+        self.assertIn("if (who === current && controller === mine) addLine(", _body("send"))
+
+    def test_clicking_the_card_that_is_already_picked_changes_nothing(self):
+        self.assertIn("if (p.id !== current) select(p.id);", _body("renderCards"))
+
+    def test_nothing_draws_after_an_await_without_checking_who_is_still_picked(self):
+        for name in ("rememberFact", "forgetFact"):
+            self.assertIn("if (who !== current)", _body(name), name)
+        self.assertIn("if (mine !== current) return;", _body("loadDetail"))
+        self.assertIn("who !== current", _body("hardReset"))
+
+
+class TestKeyboardAndText(unittest.TestCase):
+    def test_the_keyboard_stays_on_the_same_control_after_the_cards_and_the_notes_are_rebuilt(self):
+        cards = _body("renderCards")
+        self.assertIn('document.activeElement.getAttribute("data-key")', cards)
+        self.assertIn("again.focus();", cards)
+        self.assertIn('add.setAttribute("data-key", "");', cards)
+        facts = _body("renderFacts")
+        self.assertIn("document.activeElement", facts)
+        self.assertIn("refs.fact).focus();", facts)
+
+    def test_the_reset_question_hands_the_keyboard_to_keep_it_and_gets_it_back_on_close(self):
+        self.assertIn("refs.keep.focus();", _body("askReset"))
+        self.assertIn("refs.reset.focus();", _body("hardReset"))
+        self.assertIn("confirmBox.hidden = true; resetBtn.focus(); });", _js())
+
+    def test_enter_that_only_confirms_an_ime_candidate_does_not_send(self):
+        self.assertIn('ev.key === "Enter" && !ev.isComposing', _body("onEnter"))
+
+    def test_the_card_initial_is_the_first_character_not_the_first_utf16_unit(self):
+        cards = _body("renderCards")
+        self.assertIn("Array.from(String(p.name", cards)
+        self.assertNotIn("charAt(0)", cards)
 
 
 class TestFridgeCss(unittest.TestCase):
