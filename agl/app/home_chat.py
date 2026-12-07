@@ -10,8 +10,19 @@ def _run(store, model_call, persona_id, message):
     """(clean message, model result). Only this persona's own folder is read; nothing else reaches the model."""
     message = core.validate_message(message)
     persona = store.get(persona_id)
-    request = core.build_chat_request(persona, store.history(persona_id), message)
+    request = core.build_chat_request(persona, store.history(persona_id), message,
+                                      facts=store.facts(persona_id))
     return message, model_call(request)
+
+
+def remember(store, persona_id, fact):
+    """Save one fact the persona should know about the user. Returns the persona's facts."""
+    return store.add_fact(persona_id, fact)
+
+
+def forget(store, persona_id, index):
+    """Remove one fact by its index. Returns the facts left."""
+    return store.forget_fact(persona_id, index)
 
 
 def chat(store, model_call, persona_id, message):

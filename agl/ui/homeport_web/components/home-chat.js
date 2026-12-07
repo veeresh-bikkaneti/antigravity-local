@@ -34,6 +34,51 @@ function addLine(who, text) {
   refs.log.append(line);
 }
 
+// The facts list: each fact is shown as plain text (textContent), with a Forget button beside it.
+function renderFacts(facts) {
+  refs.facts.textContent = "";
+  if (!facts.length) { refs.facts.append(el("p", "muted", "No facts saved yet.")); return; }
+  facts.forEach((text, index) => {
+    const row = el("li", "chat-fact", String(text));
+    const btn = el("button", "act", "Forget");
+    btn.setAttribute("type", "button");
+    btn.addEventListener("click", () => forgetFact(index));
+    row.append(btn);
+    refs.facts.append(row);
+  });
+}
+
+async function loadFacts() {
+  if (!current) { renderFacts([]); return; }
+  const who = current;
+  try {
+    const data = await call("GET", "/api/chat/personas/" + encodeURIComponent(who));
+    if (who === current) renderFacts(data.facts || []);
+  } catch { /* the persona note above already says what went wrong */ }
+}
+
+async function rememberFact() {
+  const text = refs.fact.value;
+  if (!current) { note("Pick or create a persona first."); return; }
+  try {
+    const data = await call("POST", "/api/chat/personas/" + encodeURIComponent(current),
+      { action: "remember", fact: text });
+    refs.fact.value = "";
+    renderFacts(data.facts || []);
+    note("Saved. The persona will keep that in mind.");
+  } catch (err) { note(err && err.message ? err.message : "Could not save that fact."); }
+}
+
+async function forgetFact(index) {
+  if (!current) return;
+  try {
+    const data = await call("POST", "/api/chat/personas/" + encodeURIComponent(current),
+      { action: "forget", index });
+    renderFacts(data.facts || []);
+    note("Forgotten.");
+  } catch (err) { note(err && err.message ? err.message : "Could not forget that fact."); }
+}
+
 async function refresh() {
   try {
     const data = await call("GET", "/api/chat/personas");
@@ -45,6 +90,7 @@ async function refresh() {
     }
     current = refs.pick.value || null;
     note(data.personas && data.personas.length ? "" : "No personas yet. Create one below.");
+    loadFacts();
   } catch {
     note("Home Chat is off. Start Homeport with the Home Chat flag to use it.");
   }
@@ -88,6 +134,7 @@ async function hardReset() {
   try {
     await call("POST", "/api/chat/reset", { persona_id: current, confirm: true });
     refs.log.textContent = "";
+    renderFacts([]);
     note("Hard reset done. " + name + " starts empty now.");
   } catch { note("Hard reset did not run."); }
 }
@@ -97,7 +144,7 @@ export function mount(root) {
   const title = el("h2", "", "Home Chat");
   const pick = el("select", "chat-pick");
   pick.setAttribute("aria-label", "Persona");
-  pick.addEventListener("change", () => { current = pick.value; refs.log.textContent = ""; });
+  pick.addEventListener("change", () => { current = pick.value; refs.log.textContent = ""; loadFacts(); });
   const name = el("input", "chat-name"); name.setAttribute("placeholder", "New persona name");
   const sys = el("input", "chat-sys"); sys.setAttribute("placeholder", "Instructions for this persona");
   const model = el("input", "chat-model"); model.setAttribute("placeholder", "Preferred model (optional)");
@@ -114,9 +161,15 @@ export function mount(root) {
   newBtn.addEventListener("click", () => { log.textContent = ""; });
   const resetBtn = el("button", "act", "Hard reset"); resetBtn.setAttribute("type", "button");
   resetBtn.addEventListener("click", hardReset);
+  const fact = el("input", "chat-fact-input"); fact.setAttribute("placeholder", "Something the persona should know about you");
+  fact.setAttribute("aria-label", "New fact");
+  const rememberBtn = el("button", "act", "Remember this"); rememberBtn.setAttribute("type", "button");
+  rememberBtn.addEventListener("click", rememberFact);
+  const factsList = el("ul", "chat-facts");
   const noteP = el("p", "muted chat-note");
-  root.append(title, pick, name, sys, model, createBtn, log, msg, sendBtn, stopBtn, newBtn, resetBtn, noteP);
-  refs = { pick, name, sys, model, log, msg, note: noteP };
+  root.append(title, pick, name, sys, model, createBtn, log, msg, sendBtn, stopBtn, newBtn, resetBtn,
+    fact, rememberBtn, factsList, noteP);
+  refs = { pick, name, sys, model, log, msg, fact, facts: factsList, note: noteP };
   refresh();
 }
 

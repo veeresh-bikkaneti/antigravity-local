@@ -118,10 +118,25 @@ class PersonaStore:
         return self._read(self._folder(persona_id) / "facts.json", [])
 
     def add_fact(self, persona_id, fact):
+        """Save one cleaned fact for this persona. Returns the persona's facts after the save."""
+        text = core.validate_fact(fact)
         with self._lock:
             rows = self.facts(persona_id)
-            rows.append(fact)
+            if len(rows) >= core.MAX_FACTS:
+                raise ValueError(f"memory is full ({core.MAX_FACTS} facts); forget one first")
+            rows.append(text)
             self._write(self._folder(persona_id) / "facts.json", rows)
+            return rows
+
+    def forget_fact(self, persona_id, index):
+        """Remove the fact at this index (0 is the oldest). Returns the facts left."""
+        with self._lock:
+            rows = self.facts(persona_id)
+            if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index < len(rows):
+                raise ValueError("no such fact")
+            del rows[index]
+            self._write(self._folder(persona_id) / "facts.json", rows)
+            return rows
 
     def hard_reset(self, persona_id, confirm=False):
         """Delete only this persona's history and facts. Needs an explicit confirmation.

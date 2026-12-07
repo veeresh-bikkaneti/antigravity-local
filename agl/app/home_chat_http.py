@@ -57,6 +57,10 @@ def _route(method, path, data, store, model_call):
         if method == "POST" and data.get("action") == "delete":
             store.delete(pid)
             return 200, {"deleted": pid}
+        if method == "POST" and data.get("action") == "remember":
+            return 200, {"facts": chat_app.remember(store, pid, data.get("fact"))}
+        if method == "POST" and data.get("action") == "forget":
+            return 200, {"facts": chat_app.forget(store, pid, data.get("index"))}
         if method == "POST":
             return 200, {"persona": store.update(pid, name=data.get("name"),
                                                  system_prompt=data.get("system_prompt"), model=data.get("model"))}
