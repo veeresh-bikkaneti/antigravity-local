@@ -218,14 +218,20 @@ class ModelWizardInRun(unittest.TestCase):
     def test_not_interactive_is_the_old_automatic_pick_and_never_asks(self):
         got, pulls, _ = self.sel(self.INSTALLED, interactive=False)
         self.assertEqual((got, pulls), ("qwen2.5:14b", []))
+        self.assertIn("MOST CAPABLE", self.printed)
 
     def test_enter_keeps_the_configured_model_without_a_download(self):
         got, pulls, _ = self.sel(self.INSTALLED, [""], env="qwen2.5:14b")
         self.assertEqual((got, pulls), ("qwen2.5:14b", []))
+        self.assertIn("Using configured local model", self.printed)
+        self.assertNotIn("MOST CAPABLE", self.printed)
 
     def test_enter_with_nothing_configured_keeps_the_top_ranked_installed(self):
         got, pulls, _ = self.sel(self.INSTALLED, [""])
         self.assertEqual((got, pulls), ("qwen2.5:14b", []))
+        self.assertIn("Keeping your pick", self.printed)
+        self.assertNotIn("MOST CAPABLE", self.printed)
+        self.assertNotIn("Auto-selected", self.printed)
 
     def test_picking_another_installed_model_switches_without_download_and_updates_env(self):
         got, pulls, _ = self.sel(self.INSTALLED, [self.row("gemma2:27b")], env="qwen2.5:14b")

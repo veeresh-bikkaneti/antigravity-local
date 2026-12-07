@@ -6,16 +6,16 @@ Project board could be created or read. This file is the board until a valid cre
 exists. One card per checklist item from the Kenny first-run report
 (`REPORT-keny-walkthrough`, kept outside the repo).
 
-## Review (built, waiting on the owner's manual test)
+## Done (landed after this board was written)
 
-- Track A: shell session-open fallback + no traceback on novice surfaces: branch `fix/track-a-first-run`
-- Track A: both-converters tool contract test (incl. Gemma no-tools): branch `fix/track-a-first-run`
-- Track A: 4,096-window plain wording + options (picker/banner/README): branches `fix/track-a-first-run`, `docs/track-b-consistency`
-- Track A: untested labelling on an unproven auto-pick: branch `fix/track-a-first-run`
-- Track A: Windows shell detection in the failure message: branch `fix/track-a-first-run`
-- Track A: `--setup-doctor` self-check: branch `fix/track-a-first-run`
-- Track B: README / `--serve` help / context wording consistency: branch `docs/track-b-consistency`
-- Track C: Home Chat: siloed personas, hard reset, PIN-gated opt-in bind: branch `feat/track-c-home-chat`
+- Track A landed in PR #137: session-open fallback, both-converters test, 4,096 wording, untested auto-pick label, Windows shell detection, `--setup-doctor`.
+- Enter on the model menu says "Keeping your pick". A piped or `--yes` run still says most capable.
+- Two watch films. Setup: clone, .\run.bat, the model menu, the context line, one file at You >. Then a page walkthrough once the server is up: status, command, Home Chat, the Blender island, request path, timeline, details, budget, needs, and Harbor (create, chat, remember, forget, hard reset).
+- Track C Home Chat later landed as the Fridge UI (PR #148). The old card is stale.
+
+## Review
+
+- Track B docs consistency was on `docs/track-b-consistency` (PR #133, closed). Read that PR before reopening the card.
 
 ## Backlog
 

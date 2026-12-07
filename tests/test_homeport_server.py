@@ -104,6 +104,15 @@ class TestAssets(unittest.TestCase):
         self.assertEqual(sorted(loaded), ["app.js", "index.html", "mark.svg", "style.css"])
         self.assertEqual(loaded["app.js"][1], "text/javascript")
 
+    def test_load_assets_serves_the_island_model(self):
+        with tempfile.TemporaryDirectory() as folder:
+            os.makedirs(os.path.join(folder, "models"))
+            blob = b"glTF" + b"\x00" * 8
+            with open(os.path.join(folder, "models", "island.glb"), "wb") as fh:
+                fh.write(blob)
+            loaded = hs.load_assets(folder)
+        self.assertEqual(loaded["models/island.glb"], (blob, "model/gltf-binary"))
+
     def test_load_assets_reads_subfolders_with_forward_slash_names(self):
         with tempfile.TemporaryDirectory() as folder:
             for name in ("shell/main.js", "components/status.js", "styles/tokens.css", "ui/notes.txt"):

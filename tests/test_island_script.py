@@ -8,11 +8,23 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "assets" / "island" / "build_island.py"
+PLAY = ROOT / "assets" / "island" / "play.js"
 TOKENS = ROOT / "agl" / "ui" / "homeport_web" / "styles" / "tokens.css"
 
 
 def _source():
     return SCRIPT.read_text(encoding="utf-8")
+
+
+def _play():
+    return PLAY.read_text(encoding="utf-8")
+
+
+def _play_fn(name):
+    """The body of one function inside playIsland, read from the source."""
+    body = re.search(rf"^  function {name}\(.*?\n  \}}", _play(), re.MULTILINE | re.DOTALL)
+    assert body, f"{name} is not a function in play.js"
+    return body.group(0)
 
 
 def _number(name):
@@ -60,6 +72,43 @@ class TestIslandScript(unittest.TestCase):
         source = _source()
         self.assertNotIn("bpy.ops.mesh.primitive_", source)  # raw primitives have hard corners
         self.assertIn('obj.modifiers.new("round", "BEVEL")', source)
+
+
+class TestPlayIsland(unittest.TestCase):
+    """play.js is bundled to scene/island-view.js before it ships, so like the Blender script
+    above it is checked as source text. The rules here are the boundary contract: the scene
+    owns its own failures and reduced motion must never leave a blank canvas."""
+
+    def test_a_webgl_failure_never_reaches_the_shell(self):
+        source = _play()
+        self.assertRegex(
+            source,
+            r"let renderer;\s*try \{\s*renderer = new THREE\.WebGLRenderer\(\{ canvas, antialias: true, alpha: false \}\);"
+            r"\s*\} catch \(error\) \{\s*console\.warn\(\"[^\"]*\"\);\s*return null;\s*\}",
+        )
+
+    def test_a_missing_model_is_one_warn_not_a_crash(self):
+        source = _play()
+        self.assertRegex(
+            source,
+            r"loader\.load\(\s*MODEL,\s*\(gltf\) => \{[\s\S]*?\},\s*undefined,\s*\(\) => console\.warn\(\"[^\"]*\"\),\s*\)",
+        )
+        self.assertEqual(source.count("console.warn"), 2)  # one for WebGL, one for the model
+
+    def test_a_resize_still_paints_while_the_loop_is_parked(self):
+        # Regression: under reduced motion draw() never re-arms but fit() cleared the buffer,
+        # so a resize blanked the island. fit() must render one frame when nothing is pending.
+        fit = _play_fn("fit")
+        self.assertIn("renderer.setSize(w, h, false)", fit)
+        self.assertRegex(fit, r"if \(!running\)\s*renderer\.render\(scene, camera\);")
+
+    def test_the_loop_parks_and_a_motion_on_toggle_resumes_it(self):
+        draw = _play_fn("draw")
+        self.assertIn("running = true", draw)
+        self.assertRegex(draw, r"if \(off\) \{\s*running = false;\s*return;\s*\}")
+        source = _play()
+        self.assertIn("MutationObserver(resume)", source)  # the settings flow only flips data-motion
+        self.assertNotIn("alive", source)  # the old flag was never set false: dead weight
 
 
 class TestTheStory(unittest.TestCase):

@@ -22,6 +22,7 @@ EXPECTED_FILES = [
     "ui/dom.js",
     "components/status.js",
     "components/island.js",
+    "scene/island-view.js",
     "components/path.js",
     "components/budget.js",
     "components/needs.js",
@@ -78,6 +79,10 @@ class HomeportWebTests(unittest.TestCase):
         hits = []
         for path in assets():
             text = read(path)
+            # The two w3.org namespace ids are identifiers, not addresses, and a browser
+            # never fetches them: three.js ships the xhtml one and dom.js needs the svg one.
+            # Stripping the exact constants keeps any other external URL a failure.
+            text = text.replace("http://www.w3.org/1999/xhtml", "").replace("http://www.w3.org/2000/svg", "")
             if re.search(r"https?://", text) or re.search(r"""["'(]//[\w.-]""", text):
                 hits.append(path.relative_to(WEB).as_posix())
         self.assertEqual(hits, [])
@@ -106,6 +111,19 @@ class HomeportWebTests(unittest.TestCase):
             self.assertNotIn(EM_DASH, text, path.name)
             for word in BANNED_WORDS:
                 self.assertNotIn(word, text.lower(), path.name)
+
+    def test_the_island_slot_plays_the_blender_model(self):
+        island = read(COMPONENTS / "island.js")
+        self.assertIn('data-island-view', island)
+        self.assertIn('setAttribute("role", "img")', island)
+        self.assertIn("models/island.glb", island)
+        self.assertNotIn("createElementNS", island)
+        shell = read(MAIN)
+        self.assertIn('from "../scene/island-view.js"', shell)
+        self.assertIn("playIsland", shell)
+        model = WEB / "models" / "island.glb"
+        self.assertTrue(model.is_file())
+        self.assertNotIn(b"KHR_draco", model.read_bytes())
 
     def test_shell_holds_the_command_gate(self):
         text = read(MAIN)
