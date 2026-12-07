@@ -2,6 +2,7 @@
 import http.client
 import inspect
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -688,6 +689,54 @@ class TestModelAdapter(unittest.TestCase):
                 call.assert_not_called()
                 self.assertNotIn("SECRET-FACT", "".join(logged.output))
                 self.assertNotIn("example.com", str(ctx.exception))  # the client text never carries the address
+
+    def test_a_malformed_base_is_the_generic_refusal_not_a_crash(self):
+        from unittest import mock
+        from agl.platform import home_chat_model
+        for base in ("http://[::1", "http://[::1]x:1"):
+            with self.subTest(base=base), mock.patch.object(home_chat_model.ollama, "chat_json") as call:
+                with self.assertLogs(home_chat_model.log, level="WARNING"), self.assertRaises(core.ModelError) as ctx:
+                    home_chat_model.ollama_model_call({"model": "m", "messages": []}, base, environ={})
+                call.assert_not_called()
+                self.assertIn("not local", str(ctx.exception))
+        with mock.patch.object(home_chat_model.ollama, "chat_json",
+                               return_value={"choices": [{"message": {"content": "ok"}}]}) as call:
+            self.assertEqual(home_chat_model.ollama_model_call(
+                {"model": "m", "messages": []}, "http://[::1]:11434", environ={}), "ok")
+            call.assert_called_once()
+
+    def test_the_model_call_never_goes_through_a_proxy(self):
+        import threading
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        from unittest import mock
+        from agl.platform import home_chat_model
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                body = json.dumps({"choices": [{"message": {"content": "direct"}}]}).encode()
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *args):
+                pass
+
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            env = {"HTTP_PROXY": "http://127.0.0.1:9", "http_proxy": "http://127.0.0.1:9"}
+            with mock.patch.dict("os.environ", env), mock.patch.dict("os.environ", clear=False):
+                for key in ("NO_PROXY", "no_proxy"):
+                    os.environ.pop(key, None)
+                reply = home_chat_model.ollama_model_call(
+                    {"model": "m", "messages": []}, f"http://127.0.0.1:{server.server_address[1]}", environ={})
+            self.assertEqual(reply, "direct")  # a proxy at port 9 would have refused it
+        finally:
+            server.shutdown()
+            server.server_close()
 
     def test_a_remote_base_is_a_generic_502_over_http(self):
         from unittest import mock

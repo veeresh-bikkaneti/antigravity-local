@@ -128,6 +128,9 @@ class TestOneOwnerOfTheCurrentPersona(unittest.TestCase):
         self.assertLess(reset.index("if (who !== current) return;"), reset.index("select(who);"))
         self.assertIn("if (who === current && controller === mine) addLine(", _body("send"))
 
+    def test_a_disowned_send_that_fails_leaves_no_note_on_the_new_persona(self):
+        self.assertIn("else if (controller === mine) note(err && err.message", _body("send"))
+
     def test_clicking_the_card_that_is_already_picked_changes_nothing(self):
         self.assertIn("if (p.id !== current) select(p.id);", _body("renderCards"))
 

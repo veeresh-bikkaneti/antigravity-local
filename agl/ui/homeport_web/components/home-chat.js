@@ -223,7 +223,7 @@ async function send() {
     if (who === current && controller === mine) addLine("Model", data.reply || "");
   } catch (err) {
     if (err && err.name === "AbortError") note("Stopped. This exchange may still be saved; use Hard reset to clear it.");
-    else note(err && err.message ? err.message : "No answer came back. Check the model is running.");
+    else if (controller === mine) note(err && err.message ? err.message : "No answer came back. Check the model is running.");
   }
   if (controller === mine) { controller = null; setBusy(false); }
 }

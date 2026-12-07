@@ -6,6 +6,7 @@ import http.client
 import ipaddress
 import logging
 import os
+import urllib.request
 from urllib.parse import urlsplit
 
 from agl.core import home_chat as core
@@ -14,6 +15,9 @@ from agl.platform import config, ollama
 log = logging.getLogger(__name__)
 
 TIMEOUT_S = 180  # a cold, partly offloaded model can take minutes to load
+
+# The default opener honours HTTP_PROXY, which could carry saved facts off this PC. This one never uses a proxy.
+_NO_PROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 def is_loopback_base(base):
@@ -47,11 +51,16 @@ def ollama_model_call(request, base_url=None, environ=None):
     if not is_loopback_base(base):
         # Saved facts travel in this request, so they never leave this PC. The reason is logged without any
         # fact; the client gets a generic message with no address in it.
+        # A malformed base such as http://[::1 makes urlsplit raise, so the host is read once, safely.
+        try:
+            host = urlsplit(base).hostname
+        except ValueError:
+            host = None
         log.warning("Home Chat refused a model server that is not on this PC (host %r); "
-                    "set OLLAMA_API_BASE to localhost or 127.0.0.1", urlsplit(base).hostname)
+                    "set OLLAMA_API_BASE to localhost or 127.0.0.1", host)
         raise core.ModelError("Home Chat only talks to a model on this PC; the model address is not local")
     try:
-        data = ollama.chat_json(f"{base}/v1/chat/completions", request, timeout=TIMEOUT_S)
+        data = ollama.chat_json(f"{base}/v1/chat/completions", request, timeout=TIMEOUT_S, opener=_NO_PROXY.open)
     except (OSError, ValueError, http.client.HTTPException):
         raise core.ModelError("the model did not answer; check that it is running") from None
     try:
