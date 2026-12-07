@@ -71,7 +71,7 @@ def squash(line):
 
 def harness_unexplained(left, added):
     """Of the lines removed from tests/e2e.py, those that are neither a print/echo nor added back.
-    `added` is every line the diff adds to that file. Each added line can excuse only one."""
+    `added` is every line the diff adds to that file that no other rule used. Each can excuse only one."""
     spare = [squash(line) for line in added]
     kept = []
     for line in left:
@@ -133,8 +133,10 @@ def modules_by_file(found, read):
 
 
 def unexplained(removed, added, names, is_module):
-    """Removed lines of one hunk that no rule allows. Each added line can excuse only one."""
+    """(removed lines of one hunk that no rule allows, the added lines that excused none of them).
+    Each added line can excuse only one removed line."""
     spare = [without_subscript_call(without_module_paths(line, names, is_module)) for line in added]
+    free = list(added)
     left = []
     for line in removed:
         if IMPORT.match(line) or "patch(" in line or "patch.object(" in line:
@@ -143,10 +145,11 @@ def unexplained(removed, added, names, is_module):
             continue
         moved = without_module_paths(line, names, is_module)
         if moved in spare:
+            free.pop(spare.index(moved))
             spare.remove(moved)
         else:
             left.append(line)
-    return left
+    return left, free
 
 
 def offenders(diff, read, is_module):
@@ -154,14 +157,18 @@ def offenders(diff, read, is_module):
     found = hunks(diff)
     names = modules_by_file(found, read)
     checked, complaints = 0, []
-    harness_added = [line for path, _, added in found if path == HARNESS for line in added]
+    harness_free = []
+    pending = []
     for path, removed, added in found:
         removed = [line for line in removed if line.strip()]  # blank lines carry no assertion
         checked += len(removed)
-        left = unexplained(removed, added, names[path], is_module)
+        left, free = unexplained(removed, added, names[path], is_module)
         if path == HARNESS:
-            left = harness_unexplained(left, harness_added)
-        complaints += [f"{path}: {line}" for line in left]
+            harness_free += free
+            pending += left
+        else:
+            complaints += [f"{path}: {line}" for line in left]
+    complaints += [f"{HARNESS}: {line}" for line in harness_unexplained(pending, harness_free)]
     return checked, complaints
 
 
