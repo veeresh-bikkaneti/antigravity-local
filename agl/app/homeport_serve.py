@@ -14,7 +14,7 @@ import types
 
 from agl.app import homeport as snapshot_app
 from agl.app import homeport_actions, homeport_facts, homeport_life as life_app, homeport_ops
-from agl.core import homeport_settings, homeport_view, relay_trim, requests
+from agl.core import home_chat as home_chat_core, homeport_settings, homeport_view, relay_trim, requests
 
 DEFAULT_PORT = 11436
 PORT_SCAN = 19  # try this many ports after the first one
@@ -191,21 +191,27 @@ def stop_running(host, out, sleep=None, ask=None):
     return 1
 
 
-def page_handlers(ports, host, live, control, actions):
-    """The page's request handlers: the snapshot (cached per refresh), the view and the command engine."""
+def page_handlers(ports, host, live, control, actions, chat=None):
+    """The page's request handlers: the snapshot (cached per refresh), the view and the command engine.
+
+    `chat` is an optional Home Chat handler (method, path, headers, body) -> (status, payload). Off by default.
+    """
     snap = host.server.cached(lambda: homeport_facts.extras(
         ports, host, snapshot(ports, live), control.project, live.port))
-    return {"snapshot": snap,
-            "view": lambda: {**homeport_view.build(snap()), "login": homeport_facts.login_view(host)},
-            "run": lambda line, confirm: homeport_actions.run(line, confirm, ports=actions)}
+    handlers = {"snapshot": snap,
+                "view": lambda: {**homeport_view.build(snap()), "login": homeport_facts.login_view(host)},
+                "run": lambda line, confirm: homeport_actions.run(line, confirm, ports=actions)}
+    if chat is not None:
+        handlers["chat"] = chat
+    return handlers
 
 
-def _listen(ports, host, args, live, control, out):
+def _listen(ports, host, args, live, control, out, chat=None):
     """The page server on the first free port from the start port; None (and a line to `out`) when all are busy."""
     actions = homeport_ops.action_ports(ports, host, live, control)
     token = host.server.new_token()
     handler = host.server.make_handler(
-        handlers=page_handlers(ports, host, live, control, actions),
+        handlers=page_handlers(ports, host, live, control, actions, chat=chat),
         assets=host.server.load_assets(host.web_dir), token=token, loopback_host=relay_trim.loopback_host)
     start = start_port(args, ports)
     try:
@@ -225,16 +231,21 @@ def serve(args, ports, host, out, wait_fn):
     if running:
         out(f"Homeport is already running at {running}. Run python homeport.py stop to end it.")
         return 0
+    chat_on = home_chat_core.chat_enabled(flag=getattr(args, "home_chat", False), env=os.environ)
+    # The shell wires platform adapters into host.make_chat; app never imports platform.
+    chat = host.make_chat(out) if chat_on else None
     tracker = host.log.Tracker()
     live = homeport_facts.Live(tracker, host.history(ports))
     control = homeport_facts.Control(args.project)
-    listening = _listen(ports, host, args, live, control, out)
+    listening = _listen(ports, host, args, live, control, out, chat=chat)
     if listening is None:
         return 1
     server, port, token = listening
     relay_srv, live.port = host.start_relay(ports, tracker, out)
     wrote = record_state(host, port, live.port, token, args.ollama_pid)
     out(address_line(host, port, live.port))
+    if chat_on:
+        out(f"Home Chat is on at http://{host.server.HOST}:{port}/ (this PC only).")
     with contextlib.suppress(KeyboardInterrupt):
         wait_for_stop(control, wait_fn)
     life_app.stop(stop_steps(host, control, live, {"relay": relay_srv, "page": server}, wrote),

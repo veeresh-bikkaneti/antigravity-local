@@ -1,0 +1,190 @@
+"""Home Chat storage: one folder per persona under a personas dir, JSON files inside it.
+
+Layout: <root>/<persona-id>/{persona.json, history.json, facts.json}. Every read and write is
+scoped to that one folder, so one persona can never read or change another persona's files.
+"""
+import json
+import re
+import threading
+import time
+from pathlib import Path
+
+from agl.core import home_chat as core
+from agl.platform import userdata
+
+_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+
+
+def default_dir():
+    """The default personas folder, under the same user-data root as the rest of the tool."""
+    return userdata.data_dir() / "personas"
+
+
+class PersonaStore:
+    """Personas, their chat history and their remembered facts, siloed per persona id."""
+
+    def __init__(self, root):
+        self.root = Path(root)
+        self._gen = {}  # persona id -> bumps on hard reset and delete, so a late reply cannot undo them
+        self._lock = threading.RLock()  # the page serves several requests at once; one writer at a time
+
+    def _folder(self, persona_id):
+        if not isinstance(persona_id, str) or not _ID_RE.fullmatch(persona_id) or core.is_reserved_name(persona_id):
+            raise ValueError(f"bad persona id: {persona_id!r}")
+        return self.root / persona_id
+
+    @staticmethod
+    def _read(path, fallback):
+        try:
+            value = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return fallback
+        return value if isinstance(value, type(fallback)) else fallback  # a hand-edited file of the wrong shape
+
+    @staticmethod
+    def _write(path, value):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(value, ensure_ascii=False, indent=1), encoding="utf-8")
+        for attempt in range(5):  # Windows briefly locks a file a scanner or reader just opened
+            try:
+                tmp.replace(path)
+                return
+            except PermissionError:
+                if attempt == 4:
+                    raise
+                time.sleep(0.02 * (attempt + 1))
+
+    # -- personas ---------------------------------------------------------
+    def create(self, name, system_prompt="", model=""):
+        fields = core.validate_persona(name, system_prompt, model)
+        with self._lock:
+            existing = self.list()
+            if len(existing) >= core.MAX_PERSONAS:
+                raise ValueError(f"that is the limit of {core.MAX_PERSONAS} personas; delete one first")
+            on_disk = [f.name for f in self.root.iterdir()] if self.root.is_dir() else []
+            # Every folder name is taken, even one whose persona.json is corrupt or missing: a same-slug create
+            # would otherwise overwrite that folder's history and facts.
+            pid = core.persona_id(fields["name"], [p["id"] for p in existing] + on_disk)
+            persona = {"id": pid, **fields}
+            self._write(self._folder(pid) / "persona.json", persona)
+            self._write(self._folder(pid) / "history.json", [])
+            self._write(self._folder(pid) / "facts.json", [])
+            return persona
+
+    def get(self, persona_id):
+        path = self._folder(persona_id) / "persona.json"
+        if not path.is_file():
+            raise core.NoSuchPersona(persona_id)
+        return self._read(path, {})
+
+    def list(self):
+        if not self.root.is_dir():
+            return []
+        out = []
+        for folder in sorted(self.root.iterdir()):
+            if folder.is_dir() and (folder / "persona.json").is_file():
+                out.append(self._read(folder / "persona.json", {}))
+        return [p for p in out if p.get("id")]
+
+    def update(self, persona_id, name=None, system_prompt=None, model=None):
+        with self._lock:
+            persona = self.get(persona_id)
+            fields = core.validate_persona(
+                persona["name"] if name is None else name,
+                persona.get("system_prompt", "") if system_prompt is None else system_prompt,
+                persona.get("model", "") if model is None else model)
+            persona.update(fields)
+            self._write(self._folder(persona_id) / "persona.json", persona)
+            return persona
+
+    def delete(self, persona_id):
+        with self._lock:
+            folder = self._folder(persona_id)
+            self.get(persona_id)
+            for name in ("persona.json", "history.json", "facts.json"):
+                (folder / name).unlink(missing_ok=True)
+            folder.rmdir()
+            self._bump(persona_id)
+
+    # -- history and facts --------------------------------------------------
+    def history(self, persona_id):
+        self.get(persona_id)
+        return self._read(self._folder(persona_id) / "history.json", [])
+
+    def append_history(self, persona_id, role, content):
+        with self._lock:
+            rows = self.history(persona_id)
+            rows.append({"role": role, "content": content})
+            self._write(self._folder(persona_id) / "history.json", rows[-core.STORED_HISTORY:])
+
+    def generation(self, persona_id):
+        """A counter that changes when this persona is reset or deleted. Read it before asking the model."""
+        with self._lock:
+            self.get(persona_id)
+            return self._gen.get(persona_id, 0)
+
+    def _bump(self, persona_id):
+        self._gen[persona_id] = self._gen.get(persona_id, 0) + 1
+
+    def append_exchange(self, persona_id, user_text, reply, generation=None):
+        """Save one user message and its reply together, under one lock. True when saved.
+
+        Nothing is saved when the persona is gone, or when it was reset or deleted since `generation` was
+        read: a reply that lands after Hard reset must not bring the chat back.
+        """
+        with self._lock:
+            try:
+                self.get(persona_id)
+            except core.NoSuchPersona:
+                return False
+            if generation is not None and self._gen.get(persona_id, 0) != generation:
+                return False
+            rows = self.history(persona_id)
+            rows.extend([{"role": "user", "content": user_text}, {"role": "assistant", "content": reply}])
+            self._write(self._folder(persona_id) / "history.json", rows[-core.STORED_HISTORY:])
+            return True
+
+    def facts(self, persona_id):
+        self.get(persona_id)
+        return self._read(self._folder(persona_id) / "facts.json", [])
+
+    def add_fact(self, persona_id, fact):
+        """Save one cleaned fact for this persona. Returns the persona's facts after the save."""
+        text = core.validate_fact(fact)
+        with self._lock:
+            rows = self.facts(persona_id)
+            if len(rows) >= core.MAX_FACTS:
+                raise ValueError(f"memory is full ({core.MAX_FACTS} facts); forget one first")
+            rows.append(text)
+            self._write(self._folder(persona_id) / "facts.json", rows)
+            return rows
+
+    def forget_fact(self, persona_id, index, expected=None):
+        """Remove the fact at this index (0 is the oldest). Returns the facts left.
+
+        With `expected`, the row must still hold that text, so a stale list (another tab, a quick persona
+        switch) refuses instead of removing a different fact.
+        """
+        with self._lock:
+            rows = self.facts(persona_id)
+            if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index < len(rows):
+                raise ValueError("no such fact")
+            if expected is not None and rows[index] != expected:
+                raise ValueError("that fact changed; refresh the list and try again")
+            del rows[index]
+            self._write(self._folder(persona_id) / "facts.json", rows)
+            return rows
+
+    def hard_reset(self, persona_id, confirm=False):
+        """Delete only this persona's history and facts. Needs an explicit confirmation.
+
+        The persona itself (name, instructions, model) survives, per spec 1.4 F-4.
+        """
+        if confirm is not True:
+            raise ValueError("hard reset needs explicit confirmation (confirm=True)")
+        with self._lock:
+            self.get(persona_id)
+            self._write(self._folder(persona_id) / "history.json", [])
+            self._write(self._folder(persona_id) / "facts.json", [])
+            self._bump(persona_id)

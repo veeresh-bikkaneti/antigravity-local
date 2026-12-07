@@ -22,9 +22,10 @@ import download_size
 import probe
 import relay
 import runlog
-from agl.app import homeport_actions, homeport_cli, homeport_facts, homeport_ops, homeport_serve
+from agl.app import home_chat_http, homeport_actions, homeport_cli, homeport_facts, homeport_ops, homeport_serve
 from agl.app import homeport_life as life_app
-from agl.platform import homeport_life as life, homeport_log, homeport_server, homeport_wiring, ollama, relay_server
+from agl.platform import home_chat_model, home_chat_store, homeport_life as life, homeport_log, homeport_server, homeport_wiring, ollama, relay_server
+from agl.platform.home_chat_store import PersonaStore
 from agl.platform import state as ledger
 from agl.ui import homeport_deck
 
@@ -45,14 +46,18 @@ def _hooks(tracker):
 
 def _host(base=None):
     """The platform adapters and the root helpers the app layer calls, wired here and nowhere else."""
+    resolved = base or homeport_wiring.ollama_base()
     return types.SimpleNamespace(
         life=life, ollama=ollama, log=homeport_log, server=homeport_server, relay=relay_server, ledger=ledger,
-        base=base or homeport_wiring.ollama_base(), configured_model=homeport_wiring.configured_model,
+        base=resolved, configured_model=homeport_wiring.configured_model,
         write_config=agent_setup.write_config, opencode_schema=agent_setup.OPENCODE_SCHEMA,
         resolve_size=download_size.resolve, log_path=runlog.log_path, run_probe=probe.run_probe,
         relay_port=relay.PORT, relay_scan=relay.SCAN, relay_window=relay.WINDOW, web_dir=WEB_DIR, hooks=_hooks,
         history=lambda ports: _history(ports), start_relay=lambda ports, tracker, out: _start_relay(ports, tracker, out),
-        agent_texts=lambda: _agent_texts(), state=lambda: _state())
+        agent_texts=lambda: _agent_texts(), state=lambda: _state(),
+        make_chat=lambda out: home_chat_http.bound_handler(
+            PersonaStore(home_chat_store.default_dir()),
+            lambda req: home_chat_model.ollama_model_call(req, resolved), out))
 
 
 def _stdin_lines():
@@ -78,6 +83,7 @@ def _parser():
     ap.add_argument("--background", action="store_true", help="print nothing (run.py and start at login use this)")
     ap.add_argument("--ollama-pid", type=int, default=None, help="the pid of the Ollama run.py started, so Homeport may restart it")
     ap.add_argument("--project", default=None, help="a project folder: its memory index is saved when Homeport stops")
+    ap.add_argument("--home-chat", action="store_true", help="turn on Home Chat (family web chat with personas); off by default")
     return ap
 
 
