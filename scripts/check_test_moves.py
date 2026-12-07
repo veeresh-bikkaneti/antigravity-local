@@ -5,9 +5,10 @@ off only makes the test stricter), or a call that only followed its function to 
 a module all the way down is ignored: an object or class inside a module keeps its name.
 Two more narrow allowances. An added line may put an empty call on a subscript that stood alone
 (`args[2]` became `args[2]()` because the code now passes a callable); the value it is compared with
-must be untouched. And in a harness script (a top-level tests/*.py whose name does not start with
-test_, such as tests/e2e.py) a removed line passes unless it holds an assert, raise, except, fail or
-sys.exit. Added lines are free.
+must be untouched. And in one harness script, tests/e2e.py, a removed line passes only if it is a
+bare print/echo statement, or its text (whitespace ignored) comes back among the lines the diff adds
+to that same file (a pure move or extraction). Anything else removed there is flagged. Added lines
+are free.
 Usage: python scripts/check_test_moves.py BASE_REF. Exit 1 listing the offending lines.
 The diff is two-dot, BASE_REF versus the working tree, so point it at a branch point rather than a
 branch that moves while you work.
@@ -23,8 +24,8 @@ STRING_OR_CALL_PATH = re.compile(
 # Group 1 is a string literal (left alone); otherwise an empty call glued to a subscript: `args[2]()`.
 STRING_OR_SUBSCRIPT_CALL = re.compile(
     r"""("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(?<=\])\(\)""")
-# What a harness line must not hold to be dropped without a word: anything that can fail the run.
-HARNESS_GUARD = re.compile(r"\b(assert|raise|except|fail|sys\.exit)\b")
+HARNESS = "tests/e2e.py"  # the only script that gets the harness allowance
+PRINT_STATEMENT = re.compile(r"^\s*(print|echo)\(.*\)\s*$")  # a bare print/echo call on one line
 
 
 def imported_names(source):
@@ -63,10 +64,24 @@ def without_subscript_call(line):
     return STRING_OR_SUBSCRIPT_CALL.sub(lambda match: match.group(1) or "", line)
 
 
-def is_harness(path):
-    """A script at the top of tests/ that is not a unittest file: tests/e2e.py."""
-    parts = Path(path).parts
-    return len(parts) == 2 and parts[0] == "tests" and path.endswith(".py") and not parts[1].startswith("test_")
+def squash(line):
+    """A line with all whitespace taken out, so a re-indented or re-wrapped copy still matches."""
+    return re.sub(r"\s+", "", line)
+
+
+def harness_unexplained(left, added):
+    """Of the lines removed from tests/e2e.py, those that are neither a print/echo nor added back.
+    `added` is every line the diff adds to that file. Each added line can excuse only one."""
+    spare = [squash(line) for line in added]
+    kept = []
+    for line in left:
+        if PRINT_STATEMENT.match(line):
+            continue
+        if squash(line) in spare:
+            spare.remove(squash(line))
+        else:
+            kept.append(line)
+    return kept
 
 
 def repo_modules(base):
@@ -139,12 +154,13 @@ def offenders(diff, read, is_module):
     found = hunks(diff)
     names = modules_by_file(found, read)
     checked, complaints = 0, []
+    harness_added = [line for path, _, added in found if path == HARNESS for line in added]
     for path, removed, added in found:
         removed = [line for line in removed if line.strip()]  # blank lines carry no assertion
         checked += len(removed)
         left = unexplained(removed, added, names[path], is_module)
-        if is_harness(path):
-            left = [line for line in left if HARNESS_GUARD.search(line)]
+        if path == HARNESS:
+            left = harness_unexplained(left, harness_added)
         complaints += [f"{path}: {line}" for line in left]
     return checked, complaints
 
