@@ -1,11 +1,9 @@
-"""Home Chat pure logic: persona validation, chat requests, the network gate. Stdlib only, no I/O.
+"""Home Chat pure logic: persona validation, chat requests, the on/off switch. Stdlib only, no I/O.
 
 A chat persona gets no tools and no file access: build_chat_request never adds a tools key.
 """
-import hmac
 import re
 
-LOOPBACK = {"127.0.0.1", "localhost", "::1", "[::1]"}
 _ID_RE = re.compile(r"[^a-z0-9]+")
 
 
@@ -37,34 +35,6 @@ def build_chat_request(persona, history, message):
     messages.extend({"role": row["role"], "content": row["content"]} for row in history)
     messages.append({"role": "user", "content": message})
     return {"model": persona.get("model") or "", "messages": messages}
-
-
-def is_loopback(host):
-    """True for loopback bind hosts, with any :port stripped."""
-    text = (host or "").strip()
-    if text.startswith("["):
-        text = text.split("]")[0] + "]"
-    else:
-        text = text.rsplit(":", 1)[0] if text.count(":") == 1 else text
-    return text in LOOPBACK
-
-
-def check_bind(host, pin):
-    """Refuse a non-loopback bind without an access gate (PIN). Loopback is always allowed."""
-    if is_loopback(host):
-        return True
-    if not pin:
-        raise ValueError(
-            f"refusing to bind {host}: other devices could open Home Chat. "
-            "Set an access PIN (for example --home-chat-pin) or keep the default 127.0.0.1 bind.")
-    return True
-
-
-def check_pin(provided, expected):
-    """True when no PIN is set, or the provided PIN matches in constant time."""
-    if not expected:
-        return True
-    return hmac.compare_digest((provided or "").encode("utf-8"), expected.encode("utf-8"))
 
 
 def chat_enabled(flag=False, env=None):

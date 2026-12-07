@@ -129,34 +129,32 @@ def _reply(status, ctype, payload, extra=None, head=False):
     return status, headers, (b"" if head else payload)
 
 
-def _chat(method, path, headers, body, handlers, token, chat_pin):
+def _chat(method, path, headers, body, handlers, token):
     """Home Chat routes, only when a "chat" handler is wired (the feature is off by default).
 
-    The caller must carry the per-run token, or the chat PIN when a PIN gate is set."""
+    The caller must carry the per-run token, compared in constant time. route() has already
+    refused any Host that is not this PC."""
     if "chat" not in handlers:
         return 404, TEXT_TYPE, b"Not found."
     h = {k.lower(): v for k, v in headers.items()}
-    sent_token = (h.get("x-homeport-token") or "").encode("utf-8")
-    sent_pin = (h.get("x-home-chat-pin") or "").encode("utf-8")
-    ok = hmac.compare_digest(sent_token, token.encode("utf-8"))
-    if chat_pin:
-        ok = ok or hmac.compare_digest(sent_pin, chat_pin.encode("utf-8"))
-    if not ok:
+    sent = (h.get("x-homeport-token") or "").encode("utf-8")
+    if not hmac.compare_digest(sent, token.encode("utf-8")):
         return 403, TEXT_TYPE, b"Forbidden."
     status, payload = handlers["chat"](method, path, headers, body)
     return status, JSON_TYPE, _json(payload)
 
 
-def route(method, path, host, headers, body, *, handlers, assets, token, loopback_host, chat_pin=None):
+def route(method, path, host, headers, body, *, handlers, assets, token, loopback_host):
     """(status, headers, body bytes) for one request. Pure: no socket, no clock.
 
-    Foreign Host is 403. GET and HEAD serve the page, the API, the health check and allowlisted
-    assets. POST works only on /api/run (see _post). Other methods are 405."""
-    if not loopback_host(host) and not chat_pin:
+    Foreign Host is 403, always: no argument relaxes it. GET and HEAD serve the page, the API, the
+    health check and allowlisted assets. POST works only on /api/run (see _post) and the chat routes
+    when Home Chat is on. Other methods are 405."""
+    if not loopback_host(host):
         return _reply(403, TEXT_TYPE, b"Forbidden: Homeport answers only on localhost.")
     clean = path.split("?", 1)[0]
     if clean.startswith("/api/chat"):
-        return _reply(*_chat(method, clean, headers, body, handlers, token, chat_pin))
+        return _reply(*_chat(method, clean, headers, body, handlers, token))
     if method == "POST":
         return _reply(*_post(clean, host, headers, body, handlers, token))
     if method not in ("GET", "HEAD"):
@@ -165,7 +163,7 @@ def route(method, path, host, headers, body, *, handlers, assets, token, loopbac
     return _reply(status, ctype, payload, head=method == "HEAD")
 
 
-def make_handler(*, handlers, assets, token, loopback_host, chat_pin=None):
+def make_handler(*, handlers, assets, token, loopback_host):
     """A BaseHTTPRequestHandler subclass that sends every request through route()."""
 
     class Handler(BaseHTTPRequestHandler):
@@ -180,7 +178,7 @@ def make_handler(*, handlers, assets, token, loopback_host, chat_pin=None):
             body = self.rfile.read(length) if length > 0 else None
             status, reply_headers, payload = route(
                 self.command, self.path, self.headers.get("Host"), dict(self.headers.items()), body,
-                handlers=handlers, assets=assets, token=token, loopback_host=loopback_host, chat_pin=chat_pin)
+                handlers=handlers, assets=assets, token=token, loopback_host=loopback_host)
             self.send_response(status)
             for key, value in reply_headers.items():
                 self.send_header(key, value)
@@ -198,15 +196,14 @@ class _LoopbackServer(ThreadingHTTPServer):
     allow_reuse_address = os.name != "nt"
 
 
-def serve(port, *, scan, handler, make_server=_LoopbackServer, host=HOST):
-    """Bind `host` (127.0.0.1 by default) on port, or the next `scan` ports on OSError. Returns
-    (server, port actually bound).
+def serve(port, *, scan, handler, make_server=_LoopbackServer):
+    """Bind 127.0.0.1 on port, or the next `scan` ports on OSError. Returns (server, port actually bound).
 
     The server runs serve_forever on a daemon thread. Raises the last OSError when no port is free."""
     last = None
     for candidate in range(port, min(port + scan, 65535) + 1):
         try:
-            server = make_server((host, candidate), handler)
+            server = make_server((HOST, candidate), handler)
         except OSError as exc:
             last = exc
             continue

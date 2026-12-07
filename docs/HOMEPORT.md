@@ -149,7 +149,7 @@ Home Chat is a family chat page with personas. It is off unless you turn it on:
 - Each persona has its own name, instructions, preferred model, chat history and remembered facts, stored as files under `~/.antigravity-local/personas/`, one folder per persona. One persona cannot see another persona's history or facts.
 - A persona's **Hard reset** button deletes only that persona's history and facts, after a confirmation that names the persona and says it cannot be undone. The persona itself stays.
 - Chat personas cannot edit files or run tools.
-- Wider access is opt-in only: `python homeport.py --home-chat --tailscale --home-chat-pin <pin>` (or `--bind <address>` with `--home-chat-pin`). Homeport prints the exact address to open, and refuses to start on a non-loopback address without a PIN. Anyone who can open that address still needs the PIN for chat. Without those flags, other machines cannot reach the page, as below.
+- Home Chat answers on this PC only. There is no flag to open it to other devices in this version: the Homeport page carries the key to the run controls, so a wider address would need its own chat-only door first.
 
 ## Safety and privacy
 

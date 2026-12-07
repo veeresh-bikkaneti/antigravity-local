@@ -1,14 +1,13 @@
-"""Home Chat HTTP routes as a pure app-layer handler: (method, path, headers, body) -> (status, payload).
+"""Home Chat HTTP routes as a pure app-layer handler: (method, path, body) -> (status, payload).
 
 A use case over the persona store and the model port (both duck-typed, wired by the shell), so
 it lives in agl/app. Reuses the Homeport server patterns (JSON in, JSON out, a header gate)
-without adding a framework. The caller (homeport.py) wires this behind the per-run token; when
-a PIN gate is set for a wider bind, the x-home-chat-pin header must match it. Fake/test PINs are fixtures.
+without adding a framework. The caller (homeport.py) wires this behind the Homeport server, which
+answers only on this PC and checks the per-run token before a request gets here.
 """
 import json
 
 from agl.app import home_chat as chat_app
-from agl.core import home_chat as core
 
 
 def _body(body):
@@ -19,13 +18,10 @@ def _body(body):
     return data if isinstance(data, dict) else {}
 
 
-def handle(method, path, headers, body, *, store, model_call, pin=None, enabled=True):
-    """One Home Chat request. 404 when the feature is off, 403 on a wrong PIN."""
+def handle(method, path, body, *, store, model_call, enabled=True):
+    """One Home Chat request. 404 when the feature is off."""
     if not enabled:
         return 404, {"error": "not found"}
-    lowered = {k.lower(): v for k, v in (headers or {}).items()}
-    if not core.check_pin(lowered.get("x-home-chat-pin"), pin):
-        return 403, {"error": "wrong or missing access PIN"}
     clean = path.split("?", 1)[0]
     try:
         return _route(method, clean, _body(body), store, model_call)

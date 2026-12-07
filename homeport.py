@@ -398,9 +398,6 @@ def main(argv=None, out=print, wait=None, sleep=None, commands=None, ask=None):
     ap.add_argument("--ollama-pid", type=int, default=None, help="the pid of the Ollama run.py started, so Homeport may restart it")
     ap.add_argument("--project", default=None, help="a project folder: its memory index is saved when Homeport stops")
     ap.add_argument("--home-chat", action="store_true", help="turn on Home Chat (family web chat with personas); off by default")
-    ap.add_argument("--bind", default=None, help="bind address for the page (default 127.0.0.1, this PC only); a wider address needs --home-chat-pin")
-    ap.add_argument("--tailscale", action="store_true", help="bind 0.0.0.0 so other devices (for example over Tailscale) can open the page; needs --home-chat-pin")
-    ap.add_argument("--home-chat-pin", default=None, help="access PIN for Home Chat when binding beyond this PC")
     args = ap.parse_args(argv)
     if args.command == "stop":
         return _stop_running(out, ask=ask)
@@ -513,13 +510,6 @@ def _serve(args, ports, out, wait):
         out(f"Homeport is already running at {running}. Run python homeport.py stop to end it.")
         return 0
     chat_on = home_chat_core.chat_enabled(flag=args.home_chat, env=os.environ)
-    pin = args.home_chat_pin or os.environ.get("AGL_HOME_CHAT_PIN") or None
-    bind_host = args.bind or ("0.0.0.0" if args.tailscale else homeport_server.HOST)
-    try:
-        home_chat_core.check_bind(bind_host, pin)
-    except ValueError as exc:
-        out(str(exc))
-        return 2
     start = _start_port(args, ports)
     tracker = homeport_log.Tracker()
     live, control = Live(tracker, _history(ports)), Control(args.project)
@@ -531,13 +521,12 @@ def _serve(args, ports, out, wait):
         store = PersonaStore(home_chat_store_default())
         base = _base()
         handlers["chat"] = lambda m, p, h, b: home_chat_http.handle(
-            m, p, h, b, store=store, model_call=lambda req: home_chat_model.ollama_model_call(req, base), pin=pin)
+            m, p, b, store=store, model_call=lambda req: home_chat_model.ollama_model_call(req, base))
     token = homeport_server.new_token()
     handler = homeport_server.make_handler(handlers=handlers, assets=homeport_server.load_assets(WEB_DIR),
-                                           token=token, loopback_host=relay_trim.loopback_host,
-                                           chat_pin=pin if chat_on else None)
+                                           token=token, loopback_host=relay_trim.loopback_host)
     try:
-        server, port = homeport_server.serve(start, scan=PORT_SCAN, handler=handler, host=bind_host)
+        server, port = homeport_server.serve(start, scan=PORT_SCAN, handler=handler)
     except OSError:
         last = min(start + PORT_SCAN, 65535)
         out(f"Homeport could not start: ports {start} to {last} are all in use. "
@@ -547,8 +536,7 @@ def _serve(args, ports, out, wait):
     wrote = _record_state(port, live.port, token, args.ollama_pid)
     out(_address_line(port, live.port))
     if chat_on:
-        gate = "PIN gate on" if pin else "this PC only"
-        out(f"Home Chat on http://{bind_host}:{port}/ ({gate}). Other devices can open that address when a PIN gate is on.")
+        out(f"Home Chat is on at http://{homeport_server.HOST}:{port}/ (this PC only).")
     with contextlib.suppress(KeyboardInterrupt):
         _wait(control, wait)
     life_app.stop(_stop_steps(control, live, {"relay": relay_srv, "page": server}, _base(), wrote),

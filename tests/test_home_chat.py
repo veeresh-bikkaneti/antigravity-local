@@ -1,7 +1,9 @@
 """Track C Home Chat: personas, siloed memory, hard reset, no-tools chat, network gate, default-off.
 
-Fake PINs are test fixtures only, not real credentials.
+Fake knob values are test fixtures only, not real credentials.
 """
+import http.client
+import inspect
 import json
 import tempfile
 import unittest
@@ -14,7 +16,7 @@ from agl.core import relay_trim
 from agl.platform import homeport_server as hs
 from agl.platform.home_chat_store import PersonaStore
 
-FAKE_PIN = "fake-test-pin-1234"  # fake fixture, not a real credential
+FAKE_KNOB = "fake-test-knob-1234"  # fake fixture, not a real credential
 
 
 def _snapshot_tree(root):
@@ -129,35 +131,68 @@ class TestChatHandler(unittest.TestCase):
             store = PersonaStore(d)
             a = store.create("A", model="m")
             status, payload = http_layer.handle(
-                "POST", "/api/chat", {}, json.dumps({"persona_id": a["id"], "message": "hey"}).encode(),
+                "POST", "/api/chat", json.dumps({"persona_id": a["id"], "message": "hey"}).encode(),
                 store=store, model_call=lambda req: "yo")
             self.assertEqual(status, 200)
             self.assertEqual(payload["reply"], "yo")
 
 
-class TestNetworkGate(unittest.TestCase):
-    def test_non_loopback_refused_without_pin(self):
-        with self.assertRaises(ValueError):
-            core.check_bind("0.0.0.0", None)
-        with self.assertRaises(ValueError):
-            core.check_bind("192.168.1.5", "")
+def _relaxers(fn):
+    """Every optional keyword `fn` takes, set to a truthy fake. No optional knob may let a foreign Host in."""
+    return {name: FAKE_KNOB for name, p in inspect.signature(fn).parameters.items()
+            if p.kind is p.KEYWORD_ONLY and p.default is not p.empty}
 
-    def test_loopback_default_ok_and_non_loopback_with_pin_ok(self):
-        core.check_bind("127.0.0.1", None)
-        core.check_bind("localhost", None)
-        core.check_bind("0.0.0.0", FAKE_PIN)
 
-    def test_wrong_pin_refused_correct_pin_passes(self):
-        self.assertFalse(core.check_pin("wrong", FAKE_PIN))
-        self.assertTrue(core.check_pin(FAKE_PIN, FAKE_PIN))
+class TestForeignHostRefused(unittest.TestCase):
+    """Homeport answers only on this PC. The page hands its token to whoever loads it, so a request
+    from another device must never reach any route, with or without Home Chat wired."""
+
+    ROUTES = (("GET", "/"), ("GET", "/api/view"), ("GET", "/api/snapshot"), ("POST", "/api/run"),
+              ("GET", "/api/chat/personas"), ("POST", "/api/chat"))
+
+    def _handlers(self, ran, store):
+        return {"view": lambda: {}, "snapshot": lambda: {},
+                "run": lambda line, confirm: ran.append(line) or {"msg": "ran"},
+                "chat": lambda m, p, h, b: http_layer.handle(m, p, b, store=store, model_call=lambda r: "x")}
+
+    def test_every_route_refuses_a_foreign_host_even_with_the_token(self):
         with tempfile.TemporaryDirectory() as d:
-            store = PersonaStore(d)
-            bad = http_layer.handle("GET", "/api/chat/personas", {"x-home-chat-pin": "wrong"}, None,
-                                    store=store, model_call=lambda r: "", pin=FAKE_PIN)
-            good = http_layer.handle("GET", "/api/chat/personas", {"x-home-chat-pin": FAKE_PIN}, None,
-                                     store=store, model_call=lambda r: "", pin=FAKE_PIN)
-            self.assertEqual(bad[0], 403)
-            self.assertEqual(good[0], 200)
+            ran = []
+            handlers = self._handlers(ran, PersonaStore(d))
+            assets = {"index.html": (b"<head></head>", "text/html")}
+            for host in ("100.64.0.9:11436", "evil.example", "", None):
+                headers = {"Content-Type": "application/json", "X-Homeport-Token": "tok", "Origin": f"http://{host}"}
+                for method, path in self.ROUTES:
+                    status, _, body = hs.route(method, path, host, headers, b'{"line": "stop"}',
+                                               handlers=handlers, assets=assets, token="tok",
+                                               loopback_host=relay_trim.loopback_host, **_relaxers(hs.route))
+                    self.assertEqual(status, 403, f"{method} {path} Host={host!r} answered {status}")
+                    self.assertNotIn(b"tok", body)
+            self.assertEqual(ran, [], "a foreign Host reached the run handler")
+
+    def test_real_socket_with_a_forged_host_is_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            ran = []
+            handler = hs.make_handler(handlers=self._handlers(ran, PersonaStore(d)),
+                                      assets={"index.html": (b"<head></head>", "text/html")}, token="tok",
+                                      loopback_host=relay_trim.loopback_host, **_relaxers(hs.make_handler))
+            self.assertNotIn("host", inspect.signature(hs.serve).parameters)  # the bind address is not a setting
+            server, _ = hs.serve(0, scan=0, handler=handler)
+            try:
+                self.assertEqual(server.server_address[0], "127.0.0.1")
+                for method, path in self.ROUTES:
+                    conn = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=5)
+                    conn.putrequest(method, path, skip_host=True)
+                    for key, value in (("Host", "100.64.0.9:11436"), ("Content-Type", "application/json"),
+                                       ("X-Homeport-Token", "tok"), ("Content-Length", "0")):
+                        conn.putheader(key, value)
+                    conn.endheaders()
+                    self.assertEqual(conn.getresponse().status, 403, f"{method} {path}")
+                    conn.close()
+            finally:
+                server.shutdown()
+                server.server_close()
+            self.assertEqual(ran, [])
 
 
 class TestDefaultOff(unittest.TestCase):
@@ -175,21 +210,20 @@ class TestDefaultOff(unittest.TestCase):
 
     def test_http_layer_disabled_is_404(self):
         with tempfile.TemporaryDirectory() as d:
-            status, _ = http_layer.handle("GET", "/api/chat/personas", {}, None,
+            status, _ = http_layer.handle("GET", "/api/chat/personas", None,
                                           store=PersonaStore(d), model_call=lambda r: "", enabled=False)
             self.assertEqual(status, 404)
 
 
 class TestServerWiring(unittest.TestCase):
-    def _chat_route(self, headers, pin=None):
+    def _chat_route(self, headers):
         with tempfile.TemporaryDirectory() as d:
             store = PersonaStore(d)
             handlers = {"view": lambda: {},
-                        "chat": lambda m, p, h, b: http_layer.handle(m, p, h, b, store=store,
-                                                                     model_call=lambda r: "x", pin=pin)}
+                        "chat": lambda m, p, h, b: http_layer.handle(m, p, b, store=store, model_call=lambda r: "x")}
             return hs.route("GET", "/api/chat/personas", "127.0.0.1:11436", headers, None,
                             handlers=handlers, assets={}, token="tok-xyz",
-                            loopback_host=relay_trim.loopback_host, chat_pin=pin)
+                            loopback_host=relay_trim.loopback_host)
 
     def test_chat_route_via_homeport_server_with_token(self):
         status, _, body = self._chat_route({"X-Homeport-Token": "tok-xyz"})
@@ -199,20 +233,8 @@ class TestServerWiring(unittest.TestCase):
     def test_chat_route_via_homeport_server_without_token_is_403(self):
         self.assertEqual(self._chat_route({})[0], 403)
 
-    def test_chat_route_wrong_pin_refused_correct_pin_passes(self):
-        wrong = self._chat_route({"X-Home-Chat-Pin": "wrong"}, pin=FAKE_PIN)
-        right = self._chat_route({"X-Home-Chat-Pin": FAKE_PIN}, pin=FAKE_PIN)
-        self.assertEqual(wrong[0], 403)
-        self.assertEqual(right[0], 200)
-
-    def test_homeport_main_refuses_non_loopback_chat_without_pin(self):
-        import homeport
-        from unittest import mock
-        lines = []
-        with mock.patch.object(homeport, "_ports", return_value=None):
-            code = homeport.main(["--home-chat", "--bind", "0.0.0.0"], out=lines.append)
-        self.assertEqual(code, 2)
-        self.assertIn("refusing to bind", "\n".join(lines))
+    def test_chat_route_wrong_token_is_403(self):
+        self.assertEqual(self._chat_route({"X-Homeport-Token": "nope"})[0], 403)
 
 
 class TestChatUi(unittest.TestCase):
