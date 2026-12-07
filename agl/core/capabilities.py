@@ -28,7 +28,7 @@ def ollama_badges(capabilities):
     if capabilities is None:
         return None
     if isinstance(capabilities, str):
-        return ()  # a bare string where a list belongs: nothing, no crash
+        return None  # a bare string where a list belongs is junk, so we do not know (issue #39 ruling)
     if not isinstance(capabilities, (list, tuple)):
         return None  # a dict or number is junk, so we do not know
     known = [c for c in capabilities if isinstance(c, str) and c in OLLAMA_KNOWN]

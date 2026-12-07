@@ -29,7 +29,7 @@ _stamp = _stamp_epoch  # alias kept for callers and tests that use the old name
 def _epoch(stamp):
     try:
         return datetime.datetime.fromisoformat(str(stamp).replace("Z", "+00:00")).timestamp()
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, OSError, OverflowError):  # OSError/OverflowError: .timestamp() on out-of-range dates (Windows, issue #39)
         return None
 
 
