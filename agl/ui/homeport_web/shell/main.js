@@ -11,6 +11,7 @@ import * as commandBar from "../components/command-bar.js";
 import * as homeChat from "../components/home-chat.js";
 import { say, ask, post } from "../ui/actions.js";
 import { $ } from "../ui/dom.js";
+import { playIsland } from "../scene/island-view.js";
 
 // Actions stay disabled until the command endpoint exists. It does now.
 const COMMANDS_READY = true;
@@ -87,6 +88,8 @@ function showConnecting() {
 function mountAll() {
   for (const [name, comp] of SLOTS) comp.mount(slotEl(name));
   mounted = true;
+  const island = document.querySelector("[data-island-view]");
+  if (island) playIsland(island);
 }
 
 // Buttons come from the components. The gate runs after every render.

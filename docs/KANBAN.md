@@ -10,7 +10,7 @@ exists. One card per checklist item from the Kenny first-run report
 
 - Track A landed in PR #137: session-open fallback, both-converters test, 4,096 wording, untested auto-pick label, Windows shell detection, `--setup-doctor`.
 - Enter on the model menu says "Keeping your pick". A piped or `--yes` run still says most capable.
-- The watch video is a live terminal run: clone, .\run.bat, the model menu, the context line, and one file at You >.
+- Two watch films. Setup: clone, .\run.bat, the model menu, the context line, one file at You >. Then a page walkthrough once the server is up: status, command, Home Chat, the Blender island, request path, timeline, details, budget, needs, and Harbor (create, chat, remember, forget, hard reset).
 - Track C Home Chat later landed as the Fridge UI (PR #148). The old card is stale.
 
 ## Review

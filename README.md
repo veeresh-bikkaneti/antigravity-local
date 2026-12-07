@@ -16,7 +16,7 @@ Read this guide on the website: https://veeresh-bikkaneti.github.io/antigravity-
 >
 > Prefer to play it? [Play the zero-to-coding game](https://veeresh-bikkaneti.github.io/antigravity-local/game/) - a side-scroller that walks the same ten stops, from `run.bat` to Hello World in the editor. It is a walkthrough, not a substitute for running the setup yourself.
 >
-> Prefer to watch? [Watch the live first run](https://veeresh-bikkaneti.github.io/antigravity-local/#watch) on the site, or [open the MP4](site/public/media/brag.mp4): a live PowerShell run of about seventy seconds, from the clone through .\run.bat, the model menu, the context line, and one real file at the You > prompt.
+> Prefer to watch? [Watch the live first run](https://veeresh-bikkaneti.github.io/antigravity-local/#watch) on the site, or [open the MP4](site/public/media/brag.mp4): two live films. The first is the setup, about seventy seconds, from the clone through .\run.bat to one real file at the You > prompt. The second, site/public/media/walk.mp4, walks the Homeport page once the server is up.
 >
 > For an end-to-end developer guide with real-world project recipes and the Python SDK handbook, read [ZERO_TO_CODING.md](ZERO_TO_CODING.md).
 

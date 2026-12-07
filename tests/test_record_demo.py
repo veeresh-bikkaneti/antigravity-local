@@ -145,8 +145,8 @@ class WatchSection(unittest.TestCase):
 
     def test_video_and_poster_exist(self):
         found = re.findall(r'(?:src|poster)="(media/[^"]+)"', self.watch)
-        found = [name for name in found if name != "media/brag.vtt"]
-        self.assertEqual(sorted(set(found)), ["media/brag.jpg", "media/brag.mp4"])
+        found = [name for name in found if not name.endswith(".vtt")]
+        self.assertEqual(sorted(set(found)), ["media/brag.jpg", "media/brag.mp4", "media/walk.jpg", "media/walk.mp4"])
         for name in found:
             self.assertTrue((ROOT / "site" / "public" / name).is_file(), name)
 
@@ -175,6 +175,25 @@ class WatchSection(unittest.TestCase):
         transcript = " ".join(re.sub(r"<[^>]+>", "", para).strip() for para in paras)
         transcript = " ".join(transcript.split())
         self.assertEqual(vtt_text, transcript)
+
+    def test_walk_captions_match_transcript(self):
+        self.assertIn('<track kind="captions" srclang="en" label="English" src="media/walk.vtt" default>', self.watch)
+        vtt_path = ROOT / "site" / "public" / "media" / "walk.vtt"
+        self.assertTrue(vtt_path.is_file(), "media/walk.vtt")
+        cues = []
+        for line in vtt_path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("WEBVTT") or "-->" in line or line.isdigit():
+                continue
+            cues.append(re.sub(r"<[^>]+>", "", line))
+        vtt_text = " ".join(" ".join(cues).split())
+        details = re.search(r'<details id="walk-transcript">.*?</details>', self.watch, re.S).group(0)
+        paras = re.findall(r"<p>(.*?)</p>", details, re.S)
+        transcript = " ".join(re.sub(r"<[^>]+>", "", para).strip() for para in paras)
+        transcript = " ".join(transcript.split())
+        self.assertEqual(vtt_text, transcript)
+        for words in ("Unloaded", "Blender", "Harbor", "Start at login"):
+            self.assertIn(words, self.watch)
 
     def test_readme_links_the_video(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")

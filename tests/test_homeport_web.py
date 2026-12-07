@@ -107,6 +107,18 @@ class HomeportWebTests(unittest.TestCase):
             for word in BANNED_WORDS:
                 self.assertNotIn(word, text.lower(), path.name)
 
+    def test_the_island_slot_plays_the_blender_model(self):
+        island = read(COMPONENTS / "island.js")
+        self.assertIn('data-island-view', island)
+        self.assertIn("models/island.glb", island)
+        self.assertNotIn("createElementNS", island)
+        shell = read(MAIN)
+        self.assertIn('from "../scene/island-view.js"', shell)
+        self.assertIn("playIsland", shell)
+        model = WEB / "models" / "island.glb"
+        self.assertTrue(model.is_file())
+        self.assertNotIn(b"KHR_draco", model.read_bytes())
+
     def test_shell_holds_the_command_gate(self):
         text = read(MAIN)
         self.assertRegex(text, r"const COMMANDS_READY = true;")

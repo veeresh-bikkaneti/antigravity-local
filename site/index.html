@@ -291,6 +291,41 @@ python run.py</code></pre><button class="copy" type="button" aria-label="Copy th
         <p>The quick demo writes workspace/index.html. The screen says that file was generated.</p>
         <p>At the You > prompt, ask for one small file. The agent writes hello.txt, and it says the word inside is hello.</p>
       </details>
+      <h3 id="walk-title">Then walk the page, two minutes and fifty-four seconds</h3>
+      <p>This second film starts once that server is up. It walks the whole Homeport page for a first visit: status, the command box, Home Chat, the Blender island, the request path, the timeline, details, the memory budget, and what needs you. Then the same page after a model is loaded, and a persona named Harbor. The voice reads the same words as the captions.</p>
+      <video controls preload="metadata" poster="media/walk.jpg" aria-describedby="walk-transcript">
+        <source src="media/walk.mp4" type="video/mp4">
+        <track kind="captions" srclang="en" label="English" src="media/walk.vtt" default>
+        Your browser cannot play this video. <a href="media/walk.mp4">Download the MP4</a> or read the transcript below.
+      </video>
+      <p class="credit">Narration: Kokoro, voice Bella.</p>
+      <p class="credit">"Carefree" Kevin MacLeod (incompetech.com)<br>
+        Licensed under Creative Commons: By Attribution 4.0<br>
+        <a href="https://creativecommons.org/licenses/by/4.0/">https://creativecommons.org/licenses/by/4.0/</a></p>
+      <details id="walk-transcript">
+        <summary>Read the page walkthrough</summary>
+        <p>This second film starts once setup is done and the server is up. The page in the browser is Homeport.</p>
+        <p>The top bar says Homeport, and the clock says when the page last updated.</p>
+        <p>The status says Unloaded. No model is in memory. The next request loads one.</p>
+        <p>Under that is a command box. You type a command and press Run. Start at login is the switch beside it, and it is off.</p>
+        <p>Home Chat is the panel under the command. New persona, a message box, and the fridge. No personas yet.</p>
+        <p>The island on this page is a 3D scene built in Blender. A little figure leaves the boat and walks up to the house.</p>
+        <p>The request path shows the pass-through on port 11435, waiting for a request. Ollama is running, and no model is loaded.</p>
+        <p>The GPU card reads 46 C at 0 percent load. Skip the power figure on that card. The machine is idle.</p>
+        <p>The timeline is the chart of requests. Nothing has been asked yet, so it is empty.</p>
+        <p>Details sits beside the timeline. The tabs are Request, Agents, Log, and Models. Agents says pi does not use the pass-through.</p>
+        <p>Memory budget is the bar labeled Model on the graphics card.</p>
+        <p>Needs you says no model is loaded. The next request waits a few seconds. The events list under it is empty.</p>
+        <p>Homeport telemetry in the terminal is homeport.py with --once. The verdict says Ready. qwen2.5:14b-ctx16k is loaded and waiting for the next request.</p>
+        <p>It unloads in 3:21. The model fits on the graphics card: 41 C, load 0 percent, 11612 MB of 16376 MB. The notebook fill is not reported.</p>
+        <p>The web page shows that same Ready line. qwen2.5:14b-ctx16k is loaded and waiting for the next request.</p>
+        <p>The request path shows Ollama running and the model Ready, 100 percent on the graphics card. The GPU reads 44 C at 14 percent load. The window is 16384 tokens.</p>
+        <p>Home Chat is on this page. New persona takes a name, an instruction, and a model. Create persona saves Harbor, and its card reads it back.</p>
+        <p>The chat window sends, Say hello in three words. Harbor answers, Hello, there friend.</p>
+        <p>Remember this updates the fridge. The note says Likes short answers. The page says the persona will keep that in mind.</p>
+        <p>Forget has removed the note. Hard reset asks first. Yes, reset Harbor deletes the chat and the remembered facts. It cannot be undone.</p>
+        <p>The card stays. Harbor starts empty now.</p>
+      </details>
     </section><section class="game" id="game" aria-labelledby="game-title">
       <h2 id="game-title">Play the setup as a game</h2>
       <p>The zero-to-coding game opens full screen. It walks the same ten steps as the guide as a side-scroller: install Python, Git and Ollama, clone and run, then Environment, Server, Homeport, Model, Context, Launch, one job and your coding apps. You collect each tool into a pocket as you clear its station, and it ends with the local model saying Hello World in the IDE.</p>

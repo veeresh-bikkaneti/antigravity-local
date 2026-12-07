@@ -23,7 +23,8 @@ SECURITY = {
     "Cache-Control": "no-store",
 }
 ASSET_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript",
-               ".css": "text/css", ".svg": "image/svg+xml"}
+               ".css": "text/css", ".svg": "image/svg+xml",
+               ".glb": "model/gltf-binary"}
 API_PATHS = {"/api/view": "view", "/api/snapshot": "snapshot"}
 ALLOW = "GET, HEAD, POST"
 JSON_TYPE = "application/json"

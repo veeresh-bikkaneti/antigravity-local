@@ -1,0 +1,85 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:06.165
+This second film starts once setup is done and the server is up. The page in the browser is Homeport.
+
+2
+00:00:06.515 --> 00:00:10.825
+The top bar says Homeport, and the clock says when the page last updated.
+
+3
+00:00:11.275 --> 00:00:16.501
+The status says Unloaded. No model is in memory. The next request loads one.
+
+4
+00:00:16.951 --> 00:00:24.098
+Under that is a command box. You type a command and press Run. Start at login is the switch beside it, and it is off.
+
+5
+00:00:24.548 --> 00:00:31.503
+Home Chat is the panel under the command. New persona, a message box, and the fridge. No personas yet.
+
+6
+00:00:31.953 --> 00:00:39.035
+The island on this page is a 3D scene built in Blender. A little figure leaves the boat and walks up to the house.
+
+7
+00:00:39.953 --> 00:00:49.915
+The request path shows the pass-through on port 11435, waiting for a request. Ollama is running, and no model is loaded.
+
+8
+00:00:50.265 --> 00:00:58.159
+The GPU card reads 46 C at 0 percent load. Skip the power figure on that card. The machine is idle.
+
+9
+00:00:58.609 --> 00:01:03.622
+The timeline is the chart of requests. Nothing has been asked yet, so it is empty.
+
+10
+00:01:04.072 --> 00:01:12.584
+Details sits beside the timeline. The tabs are Request, Agents, Log, and Models. Agents says pi does not use the pass-through.
+
+11
+00:01:13.034 --> 00:01:16.746
+Memory budget is the bar labeled Model on the graphics card.
+
+12
+00:01:17.196 --> 00:01:24.129
+Needs you says no model is loaded. The next request waits a few seconds. The events list under it is empty.
+
+13
+00:01:24.579 --> 00:01:37.017
+Homeport telemetry in the terminal is homeport.py with --once. The verdict says Ready. qwen2.5:14b-ctx16k is loaded and waiting for the next request.
+
+14
+00:01:37.367 --> 00:01:53.409
+It unloads in 3:21. The model fits on the graphics card: 41 C, load 0 percent, 11612 MB of 16376 MB. The notebook fill is not reported.
+
+15
+00:01:53.859 --> 00:02:03.267
+The web page shows that same Ready line. qwen2.5:14b-ctx16k is loaded and waiting for the next request.
+
+16
+00:02:03.717 --> 00:02:17.968
+The request path shows Ollama running and the model Ready, 100 percent on the graphics card. The GPU reads 44 C at 14 percent load. The window is 16384 tokens.
+
+17
+00:02:18.418 --> 00:02:27.591
+Home Chat is on this page. New persona takes a name, an instruction, and a model. Create persona saves Harbor, and its card reads it back.
+
+18
+00:02:28.041 --> 00:02:33.524
+The chat window sends, Say hello in three words. Harbor answers, Hello, there friend.
+
+19
+00:02:33.974 --> 00:02:41.185
+Remember this updates the fridge. The note says Likes short answers. The page says the persona will keep that in mind.
+
+20
+00:02:41.635 --> 00:02:50.552
+Forget has removed the note. Hard reset asks first. Yes, reset Harbor deletes the chat and the remembered facts. It cannot be undone.
+
+21
+00:02:51.002 --> 00:02:53.562
+The card stays. Harbor starts empty now.
