@@ -83,6 +83,29 @@ class TestWindowsReservedIds(unittest.TestCase):
             self.assertTrue((Path(d) / "nul-2" / "persona.json").is_file())
 
 
+class TestIdCollisionWithUnreadableFolders(unittest.TestCase):
+    def test_a_folder_whose_persona_file_is_corrupt_still_counts_as_taken(self):
+        with tempfile.TemporaryDirectory() as d:
+            store = PersonaStore(d)
+            a = store.create("Gran")
+            store.append_history(a["id"], "user", "precious")
+            store.add_fact(a["id"], "likes tea")
+            (Path(d) / a["id"] / "persona.json").write_text("{not json", encoding="utf-8")
+            self.assertEqual(store.list(), [])  # the corrupt persona is not listed
+            again = store.create("Gran")
+            self.assertEqual(again["id"], "gran-2")
+            self.assertEqual(json.loads((Path(d) / "gran" / "history.json").read_text(encoding="utf-8")),
+                             [{"role": "user", "content": "precious"}])
+            self.assertEqual(json.loads((Path(d) / "gran" / "facts.json").read_text(encoding="utf-8")), ["likes tea"])
+
+    def test_a_folder_with_no_persona_file_at_all_is_taken_too(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "kit").mkdir()
+            (Path(d) / "kit" / "history.json").write_text('[{"role": "user", "content": "keep"}]', encoding="utf-8")
+            self.assertEqual(PersonaStore(d).create("Kit")["id"], "kit-2")
+            self.assertIn("keep", (Path(d) / "kit" / "history.json").read_text(encoding="utf-8"))
+
+
 class TestSiloAndRestart(unittest.TestCase):
     def test_persona_b_store_byte_identical_and_cannot_read_a(self):
         with tempfile.TemporaryDirectory() as d:

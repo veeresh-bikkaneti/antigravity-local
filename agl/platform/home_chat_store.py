@@ -62,7 +62,10 @@ class PersonaStore:
             existing = self.list()
             if len(existing) >= core.MAX_PERSONAS:
                 raise ValueError(f"that is the limit of {core.MAX_PERSONAS} personas; delete one first")
-            pid = core.persona_id(fields["name"], [p["id"] for p in existing])
+            on_disk = [f.name for f in self.root.iterdir()] if self.root.is_dir() else []
+            # Every folder name is taken, even one whose persona.json is corrupt or missing: a same-slug create
+            # would otherwise overwrite that folder's history and facts.
+            pid = core.persona_id(fields["name"], [p["id"] for p in existing] + on_disk)
             persona = {"id": pid, **fields}
             self._write(self._folder(pid) / "persona.json", persona)
             self._write(self._folder(pid) / "history.json", [])
