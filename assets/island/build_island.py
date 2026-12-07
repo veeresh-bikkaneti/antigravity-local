@@ -1,6 +1,7 @@
 """Build the Homeport island in 3D with Blender: a storybook little world where the mail comes in and goes out.
 
-Run headless from the repo root (no window pops up):
+Needs Blender 5.0 or newer (the .glb was built with 5.3): it sets image_settings.media_type, which older
+versions do not have. Run headless from the repo root (no window pops up):
     blender -b --factory-startup --python-exit-code 1 --python assets/island/build_island.py
 Quick look while tuning (a few still frames across the story, no video, no .glb):
     blender -b --factory-startup --python-exit-code 1 --python assets/island/build_island.py -- --peek
@@ -944,7 +945,14 @@ def export():
     say(f"ISLAND glb={GLB.name} bytes={GLB.stat().st_size}")
 
 
+MIN_BLENDER = (5, 0, 0)  # image_settings.media_type arrived in Blender 5.0; the .glb was built with 5.3
+
+
 def main():
+    if bpy.app.version < MIN_BLENDER:
+        found = ".".join(str(part) for part in bpy.app.version)
+        need = ".".join(str(part) for part in MIN_BLENDER)
+        raise SystemExit(f"build_island.py needs Blender {need} or newer (the .glb was built with 5.3), found {found}.")
     quick = "--peek" in sys.argv
     bpy.ops.wm.read_factory_settings(use_empty=True)
     make_materials()
