@@ -411,6 +411,55 @@ class TestServerWiring(unittest.TestCase):
         self.assertEqual(self._chat_route({"X-Homeport-Token": "nope"})[0], 403)
 
 
+class TestHomeportServeWiring(unittest.TestCase):
+    """`homeport.py --home-chat` (or AGL_HOME_CHAT=1) wires the chat handler into the page server. Without it, none."""
+
+    def _serve(self, argv, env, personas_dir):
+        import homeport
+        from unittest import mock
+        from agl.platform import home_chat_store
+        from tests.test_homeport_life import FakeServer, _fake_module, _ports
+        fake, _, _ = _fake_module()
+        log, lines, handlers = [], [], {}
+        real_make_handler = homeport.homeport_server.make_handler
+
+        def spy(**kwargs):
+            handlers.update(kwargs["handlers"])
+            return real_make_handler(**kwargs)
+
+        with mock.patch.dict("os.environ", env), \
+                mock.patch.object(homeport, "life", fake), \
+                mock.patch.object(homeport, "_ports", return_value=_ports()), \
+                mock.patch.object(homeport, "_history", return_value=[]), \
+                mock.patch.object(homeport, "_start_relay", return_value=(FakeServer("relay", log), 11435)), \
+                mock.patch.object(homeport.homeport_server, "make_handler", spy), \
+                mock.patch.object(homeport.homeport_server, "serve", return_value=(FakeServer("page", log), 11436)), \
+                mock.patch.object(home_chat_store, "default_dir", return_value=Path(personas_dir)):
+            code = homeport.main(argv, out=lines.append, wait=lambda: None)
+        return code, handlers, lines
+
+    def test_the_flag_wires_chat_to_the_personas_folder(self):
+        with tempfile.TemporaryDirectory() as d:
+            code, handlers, lines = self._serve(["--home-chat"], {"AGL_HOME_CHAT": ""}, d)
+            self.assertEqual(code, 0)
+            self.assertIn("chat", handlers)
+            self.assertTrue(any("Home Chat is on" in line for line in lines))
+            status, _ = handlers["chat"]("POST", "/api/chat/personas", {}, b'{"name": "Mum"}')
+            self.assertEqual(status, 201)
+            self.assertTrue((Path(d) / "mum" / "persona.json").is_file())  # the store points at the real folder
+
+    def test_the_env_switch_wires_chat_too(self):
+        with tempfile.TemporaryDirectory() as d:
+            _, handlers, _ = self._serve([], {"AGL_HOME_CHAT": "1"}, d)
+            self.assertIn("chat", handlers)
+
+    def test_without_the_flag_or_env_there_is_no_chat_handler(self):
+        with tempfile.TemporaryDirectory() as d:
+            _, handlers, lines = self._serve([], {"AGL_HOME_CHAT": ""}, d)
+            self.assertNotIn("chat", handlers)
+            self.assertFalse(any("Home Chat is on" in line for line in lines))
+
+
 class TestOwaspWeb(unittest.TestCase):
     """OWASP Top 10 (web): access control, CSRF, injection, resource limits, safe errors."""
 

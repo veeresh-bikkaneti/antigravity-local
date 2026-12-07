@@ -29,7 +29,7 @@ from agl.core import agent_config, homeport_commands, homeport_settings, homepor
 from agl.core import relay_trim, requests, usage, window_fit
 from agl.app import home_chat_http
 from agl.core import home_chat as home_chat_core
-from agl.platform import config, home_chat_model, homeport_log, homeport_server, homeport_wiring, ollama, relay_server
+from agl.platform import config, home_chat_model, home_chat_store, homeport_log, homeport_server, homeport_wiring, ollama, relay_server
 from agl.platform.home_chat_store import PersonaStore
 from agl.platform import homeport_life as life
 from agl.platform import state as ledger
@@ -89,12 +89,6 @@ def _hooks(tracker):
         tracker.finished(meta, row)
 
     return on_request, on_done
-
-
-def home_chat_store_default():
-    """The personas folder for a real run (tests pass their own folder to PersonaStore)."""
-    from agl.platform import home_chat_store
-    return home_chat_store.default_dir()
 
 
 def _base():
@@ -518,7 +512,7 @@ def _serve(args, ports, out, wait):
     handlers = {"snapshot": snap, "view": lambda: {**homeport_view.build(snap()), "login": _login_view()},
                 "run": lambda line, confirm: homeport_actions.run(line, confirm, ports=actions)}
     if chat_on:
-        store = PersonaStore(home_chat_store_default())
+        store = PersonaStore(home_chat_store.default_dir())
         base = _base()
         handlers["chat"] = lambda m, p, h, b: home_chat_http.handle(
             m, p, b, store=store, model_call=lambda req: home_chat_model.ollama_model_call(req, base))
