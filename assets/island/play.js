@@ -1,5 +1,8 @@
 // Plays assets/island/island.glb on the Homeport page. The shell calls playIsland.
 // Bundled to agl/ui/homeport_web/scene/island-view.js so the page has no bare imports.
+// The scene owns its own failures: WebGL or a missing model logs one warning line, never a
+// throw into the shell. Under reduced motion the animation loop parks itself, but a resize
+// still repaints, and a later motion-on toggle starts the loop again.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
@@ -17,7 +20,13 @@ export function playIsland(canvas) {
   if (canvas.dataset.islandReady === "yes") return;
   canvas.dataset.islandReady = "yes";
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+  } catch (error) {
+    console.warn("Island view needs WebGL, which this browser or machine will not provide.");
+    return null;
+  }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
@@ -30,7 +39,7 @@ export function playIsland(canvas) {
 
   const clock = new THREE.Clock();
   let mixer = null;
-  let alive = true;
+  let running = false; // true only while a requestAnimationFrame callback is pending
 
   function fit() {
     const w = canvas.clientWidth || 720;
@@ -38,6 +47,9 @@ export function playIsland(canvas) {
     renderer.setSize(w, h, false);
     camera.aspect = w / Math.max(1, h);
     camera.updateProjectionMatrix();
+    // setSize clears the canvas, so when the loop is parked (reduced motion) one frame
+    // is drawn here, or a resize would leave the island blank.
+    if (!running) renderer.render(scene, camera);
   }
 
   function frame(root) {
@@ -53,25 +65,49 @@ export function playIsland(canvas) {
   }
 
   function draw() {
-    if (!alive) return;
-    if (mixer && !motionOff()) mixer.update(clock.getDelta());
+    running = true;
+    const off = motionOff();
+    if (mixer && !off) mixer.update(clock.getDelta());
     renderer.render(scene, camera);
-    if (!motionOff()) requestAnimationFrame(draw);
+    if (off) {
+      running = false;
+      return;
+    }
+    requestAnimationFrame(() => {
+      running = false;
+      draw();
+    });
   }
+
+  // A later motion-on toggle (the settings snapshot can flip data-motion at any time)
+  // restarts the parked loop. The scene owns this, so the shell never re-mounts it.
+  function resume() {
+    if (!running && !motionOff()) draw();
+  }
+  new MutationObserver(resume).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-motion"],
+  });
+  window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", resume);
 
   new ResizeObserver(fit).observe(canvas);
   fit();
   const loader = new GLTFLoader();
-  loader.load(MODEL, (gltf) => {
-    const root = gltf.scene;
-    scene.add(root);
-    frame(root);
-    const clip = gltf.animations && gltf.animations[0];
-    if (clip) {
-      mixer = new THREE.AnimationMixer(root);
-      mixer.clipAction(clip).play();
-      if (motionOff()) mixer.setTime(0);
-    }
-    draw();
-  });
+  loader.load(
+    MODEL,
+    (gltf) => {
+      const root = gltf.scene;
+      scene.add(root);
+      frame(root);
+      const clip = gltf.animations && gltf.animations[0];
+      if (clip) {
+        mixer = new THREE.AnimationMixer(root);
+        mixer.clipAction(clip).play();
+        if (motionOff()) mixer.setTime(0);
+      }
+      draw();
+    },
+    undefined,
+    () => console.warn("Island view could not load models/island.glb, so the shore stays dark."),
+  );
 }

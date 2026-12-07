@@ -7,6 +7,7 @@ let refs = null;
 function scene() {
   const canvas = el("canvas", "scene");
   canvas.setAttribute("data-island-view", "models/island.glb");
+  canvas.setAttribute("role", "img");
   canvas.setAttribute("aria-label", "A small island with a workshop on the shore");
   return canvas;
 }

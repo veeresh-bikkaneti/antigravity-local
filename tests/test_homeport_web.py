@@ -110,6 +110,7 @@ class HomeportWebTests(unittest.TestCase):
     def test_the_island_slot_plays_the_blender_model(self):
         island = read(COMPONENTS / "island.js")
         self.assertIn('data-island-view', island)
+        self.assertIn('setAttribute("role", "img")', island)
         self.assertIn("models/island.glb", island)
         self.assertNotIn("createElementNS", island)
         shell = read(MAIN)
