@@ -1,4 +1,5 @@
-"""The venv bootstrap's pip self-upgrade has a time limit and never blocks first run. No real processes."""
+"""The venv bootstrap never upgrades pip itself (a kill mid-swap can leave a venv with no pip) and skips the
+shared pip cache. No real processes."""
 import subprocess
 import unittest
 from types import SimpleNamespace
@@ -12,16 +13,13 @@ class FakeProcess:
     TimeoutExpired = subprocess.TimeoutExpired
     DEVNULL = subprocess.DEVNULL
 
-    def __init__(self, upgrade_error=None):
+    def __init__(self):
         self.calls = []
-        self.upgrade_error = upgrade_error
 
     def check_call(self, cmd, **kwargs):
         self.calls.append((cmd, kwargs))
         if "-c" in cmd:  # the "import google.antigravity" probe: fail so the install branch runs
             raise subprocess.CalledProcessError(1, cmd)
-        if "--upgrade" in cmd and self.upgrade_error is not None:
-            raise self.upgrade_error
 
     def call(self, cmd, **kwargs):
         return 0
@@ -45,24 +43,14 @@ def run_bootstrap(process):
 
 
 def upgrade_calls(process):
-    return [kw for cmd, kw in process.calls if "--upgrade" in cmd]
+    return [cmd for cmd, _ in process.calls if "--upgrade" in cmd]
 
 
-class PipSelfUpgradeTimeLimit(unittest.TestCase):
-    def test_the_self_upgrade_passes_a_time_limit(self):
+class FirstRunInstall(unittest.TestCase):
+    def test_pip_is_never_upgraded_so_it_is_never_killed_mid_swap(self):
         process = FakeProcess()
         run_bootstrap(process)
-        kwargs = upgrade_calls(process)
-        self.assertEqual(len(kwargs), 1)
-        self.assertIn("timeout", kwargs[0])
-        self.assertTrue(0 < kwargs[0]["timeout"] <= 300, kwargs[0])
-
-    def test_the_self_upgrade_skips_the_shared_http_cache(self):
-        process = FakeProcess()
-        run_bootstrap(process)
-        cmds = [cmd for cmd, _ in process.calls if "--upgrade" in cmd]
-        self.assertEqual(len(cmds), 1)
-        self.assertIn("--no-cache-dir", cmds[0])
+        self.assertEqual(upgrade_calls(process), [])
 
     def test_the_requirements_install_skips_the_shared_http_cache_too(self):
         process = FakeProcess()
@@ -71,19 +59,11 @@ class PipSelfUpgradeTimeLimit(unittest.TestCase):
         self.assertEqual(len(cmds), 1)
         self.assertIn("--no-cache-dir", cmds[0])
 
-    def test_a_hung_upgrade_is_skipped_and_first_run_still_installs_and_relaunches(self):
-        process = FakeProcess(upgrade_error=subprocess.TimeoutExpired(["pip"], 120))
-        exit_, out = run_bootstrap(process)
+    def test_first_run_installs_the_requirements_and_relaunches(self):
+        process = FakeProcess()
+        exit_, _ = run_bootstrap(process)
         self.assertIsNotNone(exit_, "bootstrap must reach the relaunch")
         self.assertTrue(any("-r" in cmd for cmd, _ in process.calls), "requirements install skipped")
-        said = " ".join(str(c[0][0]) for c in out.call_args_list)
-        self.assertIn("pip", said)
-
-    def test_a_failed_upgrade_does_not_stop_the_install(self):
-        process = FakeProcess(upgrade_error=subprocess.CalledProcessError(1, ["pip"]))
-        exit_, _ = run_bootstrap(process)
-        self.assertIsNotNone(exit_)
-        self.assertTrue(any("-r" in cmd for cmd, _ in process.calls))
 
 
 if __name__ == "__main__":
