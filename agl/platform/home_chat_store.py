@@ -71,7 +71,7 @@ class PersonaStore:
     def get(self, persona_id):
         path = self._folder(persona_id) / "persona.json"
         if not path.is_file():
-            raise KeyError(persona_id)
+            raise core.NoSuchPersona(persona_id)
         return self._read(path, {})
 
     def list(self):

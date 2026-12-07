@@ -26,12 +26,15 @@ def handle(method, path, body, *, store, model_call, enabled=True):
     clean = path.split("?", 1)[0]
     try:
         return _route(method, clean, _body(body), store, model_call)
-    except KeyError:
+    except core.NoSuchPersona:
         return 404, {"error": "no such persona"}
     except core.ModelError as exc:
         return 502, {"error": str(exc)}
     except ValueError as exc:
         return 400, {"error": str(exc)}
+    except (OSError, KeyError, TypeError):
+        # Disk trouble, or a malformed stored row. The exception text can carry a file path, so it stays out.
+        return 500, {"error": "chat storage failed"}
 
 
 def _route(method, path, data, store, model_call):

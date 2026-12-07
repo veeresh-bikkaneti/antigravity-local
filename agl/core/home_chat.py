@@ -17,6 +17,10 @@ STORED_HISTORY = 200  # newest messages kept on disk per persona
 MAX_REPLY_TOKENS = 2048  # the model stops here, so one request cannot run for ever
 
 
+class NoSuchPersona(KeyError):
+    """No persona folder with that id. Only this one means 404; any other KeyError is bad stored data."""
+
+
 class ModelError(Exception):
     """The model did not answer. The text is safe to show; it never carries the server address or the reply."""
 

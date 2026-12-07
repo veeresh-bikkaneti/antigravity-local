@@ -137,6 +137,65 @@ class TestChatHandler(unittest.TestCase):
             self.assertEqual(payload["reply"], "yo")
 
 
+FAKE_STORAGE_PATH = "/fake-test-root/persona-x/history.json"  # fake fixture path, never a real one
+
+
+class _BrokenStore:
+    """A stand-in store whose history read fails with an error that carries a file path."""
+
+    def __init__(self, exc):
+        self.exc = exc
+
+    def get(self, persona_id):
+        return {"id": persona_id, "name": "A", "system_prompt": "", "model": "m"}
+
+    def history(self, persona_id):
+        raise self.exc
+
+
+class TestHttpErrorMapping(unittest.TestCase):
+    """Only a missing persona is a 404. Bad stored data and disk errors are not, and never echo a path."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.store = PersonaStore(self.tmp.name)
+        self.a = self.store.create("A", model="m")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _chat(self, store, persona_id):
+        body = json.dumps({"persona_id": persona_id, "message": "hi"}).encode()
+        return http_layer.handle("POST", "/api/chat", body, store=store, model_call=lambda r: "yo")
+
+    def test_missing_persona_is_a_404(self):
+        self.assertEqual(self._chat(self.store, "no-such")[0], 404)
+        status, payload = http_layer.handle("GET", "/api/chat/personas/no-such", None,
+                                            store=self.store, model_call=lambda r: "")
+        self.assertEqual((status, payload), (404, {"error": "no such persona"}))
+
+    def test_no_such_persona_is_a_key_error_subclass_from_core(self):
+        self.assertTrue(issubclass(core.NoSuchPersona, KeyError))
+        with self.assertRaises(core.NoSuchPersona):
+            self.store.get("no-such")
+
+    def test_malformed_history_row_is_a_500_not_a_404(self):
+        history = Path(self.tmp.name) / self.a["id"] / "history.json"
+        for bad in ('[1]', '[{"x": 1}]'):
+            history.write_text(bad, encoding="utf-8")
+            status, payload = self._chat(self.store, self.a["id"])
+            self.assertEqual((status, payload), (500, {"error": "chat storage failed"}), bad)
+
+    def test_disk_error_is_a_generic_500_with_no_path_in_it(self):
+        for exc in (OSError(13, "denied", FAKE_STORAGE_PATH), TypeError(f"bad row in {FAKE_STORAGE_PATH}")):
+            broken = _BrokenStore(exc)
+            for status, payload in (self._chat(broken, "a"),
+                                    http_layer.handle("GET", "/api/chat/personas/a", None,
+                                                      store=broken, model_call=lambda r: "")):
+                self.assertEqual((status, payload), (500, {"error": "chat storage failed"}))
+                self.assertNotIn("fake-test-root", json.dumps(payload))
+
+
 def _relaxers(fn):
     """Every optional keyword `fn` takes, set to a truthy fake. No optional knob may let a foreign Host in."""
     return {name: FAKE_KNOB for name, p in inspect.signature(fn).parameters.items()
