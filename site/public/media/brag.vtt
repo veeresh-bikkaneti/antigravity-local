@@ -1,37 +1,37 @@
 WEBVTT
 
 1
-00:00:00.000 --> 00:00:07.100
-Welcome to Homeport. This is a short guide to the first run, one step at a time.
+00:00:00.000 --> 00:00:05.760
+This is a live run of Homeport. The prompt starts with PS, so this window is PowerShell.
 
 2
-00:00:07.100 --> 00:00:17.067
-Look at the prompt. If the line starts with PS, you are in PowerShell. Type .\run.bat there.
+00:00:06.110 --> 00:00:10.526
+That clone is the real repository. Git is receiving the files.
 
 3
-00:00:17.067 --> 00:00:27.733
-If the line is C:\ with no PS, you are in Command Prompt. Type run.bat, with no dot and no slash.
+00:00:10.976 --> 00:00:16.629
+In PowerShell the command is .\run.bat. One command starts the whole setup.
 
 4
-00:00:27.733 --> 00:00:38.776
-Clone the project, then run that one command. The first run goes quiet while it installs packages. That quiet stretch is normal.
+00:00:16.979 --> 00:00:22.633
+Ollama is already answering on this PC. Homeport checks that before it asks you to pick a model.
 
 5
-00:00:38.776 --> 00:00:48.976
-Next, Ollama has to answer. When it does, Homeport prints a page address. That page is about your model.
+00:00:23.083 --> 00:00:31.467
+The menu says Enter keeps the model already on this machine. Press Enter. It finds that model locally, and it does not start a download.
 
 6
-00:00:48.976 --> 00:00:58.714
-The model menu is your choice. Press Enter to keep the highlighted row. A download starts only after you type y.
+00:00:31.917 --> 00:00:42.391
+The context line says this model already has a 16,384 token window. That covers what this GPU can give, so no copy is needed.
 
 7
-00:00:58.714 --> 00:01:09.392
-Then you see the context window. A window of 4,096 tokens is common. A long job can use /steps.
+00:00:42.741 --> 00:00:48.779
+Setup ends at level clear. The model stays on this PC, and the workspace is a local folder.
 
 8
-00:01:09.392 --> 00:01:18.692
-The run ends at a You > prompt. If a tool cannot load, one plain line says so, and the prompt still arrives.
+00:00:49.229 --> 00:00:55.650
+The quick demo writes workspace/index.html. The screen says that file was generated.
 
 9
-00:01:18.692 --> 00:01:28.135
-Chat at You >. The command python run.py --serve opens Memory search. That page is not chat.
+00:00:58.729 --> 00:01:06.302
+At the You > prompt, ask for one small file. The agent writes hello.txt, and it says the word inside is hello.

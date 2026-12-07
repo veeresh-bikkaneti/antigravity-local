@@ -154,7 +154,9 @@ class WatchSection(unittest.TestCase):
         for words in ("Homeport", "You >", "run.bat", "not chat"):
             self.assertIn(words, self.watch)
         self.assertNotIn("the file does not appear", self.watch)
-        self.assertNotIn("Carefree", self.watch)
+        self.assertNotIn("Zira", self.watch)
+        self.assertIn("Carefree", self.watch)
+        self.assertIn("Bella", self.watch)
         self.assertIn('<track kind="captions" srclang="en" label="English" src="media/brag.vtt" default>', self.watch)
 
     def test_captions_match_transcript(self):

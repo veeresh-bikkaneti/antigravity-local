@@ -268,25 +268,28 @@ python run.py</code></pre><button class="copy" type="button" aria-label="Copy th
     </section>
 
   <div class="duo"><section class="watch" id="watch" aria-labelledby="watch-title">
-      <h2 id="watch-title">Watch the first-run helper, about ninety seconds</h2>
-      <p>Nine short notes for the first run. A warm voice reads each one, and the card names the step: which terminal you are in, <code>run.bat</code>, the quiet install, Homeport, the model menu, the context window, the <code>You &gt;</code> prompt, and why <code>python run.py --serve</code> is not chat.</p>
+      <h2 id="watch-title">Watch a live first run, about seventy seconds</h2>
+      <p>This one is a real terminal. A warm voice reads the same words as the captions: PowerShell, the clone, <code>.\run.bat</code>, Ollama, the model menu, the context line, and one file at the <code>You ></code> prompt. Chat lives there. <code>python run.py --serve</code> opens Memory search, and that page is not chat.</p>
       <video controls preload="metadata" poster="media/brag.jpg" aria-describedby="watch-transcript">
         <source src="media/brag.mp4" type="video/mp4">
         <track kind="captions" srclang="en" label="English" src="media/brag.vtt" default>
         Your browser cannot play this video. <a href="media/brag.mp4">Download the MP4</a> or read the transcript below.
       </video>
-      <p class="credit">Narration: Microsoft Zira.</p>
+      <p class="credit">Narration: Kokoro, voice Bella.</p>
+      <p class="credit">"Carefree" Kevin MacLeod (incompetech.com)<br>
+        Licensed under Creative Commons: By Attribution 4.0<br>
+        <a href="https://creativecommons.org/licenses/by/4.0/">https://creativecommons.org/licenses/by/4.0/</a></p>
       <details id="watch-transcript">
         <summary>Read the transcript</summary>
-        <p>Welcome to Homeport. This is a short guide to the first run, one step at a time.</p>
-        <p>Look at the prompt. If the line starts with PS, you are in PowerShell. Type .\run.bat there.</p>
-        <p>If the line is C:\ with no PS, you are in Command Prompt. Type run.bat, with no dot and no slash.</p>
-        <p>Clone the project, then run that one command. The first run goes quiet while it installs packages. That quiet stretch is normal.</p>
-        <p>Next, Ollama has to answer. When it does, Homeport prints a page address. That page is about your model.</p>
-        <p>The model menu is your choice. Press Enter to keep the highlighted row. A download starts only after you type y.</p>
-        <p>Then you see the context window. A window of 4,096 tokens is common. A long job can use /steps.</p>
-        <p>The run ends at a You > prompt. If a tool cannot load, one plain line says so, and the prompt still arrives.</p>
-        <p>Chat at You >. The command python run.py --serve opens Memory search. That page is not chat.</p>
+        <p>This is a live run of Homeport. The prompt starts with PS, so this window is PowerShell.</p>
+        <p>That clone is the real repository. Git is receiving the files.</p>
+        <p>In PowerShell the command is .\run.bat. One command starts the whole setup.</p>
+        <p>Ollama is already answering on this PC. Homeport checks that before it asks you to pick a model.</p>
+        <p>The menu says Enter keeps the model already on this machine. Press Enter. It finds that model locally, and it does not start a download.</p>
+        <p>The context line says this model already has a 16,384 token window. That covers what this GPU can give, so no copy is needed.</p>
+        <p>Setup ends at level clear. The model stays on this PC, and the workspace is a local folder.</p>
+        <p>The quick demo writes workspace/index.html. The screen says that file was generated.</p>
+        <p>At the You > prompt, ask for one small file. The agent writes hello.txt, and it says the word inside is hello.</p>
       </details>
     </section><section class="game" id="game" aria-labelledby="game-title">
       <h2 id="game-title">Play the setup as a game</h2>
