@@ -323,6 +323,57 @@ class TestHttpErrorMapping(unittest.TestCase):
                 self.assertNotIn("fake-test-root", json.dumps(payload))
 
 
+class TestUnexpectedFailuresAndHistoryRows(unittest.TestCase):
+    """A surprise from the store or the model is a generic 500 (never a dropped connection), and the page never gets a bad history row."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.store = PersonaStore(self.tmp.name)
+        self.a = self.store.create("A", model="m")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_any_unexpected_exception_is_a_generic_500_that_does_not_leak_its_text(self):
+        for exc in (RuntimeError(f"boom {FAKE_STORAGE_PATH}"), AttributeError("no attr"),
+                    KeyError("role")):
+            heard = []
+            broken = _BrokenStore(exc)
+            body = json.dumps({"persona_id": "a", "message": "hi"}).encode()
+            status, payload = http_layer.handle("POST", "/api/chat", body, store=broken,
+                                                model_call=lambda r: "yo", log=heard.append)
+            self.assertEqual((status, payload), (500, {"error": "chat storage failed"}), repr(exc))
+            self.assertEqual(heard, [f"Home Chat POST /api/chat failed: {type(exc).__name__}"])
+            self.assertNotIn("fake-test-root", json.dumps(heard))
+
+    def test_a_disk_full_error_while_saving_is_a_500_not_a_traceback(self):
+        import errno
+        from unittest import mock
+        body = json.dumps({"persona_id": self.a["id"], "message": "hi"}).encode()
+        with mock.patch.object(PersonaStore, "_write", side_effect=OSError(errno.ENOSPC, "No space left on device")):
+            status, payload = http_layer.handle("POST", "/api/chat", body, store=self.store, model_call=lambda r: "yo")
+        self.assertEqual((status, payload), (500, {"error": "chat storage failed"}))
+
+    def test_get_persona_never_hands_the_page_a_malformed_history_row(self):
+        history = Path(self.tmp.name) / self.a["id"] / "history.json"
+        history.write_text(json.dumps([
+            {"role": "user", "content": "kept"}, {"content": "no role"}, 5, None, {"role": "system", "content": "x"},
+            {"role": "assistant", "content": 7}, {"role": "assistant", "content": "also kept"}]), encoding="utf-8")
+        status, payload = http_layer.handle("GET", f"/api/chat/personas/{self.a['id']}", None,
+                                            store=self.store, model_call=lambda r: "")
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["history"], [{"role": "user", "content": "kept"},
+                                              {"role": "assistant", "content": "also kept"}])
+
+    def test_a_row_with_no_role_is_never_a_404_no_such_persona(self):
+        history = Path(self.tmp.name) / self.a["id"] / "history.json"
+        history.write_text('[{"content": "no role"}]', encoding="utf-8")
+        for method, path, body in (("GET", f"/api/chat/personas/{self.a['id']}", None),
+                                   ("POST", "/api/chat", json.dumps({"persona_id": self.a["id"], "message": "hi"}).encode())):
+            status, _ = http_layer.handle(method, path, body, store=self.store, model_call=lambda r: "yo")
+            self.assertEqual(status, 200)
+
+
 class TestForeignHostRefused(unittest.TestCase):
     """Homeport answers only on this PC. The page hands its token to whoever loads it, so a request
     from another device must never reach any route, with or without Home Chat wired."""

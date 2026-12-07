@@ -32,8 +32,9 @@ def handle(method, path, body, *, store, model_call, enabled=True, log=None):
         return 502, {"error": str(exc)}
     except ValueError as exc:
         return 400, {"error": str(exc)}
-    except (OSError, KeyError, TypeError) as exc:
-        # Disk trouble or a bug. The exception text can carry a file path, so only its type and the route are logged.
+    except Exception as exc:  # noqa: BLE001 - the last stop: a dropped connection and a traceback help nobody
+        # Disk trouble (full disk, a Windows file lock) or a bug. The exception text can carry a file path,
+        # so only its type and the route are logged.
         if log:
             log(f"Home Chat {method} {clean} failed: {type(exc).__name__}")
         return 500, {"error": "chat storage failed"}
@@ -55,13 +56,17 @@ def _route(method, path, data, store, model_call):
     if len(parts) == 4 and parts[:2] == ["api", "chat"] and parts[2] == "personas":
         pid = parts[3]
         if method == "GET":
-            return 200, {"persona": store.get(pid), "history": store.history(pid), "facts": store.facts(pid)}
+            return 200, {"persona": store.get(pid), "history": core.clean_history(store.history(pid)),
+                         "facts": store.facts(pid)}
         if method == "POST" and data.get("action") == "delete":
             store.delete(pid)
             return 200, {"deleted": pid}
         if method == "POST" and data.get("action") == "remember":
             return 200, {"facts": chat_app.remember(store, pid, data.get("fact"))}
         if method == "POST" and data.get("action") == "forget":
+            store.get(pid)  # an unknown persona is a 404 whatever else is missing
+            if not isinstance(data.get("fact"), str):
+                raise ValueError("say which fact to forget (send its text with its place in the list)")
             return 200, {"facts": chat_app.forget(store, pid, data.get("index"), data.get("fact"))}
         if method == "POST":
             return 200, {"persona": store.update(pid, name=data.get("name"),
