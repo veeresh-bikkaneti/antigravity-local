@@ -114,3 +114,6 @@ workspace/*
 
 # Hero stills: rebuilt by assets/hero/build_hero.py
 /assets/hero/renders/
+
+# Island stills: rebuilt by assets/island/build_island.py
+/assets/island/renders/
