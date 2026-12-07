@@ -369,11 +369,11 @@ class Run(Home):
 
 class Workspace(Home):
     """Where the agent works. run.sh and run.bat cd into the repo first, so 'the current folder' is often
-    antigravity-local itself, and an agent started there would edit this repo's own files."""
+    homeport itself, and an agent started there would edit this repo's own files."""
 
     def setUp(self):
         super().setUp()
-        self.project = self.home / "antigravity-local"      # stands in for the repo folder
+        self.project = self.home / "homeport"      # stands in for the repo folder
         self.mine = self.home / "my-project"                 # the user's own project
         self.project.mkdir()
         self.mine.mkdir()

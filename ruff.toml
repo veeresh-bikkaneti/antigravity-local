@@ -1,4 +1,4 @@
-# Boundary rules for antigravity-local. See "Layer contract" in docs/ARCHITECTURE.md.
+# Boundary rules for homeport. See "Layer contract" in docs/ARCHITECTURE.md.
 # Only these four rule families run; everything else stays off on purpose.
 # T201 (print) is allowed only in the ui layer and the root shell scripts.
 # The baseline below lists the files that break a rule today; it may only shrink

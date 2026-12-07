@@ -17,5 +17,5 @@ HEALTHCHECK --interval=15s --timeout=4s --start-period=20s \
   CMD python -c "import os,urllib.request as u; u.urlopen('http://127.0.0.1:'+os.environ['PORT']+'/healthz', timeout=3)"
 
 # 8000 is the port *inside* the container. Publish with a random host port:
-#   docker run --rm -p 127.0.0.1::8000 antigravity-local   (then: docker port <container> 8000)
+#   docker run --rm -p 127.0.0.1::8000 homeport   (then: docker port <container> 8000)
 CMD ["python", "serve.py"]

@@ -146,7 +146,7 @@ Type these in the command bar or the deck. Press Tab to complete a name or its a
 Home Chat is a family chat page with personas. It is off unless you turn it on:
 
 - `python homeport.py --home-chat` turns it on, still on this PC only (`127.0.0.1`).
-- Each persona has its own name, instructions, preferred model, chat history and remembered facts, stored as files under `~/.antigravity-local/personas/`, one folder per persona. One persona's chat never reaches another persona's model request. Anyone who can open the page can still read every persona on it, so treat the page as one household.
+- Each persona has its own name, instructions, preferred model, chat history and remembered facts, stored as files under `~/.homeport/personas/` (an install from before the rename keeps using `~/.antigravity-local/personas/`), one folder per persona. One persona's chat never reaches another persona's model request. Anyone who can open the page can still read every persona on it, so treat the page as one household.
 - A persona's **Hard reset** button deletes only that persona's history and facts, after a question right on the page (no browser popup) that names the persona and says it cannot be undone. Nothing is deleted until you press the red Yes. The persona itself stays.
 - The page is laid out like a family kitchen: a card for each persona (its name, its model and what it was told to be), the chat on the left, and that persona's **fridge** of sticky notes on the right. Pick a persona and its saved chat comes straight back, so switching never loses your place. On a phone the fridge drops below the chat. Send is off while a reply is on its way, and Stop is only on when there is something to stop.
 - Chat personas cannot edit files or run tools.
@@ -179,7 +179,7 @@ A chat box that talks to a model is a door, so we checked it against the OWASP T
 | Sensitive information (LLM02) | One folder per persona, read only for that persona. | `test_one_persona_text_never_reaches_another_personas_request`, the silo tests |
 | Improper output handling (LLM05) | Model text is plain text in the page. | `test_ui_never_writes_model_text_as_html` |
 
-What this does not do: chats are stored as plain files under `~/.antigravity-local/personas/`, so anyone who can read your user folder can read them. Use disk encryption if that matters. Opening Home Chat to other devices is not offered; it would need its own chat-only door and its own review first.
+What this does not do: chats are stored as plain files under `~/.homeport/personas/`, so anyone who can read your user folder can read them. Use disk encryption if that matters. Opening Home Chat to other devices is not offered; it would need its own chat-only door and its own review first.
 
 ## Safety and privacy
 

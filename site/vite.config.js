@@ -20,7 +20,7 @@ function copyDiagrams() {
 }
 
 export default defineConfig({
-  // Relative base: the site is served from /antigravity-local/ on GitHub Pages.
+  // Relative base: the site is served from /homeport/ on GitHub Pages.
   base: "./",
   build: {
     outDir: "dist", emptyOutDir: true, target: "es2022", chunkSizeWarningLimit: 700,

@@ -24,7 +24,7 @@ const card = el("div", { width: 1200, height: 630, background: SAND, position: "
     el("div", { color: CHARCOAL, fontSize: 88, lineHeight: 1.1, maxWidth: 900, fontFamily: "Shippori" }, "Your coding agent, on your own machine"),
     el("div", { color: SOFT, fontSize: 32, lineHeight: 1.4, maxWidth: 780 }, "Runs the Google Antigravity SDK on a local model with Ollama. One command to set up."),
   ]),
-  el("div", { color: MAPLE, fontSize: 26, fontWeight: 700 }, "veeresh-bikkaneti.github.io/antigravity-local"),
+  el("div", { color: MAPLE, fontSize: 26, fontWeight: 700 }, "veeresh-bikkaneti.github.io/homeport"),
   // the machine boundary: a thin box, with one small maple square inside it
   el("div", { position: "absolute", right: 80, top: 100, width: 240, height: 160, border: `2px solid ${CHARCOAL}`, opacity: 0.5 }, ""),
   el("div", { position: "absolute", right: 128, top: 142, width: 56, height: 56, border: `3px solid ${MAPLE}` }, ""),

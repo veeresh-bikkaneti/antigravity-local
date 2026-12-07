@@ -47,11 +47,11 @@ You should see a version number for each. If one says "not recognized", close th
 Command Prompt or PowerShell, the same in both:
 
 ```cmd
-git clone https://github.com/veeresh-bikkaneti/antigravity-local.git
-cd antigravity-local
+git clone https://github.com/veeresh-bikkaneti/homeport.git
+cd homeport
 ```
 
-You should see `Cloning into 'antigravity-local'...` and end up in the new folder. Stay in it for everything below.
+You should see `Cloning into 'homeport'...` and end up in the new folder. Stay in it for everything below.
 
 ## Step 3: run it
 
@@ -99,7 +99,7 @@ Two pages that are **not** the chat:
 ## Step 5: stop
 
 - Leave the chat: type `exit` and press Enter (or press Ctrl+C).
-- Stop Homeport: type `python homeport.py stop` in a PowerShell or Command Prompt window opened in the `antigravity-local` folder. The command is the same in both.
+- Stop Homeport: type `python homeport.py stop` in a PowerShell or Command Prompt window opened in the `homeport` folder. The command is the same in both.
 
 Next time, `run.bat` (Command Prompt) or `.\run.bat` (PowerShell) is quicker. It skips what is already set up.
 

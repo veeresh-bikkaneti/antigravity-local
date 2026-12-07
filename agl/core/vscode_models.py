@@ -4,7 +4,7 @@ from pathlib import PurePath
 
 from agl.core.endpoints import OLLAMA_BASE_URL
 
-GROUP = "Local Ollama (antigravity-local)"
+GROUP = "Local Ollama (homeport)"
 QUESTION = (
     "Make VS Code Chat plan for the real window? "
     "Adds one model entry to your VS Code chat models file. [y/N] "

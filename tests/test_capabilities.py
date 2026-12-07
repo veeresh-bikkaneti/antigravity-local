@@ -104,8 +104,20 @@ class Catalog(unittest.TestCase):
 class DataDir(unittest.TestCase):
     def test_env_override_wins_then_home(self):
         self.assertEqual(userdata.data_dir(env={"ANTIGRAVITY_LOCAL_HOME": "/x/y"}), Path("/x/y"))
-        self.assertEqual(userdata.data_dir(home="/h", env={}), Path("/h") / ".antigravity-local")
-        self.assertEqual(userdata.data_dir(home="/h", env={"ANTIGRAVITY_LOCAL_HOME": "  "}), Path("/h") / ".antigravity-local")
+        self.assertEqual(userdata.data_dir(env={"HOMEPORT_HOME": "/x/y"}), Path("/x/y"))
+        self.assertEqual(
+            userdata.data_dir(env={"HOMEPORT_HOME": "/new", "ANTIGRAVITY_LOCAL_HOME": "/old"}),
+            Path("/new"),
+        )
+        self.assertEqual(userdata.data_dir(home="/h", env={}), Path("/h") / ".homeport")
+        self.assertEqual(userdata.data_dir(home="/h", env={"ANTIGRAVITY_LOCAL_HOME": "  "}), Path("/h") / ".homeport")
+
+    def test_an_existing_pre_rename_folder_keeps_being_used(self):
+        with tempfile.TemporaryDirectory() as d:
+            old = Path(d) / ".antigravity-local"
+            old.mkdir()
+            self.assertEqual(userdata.data_dir(home=d, env={}), old)
+            self.assertFalse((Path(d) / ".homeport").exists())
 
     def test_it_does_not_create_the_folder(self):
         with tempfile.TemporaryDirectory() as d:

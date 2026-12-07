@@ -124,7 +124,7 @@ class SitePage(unittest.TestCase):
             self.assertTrue((ROOT / "docs" / src.replace("diagrams/", "diagrams/")).exists(), src)
 
     def test_external_links_open_the_real_repo(self):
-        self.assertIn("https://github.com/veeresh-bikkaneti/antigravity-local", HTML)
+        self.assertIn("https://github.com/veeresh-bikkaneti/homeport", HTML)
 
     def test_limits_stay_visible(self):
         self.assertIn("What it cannot do yet", HTML)
