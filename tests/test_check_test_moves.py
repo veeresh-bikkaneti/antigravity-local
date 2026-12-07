@@ -14,10 +14,10 @@ NEW_SOURCE = "import shell\nfrom agl.app import homeport\nfrom agl.app.ports imp
 MODULES = {"run", "shell", "good", "bad", "agl", "agl.app", "agl.app.homeport", "agl.app.ports"}
 
 
-def flagged(removed, added):
+def flagged(removed, added, path="tests/test_x.py"):
     """The lines the guard objects to when one hunk swaps `removed` for `added`."""
-    diff = ["diff --git a/tests/test_x.py b/tests/test_x.py", "--- a/tests/test_x.py",
-            "+++ b/tests/test_x.py", "@@ -1 +1 @@", "-import run", "+import shell",
+    diff = [f"diff --git a/{path} b/{path}", f"--- a/{path}",
+            f"+++ b/{path}", "@@ -1 +1 @@", "-import run", "+import shell",
             "@@ -9 +9 @@", *("-" + line for line in removed), *("+" + line for line in added)]
     return check_test_moves.offenders("\n".join(diff), lambda path: NEW_SOURCE,
                                       MODULES.__contains__)[1]
@@ -70,6 +70,54 @@ class ExpectedFailureMark(unittest.TestCase):
 
     def test_a_line_that_only_mentions_the_mark_is_flagged(self):
         self.assertEqual(len(flagged(["    x = '@unittest.expectedFailure'"], [])), 1)
+
+
+class CallOnASubscript(unittest.TestCase):
+    """`args[2]` became `args[2]()` when the code began to pass a callable; the compared value stays put."""
+
+    def test_an_empty_call_on_the_same_subscript_is_fine(self):
+        self.assertEqual(flagged(["    self.assertEqual(serve.call_args.args[2], relay.WINDOW)"],
+                                 ["    self.assertEqual(serve.call_args.args[2](), relay.WINDOW)"]), [])
+
+    def test_a_changed_expected_value_is_still_flagged(self):
+        self.assertEqual(len(flagged(["    self.assertEqual(serve.call_args.args[2], relay.WINDOW)"],
+                                     ["    self.assertEqual(serve.call_args.args[2](), 0)"])), 1)
+
+    def test_a_call_with_arguments_is_still_flagged(self):
+        self.assertEqual(len(flagged(["    self.assertEqual(args[2], 5)"],
+                                     ["    self.assertEqual(args[2](1), 5)"])), 1)
+
+    def test_a_call_inside_a_string_is_still_flagged(self):
+        self.assertEqual(len(flagged(['    self.assertEqual(text, "a[0]")'],
+                                     ['    self.assertEqual(text, "a[0]()")'])), 1)
+
+    def test_taking_the_call_off_is_still_flagged(self):
+        self.assertEqual(len(flagged(["    self.assertEqual(args[2](), 5)"],
+                                     ["    self.assertEqual(args[2], 5)"])), 1)
+
+
+class HarnessScripts(unittest.TestCase):
+    """tests/e2e.py is a script, not a unittest file: a plain edit passes, a lost check does not."""
+
+    PRINT = '        print("   |", line.rstrip())'
+    ECHO = '        echo("   | " + line.rstrip())'
+
+    def test_a_plain_line_may_change_in_a_harness(self):
+        self.assertEqual(flagged([self.PRINT], [self.ECHO], path="tests/e2e.py"), [])
+
+    def test_the_same_edit_in_a_unittest_file_is_flagged(self):
+        self.assertEqual(len(flagged([self.PRINT], [self.ECHO])), 1)
+
+    def test_a_lost_assert_raise_except_or_exit_is_flagged_in_a_harness(self):
+        for line in ("    assert bases[0] != bases[1], bases", "    raise RuntimeError('x')",
+                     "    except OSError:", "    sys.exit(1)", "    fail('no')"):
+            with self.subTest(line=line):
+                self.assertEqual(len(flagged([line], [], path="tests/e2e.py")), 1)
+
+    def test_only_a_top_level_script_counts_as_a_harness(self):
+        for path in ("tests/golden/run_help.py", "tests/test_e2e.py", "tests/notes.txt"):
+            with self.subTest(path=path):
+                self.assertEqual(len(flagged(["    x = 1"], [], path=path)), 1)
 
 
 if __name__ == "__main__":

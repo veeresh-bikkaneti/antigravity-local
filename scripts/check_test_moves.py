@@ -3,7 +3,11 @@ import line, a patch()/patch.object() target line, an @unittest.expectedFailure 
 off only makes the test stricter), or a call that only followed its function to a new module
 (run.main() became shell.main(), everything else untouched, in the same hunk). Only a path that is
 a module all the way down is ignored: an object or class inside a module keeps its name.
-Added lines are free.
+Two more narrow allowances. An added line may put an empty call on a subscript that stood alone
+(`args[2]` became `args[2]()` because the code now passes a callable); the value it is compared with
+must be untouched. And in a harness script (a top-level tests/*.py whose name does not start with
+test_, such as tests/e2e.py) a removed line passes unless it holds an assert, raise, except, fail or
+sys.exit. Added lines are free.
 Usage: python scripts/check_test_moves.py BASE_REF. Exit 1 listing the offending lines.
 The diff is two-dot, BASE_REF versus the working tree, so point it at a branch point rather than a
 branch that moves while you work.
@@ -16,6 +20,11 @@ IMPORT = re.compile(r"^\s*(import\s|from\s+\S+\s+import\b)")
 # A string literal (group 1, left alone) or the dotted path in front of a called name (group 2).
 STRING_OR_CALL_PATH = re.compile(
     r"""("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(?<![\w.])((?:[A-Za-z_]\w*\.)+)(?=[A-Za-z_]\w*\()""")
+# Group 1 is a string literal (left alone); otherwise an empty call glued to a subscript: `args[2]()`.
+STRING_OR_SUBSCRIPT_CALL = re.compile(
+    r"""("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(?<=\])\(\)""")
+# What a harness line must not hold to be dropped without a word: anything that can fail the run.
+HARNESS_GUARD = re.compile(r"\b(assert|raise|except|fail|sys\.exit)\b")
 
 
 def imported_names(source):
@@ -47,6 +56,17 @@ def without_module_paths(line, names, is_module):
             return match.group(0)
         return ""
     return STRING_OR_CALL_PATH.sub(strip, line)
+
+
+def without_subscript_call(line):
+    """The line with `()` taken off a subscript (`args[2]()` reads as `args[2]`). Strings keep their text."""
+    return STRING_OR_SUBSCRIPT_CALL.sub(lambda match: match.group(1) or "", line)
+
+
+def is_harness(path):
+    """A script at the top of tests/ that is not a unittest file: tests/e2e.py."""
+    parts = Path(path).parts
+    return len(parts) == 2 and parts[0] == "tests" and path.endswith(".py") and not parts[1].startswith("test_")
 
 
 def repo_modules(base):
@@ -99,7 +119,7 @@ def modules_by_file(found, read):
 
 def unexplained(removed, added, names, is_module):
     """Removed lines of one hunk that no rule allows. Each added line can excuse only one."""
-    spare = [without_module_paths(line, names, is_module) for line in added]
+    spare = [without_subscript_call(without_module_paths(line, names, is_module)) for line in added]
     left = []
     for line in removed:
         if IMPORT.match(line) or "patch(" in line or "patch.object(" in line:
@@ -122,7 +142,10 @@ def offenders(diff, read, is_module):
     for path, removed, added in found:
         removed = [line for line in removed if line.strip()]  # blank lines carry no assertion
         checked += len(removed)
-        complaints += [f"{path}: {line}" for line in unexplained(removed, added, names[path], is_module)]
+        left = unexplained(removed, added, names[path], is_module)
+        if is_harness(path):
+            left = [line for line in left if HARNESS_GUARD.search(line)]
+        complaints += [f"{path}: {line}" for line in left]
     return checked, complaints
 
 
