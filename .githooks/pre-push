@@ -1,0 +1,41 @@
+#!/bin/sh
+# pre-push hook: run the repo gates before anything leaves this machine. No network calls.
+# CI runs the same scripts, so this just tells you sooner. Turn it on once per clone: git config core.hooksPath .githooks
+# Skip it for one push only if you really must: git push --no-verify
+LC_ALL=C
+export LC_ALL
+root=$(cd "$(dirname "$0")/.." && pwd) || exit 1
+cd "$root" || exit 1
+if [ -x ./venv/Scripts/python.exe ]; then
+    py=./venv/Scripts/python.exe
+elif [ -x ./venv/bin/python ]; then
+    py=./venv/bin/python
+elif command -v python >/dev/null 2>&1; then
+    py=python
+else
+    py=python3
+fi
+# Git calls this hook with the remote name and URL, and sends one line per ref on stdin:
+# <local ref> <local sha> <remote ref> <remote sha>. A delete has a local sha of all zeros and pushes nothing, so skip
+# the gates when every ref is a delete. A manual run has no arguments, so stdin is never read and cannot block.
+if [ "$#" -ge 2 ]; then
+    refs=0
+    pushes=0
+    while read -r _ local_sha _ _; do
+        refs=1
+        case $local_sha in *[!0]*) pushes=1 ;; esac
+    done
+    if [ "$refs" = 1 ] && [ "$pushes" = 0 ]; then
+        echo "pre-push: delete only, gates skipped"
+        exit 0
+    fi
+fi
+for gate in check_arch check_root_imports check_agents_md check_docs; do
+    echo "pre-push: $gate"
+    if ! "$py" "scripts/$gate.py"; then
+        echo "pre-push: FAILED gate $gate. Rerun it: $py scripts/$gate.py" >&2
+        exit 1
+    fi
+done
+echo "pre-push: all 4 gates passed"
+exit 0
