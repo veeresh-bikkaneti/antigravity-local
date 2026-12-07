@@ -46,7 +46,7 @@ class DocsHub(unittest.TestCase):
         self.assertIn("../docs/coding-apps.html", game)
 
     def test_readme_points_at_the_website_version(self):
-        self.assertIn("Read this guide on the website: https://veeresh-bikkaneti.github.io/antigravity-local/docs/",
+        self.assertIn("Read this guide on the website: https://veeresh-bikkaneti.github.io/homeport/docs/",
                       (ROOT / "README.md").read_text(encoding="utf-8"))
 
     def test_generated_pages_are_not_committed(self):

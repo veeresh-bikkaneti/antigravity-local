@@ -9,7 +9,7 @@ import os
 import re
 from pathlib import Path
 
-BACKUP_SUFFIX = ".bak-antigravity-local"
+BACKUP_SUFFIX = ".bak-antigravity-local"  # historical: existing backups carry this name, do not rename
 MARKER = "<!-- written by antigravity-local handoff -->"
 EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 SHELL_TOOLS = {"Bash", "PowerShell"}   # on Windows most commands run through the PowerShell tool

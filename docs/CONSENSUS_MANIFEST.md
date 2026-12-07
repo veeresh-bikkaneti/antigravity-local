@@ -71,7 +71,7 @@ Format: `{task_id, status, owner, evidence, blocker}`
 ## 5. Branch and PR queue audit
 
 - **Target Branch**: `main`
-- **Remote Tracking**: `origin/main` (`https://github.com/veeresh-bikkaneti/antigravity-local.git`)
+- **Remote Tracking**: `origin/main` (`https://github.com/veeresh-bikkaneti/homeport.git`)
 - **Queue Status**:
   - Remote dependabot branch (`origin/dependabot/npm_and_yarn/dot-agents/skills/archify/fast-uri-3.1.9`): Analyzed; diff is 0 commits against `main` (fully merged).
   - Open Branches: None.

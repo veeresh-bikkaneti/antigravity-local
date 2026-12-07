@@ -60,7 +60,7 @@ The Antigravity app and its agent window have no documented setting for a local 
 What works today:
 
 1. Open the app's built-in terminal in your project.
-2. Run `python <path>\antigravity-local\run.py --agent pi`, using the full path to where you cloned this repo.
+2. Run `python <path>\homeport\run.py --agent pi`, using the full path to where you cloned this repo.
 
 For your own SDK code, `LocalOpenAIAgentConfig(model="<tag>", base_url="http://127.0.0.1:11434/v1")` is the local option, and `LiteRTAgentConfig` is the other. This repo's code uses the first one.
 

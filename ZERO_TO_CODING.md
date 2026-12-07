@@ -123,11 +123,11 @@ The bootstrap takes about 3 minutes the first time, not counting any model downl
 
 1. Get the code:
    ```bash
-   git clone https://github.com/veeresh-bikkaneti/antigravity-local.git
+   git clone https://github.com/veeresh-bikkaneti/homeport.git
    ```
 2. Step into the folder and stay there for the rest of this guide:
    ```bash
-   cd antigravity-local
+   cd homeport
    ```
 3. Run the one-click bootstrap. First check which terminal you are in. A line that starts with `PS C:\...>` is PowerShell. A line like `C:\...>` with no `PS` is Command Prompt. Then pick the line that matches. The [Windows step-by-step guide](docs/FIRST_RUN_WINDOWS.md) shows what you should see after each step.
    - Windows, PowerShell (the line starts with `PS`):
@@ -203,7 +203,7 @@ Long tasks can outgrow the window, and that is normal. Stage 4 of 5 can offer a 
 ### Before you start: activate the virtual environment
 
 Using `run.bat`, `run.ps1` or `run.sh`? Skip this: they handle the environment for you. You only need it when you run `code_agent.py` yourself.
-Do this once per terminal window, from inside the `antigravity-local` folder. After that, plain `python` is the right command for everything below.
+Do this once per terminal window, from inside the `homeport` folder. After that, plain `python` is the right command for everything below.
 - Windows PowerShell (the line starts with `PS`): `.\venv\Scripts\Activate.ps1` (if PowerShell blocks scripts, run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` first)
 - Windows Command Prompt: `venv\Scripts\activate.bat`
 - Git Bash on Windows: `source venv/Scripts/activate`
@@ -227,7 +227,7 @@ python code_agent.py --workspace "C:\path\to\my-app"
 ============================================================================
  • Server Endpoint : http://127.0.0.1:11434/v1
  • Active Model    : qwen2.5:14b
- • Active Workspace: C:\path\to\antigravity-local\workspace
+ • Active Workspace: C:\path\to\homeport\workspace
  • Safety Policy   : policy.allow_all() (Autonomous Disk Access)
  • Memory Fabric   : AVAILABLE (/memory, /wiki)
 ============================================================================
@@ -303,7 +303,7 @@ python run.py --agent codex       # no config file at all
 python run.py --agent claude      # Claude Code on your local model, with its own config folder
 ```
 
-It asks before it installs anything (`[y/N]`, and the default is no), merges a provider entry into the agent's own config while keeping everything else you had, and starts the agent in the folder you ran it from. One catch: `run.py` lives in antigravity-local, and `run.sh` and `run.bat` always start there. Run from inside antigravity-local and the agent works in the `workspace/` folder, so it cannot wander into this repo's own files. To work on your own project, add `--workspace <path to your project>` (Windows: `run.bat --agent pi --workspace C:\path\to\project`), or run `python <path-to>/antigravity-local/run.py --agent pi` from inside your project. Every run prints the folder it picked. Just want the config? Add `--agent-config-only` and it prints the start command instead of launching.
+It asks before it installs anything (`[y/N]`, and the default is no), merges a provider entry into the agent's own config while keeping everything else you had, and starts the agent in the folder you ran it from. One catch: `run.py` lives in homeport, and `run.sh` and `run.bat` always start there. Run from inside homeport and the agent works in the `workspace/` folder, so it cannot wander into this repo's own files. To work on your own project, add `--workspace <path to your project>` (Windows: `run.bat --agent pi --workspace C:\path\to\project`), or run `python <path-to>/homeport/run.py --agent pi` from inside your project. Every run prints the folder it picked. Just want the config? Add `--agent-config-only` and it prints the start command instead of launching.
 
 One gotcha that trips almost everyone, so you are in good company: these agents want a **64k-token context window**, and Ollama starts smaller than that on most PCs. Raise it in the Ollama app's settings, or start the server with `OLLAMA_CONTEXT_LENGTH=65536 ollama serve` in bash, or `$env:OLLAMA_CONTEXT_LENGTH=65536; ollama serve` in PowerShell. Without it the agent can seem forgetful, because it is. For the built-in shell, setup's CONTEXT stage can instead make a copy of your model with the biggest window your GPU holds, with no download. The full table of agents, licenses and the Antigravity-specific caveats lives in [the README](README.md#pick-a-coding-agent).
 

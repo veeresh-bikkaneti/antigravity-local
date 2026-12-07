@@ -9,7 +9,7 @@ from agl.core import agent_config as core_config
 
 LOCAL_CONFIG_NAME = ".claude-local"
 ROUTING_VARS = ("ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY")
-COPY_MARKER = ".antigravity-local-copied"
+COPY_MARKER = ".antigravity-local-copied"  # historical: written to existing disks, do not rename
 DROP_SETTINGS_KEYS = ("env", "model", "modelSettings", "apiKeyHelper")
 MODEL_ALIASES = {"default", "best", "sonnet", "opus", "haiku", "opusplan", "sonnet[1m]", "opus[1m]"}
 INHERITED_AUTH_VARS = ("CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_OAUTH_REFRESH_TOKEN", "CLAUDE_CODE_OAUTH_SCOPES")

@@ -1,6 +1,8 @@
 # Homeport (open-source edition)
 
-Read this guide on the website: https://veeresh-bikkaneti.github.io/antigravity-local/docs/
+Previously named `antigravity-local`.
+
+Read this guide on the website: https://veeresh-bikkaneti.github.io/homeport/docs/
 
 > **From zero to coding with one bootstrapped command and a setup wizard.**
 >
@@ -12,11 +14,11 @@ Read this guide on the website: https://veeresh-bikkaneti.github.io/antigravity-
 
 > Run fully autonomous, private AI agents on your local machine using the official Google Antigravity SDK (`google-antigravity`) connected to local models (Ollama, LM Studio, vLLM) or Google's open-source Research AI Harness. No cloud lock-in, no API fees.
 >
-> Prefer a guided tour? The [project site](https://veeresh-bikkaneti.github.io/antigravity-local/) walks through each step beside a drawing of your machine, with the architecture diagrams.
+> Prefer a guided tour? The [project site](https://veeresh-bikkaneti.github.io/homeport/) walks through each step beside a drawing of your machine, with the architecture diagrams.
 >
-> Prefer to play it? [Play the zero-to-coding game](https://veeresh-bikkaneti.github.io/antigravity-local/game/) - a side-scroller that walks the same ten stops, from `run.bat` to Hello World in the editor. It is a walkthrough, not a substitute for running the setup yourself.
+> Prefer to play it? [Play the zero-to-coding game](https://veeresh-bikkaneti.github.io/homeport/game/) - a side-scroller that walks the same ten stops, from `run.bat` to Hello World in the editor. It is a walkthrough, not a substitute for running the setup yourself.
 >
-> Prefer to watch? [Watch the live first run](https://veeresh-bikkaneti.github.io/antigravity-local/#watch) on the site, or [open the MP4](site/public/media/brag.mp4): two live films. The first is the setup, about seventy seconds, from the clone through .\run.bat to one real file at the You > prompt. The second, site/public/media/walk.mp4, walks the Homeport page once the server is up.
+> Prefer to watch? [Watch the live first run](https://veeresh-bikkaneti.github.io/homeport/#watch) on the site, or [open the MP4](site/public/media/brag.mp4): two live films. The first is the setup, about seventy seconds, from the clone through .\run.bat to one real file at the You > prompt. The second, site/public/media/walk.mp4, walks the Homeport page once the server is up.
 >
 > For an end-to-end developer guide with real-world project recipes and the Python SDK handbook, read [ZERO_TO_CODING.md](ZERO_TO_CODING.md).
 
@@ -41,23 +43,23 @@ PowerShell needs the `.\` to run a program from the current folder; Command Prom
 
 ### Windows, Command Prompt:
 ```cmd
-git clone https://github.com/veeresh-bikkaneti/antigravity-local.git
-cd antigravity-local
+git clone https://github.com/veeresh-bikkaneti/homeport.git
+cd homeport
 run.bat
 ```
 
 ### Windows, PowerShell:
 ```powershell
-git clone https://github.com/veeresh-bikkaneti/antigravity-local.git
-cd antigravity-local
+git clone https://github.com/veeresh-bikkaneti/homeport.git
+cd homeport
 .\run.bat
 ```
 *(Or in PowerShell: `.\run.ps1` or `python run.py`)*
 
 ### macOS / Linux:
 ```bash
-git clone https://github.com/veeresh-bikkaneti/antigravity-local.git
-cd antigravity-local
+git clone https://github.com/veeresh-bikkaneti/homeport.git
+cd homeport
 chmod +x run.sh && ./run.sh
 ```
 *(Or: `python3 run.py`)*
@@ -87,7 +89,7 @@ chmod +x run.sh && ./run.sh
 - When more than one installed model can do the job, the pick goes in this order: it fits your PC, it has not failed a probe, it has tools (a confirmed `tools` beats a guessed `tools?`), it is a big model (a known size under 4 GB ranks below any bigger or unknown one), it is installed, it passed a probe, it is newer, and only then does the old name score break a tie.
 - A model with no capabilities data (an old Ollama) is treated like a guess, never like "no tools".
 
-**See for yourself with `python run.py --probe [model]`.** It hands the model a throw-away folder with a random marker in `seed.md`, two tools (`read_file`, `write_file`), and asks it to copy the marker into `output.md`. A plain-text imitation of a tool call counts as a fail. The result goes into `~/.antigravity-local/ledger.jsonl`, one line per run, newest wins. A model that failed ranks below models you have not tried yet, and it is only a warning: you can still pick it. It also prints how fast the model ran, and says "slow on this PC" under 5 tokens a second. Set `ANTIGRAVITY_LOCAL_HOME` to keep the ledger and the Hugging Face cache somewhere else.
+**See for yourself with `python run.py --probe [model]`.** It hands the model a throw-away folder with a random marker in `seed.md`, two tools (`read_file`, `write_file`), and asks it to copy the marker into `output.md`. A plain-text imitation of a tool call counts as a fail. The result goes into `~/.homeport/ledger.jsonl`, one line per run, newest wins. A model that failed ranks below models you have not tried yet, and it is only a warning: you can still pick it. It also prints how fast the model ran, and says "slow on this PC" under 5 tokens a second. Set `HOMEPORT_HOME` (the older `ANTIGRAVITY_LOCAL_HOME` still works) to keep the ledger and the Hugging Face cache somewhere else.
 
 **Searching Hugging Face.** Pick the Hugging Face row and type words instead of a tag (for example `fast coder`) to see the most downloaded GGUF models with their badges. Pick one and it goes through the same quant picker and `Download? [y/N]` gate as a typed tag. Answers are cached for 24 hours, a busy Hub (HTTP 429) is waited out politely, and offline you get one warning line and your installed and curated models. `HF_TOKEN` is used only if it is already in your environment, and is never written anywhere. Picture, video and sound models get their own menu section: on a Mac, Ollama can run `x/z-image-turbo` and `x/flux2-klein` (the 9B Klein is non-commercial); elsewhere we list Hugging Face repos and tell you they need a separate runtime. `--scan-library` also lists models read off ollama.com/library. That page is HTML with no stable markup, so treat it as fragile.
 
@@ -203,7 +205,7 @@ When setup finishes, LEVEL CLEAR lists Model, Agent, Context, Log, and Next. Con
 
 ## Play the setup as a game
 
-[Play the zero-to-coding game](https://veeresh-bikkaneti.github.io/antigravity-local/game/) on the project site. It is a side-scrolling walkthrough of the same setup, in ten stops in order:
+[Play the zero-to-coding game](https://veeresh-bikkaneti.github.io/homeport/game/) on the project site. It is a side-scrolling walkthrough of the same setup, in ten stops in order:
 
 1. **Install Python, Git and Ollama**: install Python, Git and Ollama → check the version → the engine is in
 2. **Clone and run the bootstrap**: clone the repo → run.bat spins the wheel → it runs stops 3 to 9, you answer the model menu
@@ -237,11 +239,11 @@ First run builds its own virtualenv and installs dependencies, so grab a coffee.
 
 **Path B: run the Docker image (nothing installed on your machine):**
 ```bash
-docker build -t antigravity-local .      # works today
-docker run -d --rm -p 127.0.0.1::8000 --name ag antigravity-local
+docker build -t homeport .      # works today
+docker run -d --rm -p 127.0.0.1::8000 --name ag homeport
 docker port ag 8000            # shows the random host port, e.g. 127.0.0.1:54921
 ```
-`127.0.0.1::8000` means "any free host port, reachable only from this machine". Open the printed address in your browser. Locked-down setups work too: a forced user id (`--user 12345:12345`) and a read-only filesystem (`--read-only --tmpfs /app/.memory`, which keeps the search index in memory). `python tests/e2e.py docker` tests both. Want to skip the build? The image is public on GitHub's container registry. Run `docker pull ghcr.io/veeresh-bikkaneti/antigravity-local:latest`, then use `ghcr.io/veeresh-bikkaneti/antigravity-local:latest` in place of `antigravity-local` in the `docker run` command above.
+`127.0.0.1::8000` means "any free host port, reachable only from this machine". Open the printed address in your browser. Locked-down setups work too: a forced user id (`--user 12345:12345`) and a read-only filesystem (`--read-only --tmpfs /app/.memory`, which keeps the search index in memory). `python tests/e2e.py docker` tests both. Want to skip the build? The image is public on GitHub's container registry. Run `docker pull ghcr.io/veeresh-bikkaneti/homeport:latest`, then use `ghcr.io/veeresh-bikkaneti/homeport:latest` in place of `homeport` in the `docker run` command above. (Before the repo rename this published as `ghcr.io/veeresh-bikkaneti/antigravity-local`; if you pulled that, pull again under the new name.)
 
 | URL | What you get |
 | :--- | :--- |
@@ -263,7 +265,7 @@ Everything you start has an off switch, and everything it leaves behind is safe 
 | What you started | How to stop it | What it leaves behind | Remove that with |
 | :--- | :--- | :--- | :--- |
 | Local server (`run.py --serve`) | `Ctrl+C` in its terminal | `venv/` and `.memory/` (search index, about 1 MB). Both rebuild themselves next run. | PowerShell: `Remove-Item -Recurse -Force venv, .memory`. macOS/Linux/Git Bash: `rm -rf venv .memory` |
-| Docker container | `docker stop ag` (it was started with `--rm`, so it deletes itself) | The image | `docker rmi antigravity-local` |
+| Docker container | `docker stop ag` (it was started with `--rm`, so it deletes itself) | The image | `docker rmi homeport` |
 | `tests/e2e.py local` / `docker` | Nothing, they clean up after themselves | Nothing. Their servers, containers, images and temp folders are removed | n/a |
 | Archify global install | n/a | A global `archify` command | `npm uninstall -g archify` |
 
@@ -279,7 +281,7 @@ Ollama holds the model. Every tool below just knocks on its door at `http://127.
 
 ### Pick a coding agent
 
-Want something sturdier than the built-in shell? One command sets up a terminal coding agent that already knows about your local model. It installs the agent only if you say yes, adds an Ollama entry to the agent's own config without touching anything else in it, and starts it in your project. Run it from inside your project and the agent works in that folder. Run it from inside antigravity-local, or through `run.sh` or `run.bat` (they always start there), and it works in this repo's `workspace/` folder instead, so a new agent never starts out editing our own files. Aim it anywhere with `--workspace`. Every run prints one line that names the folder the agent will use.
+Want something sturdier than the built-in shell? One command sets up a terminal coding agent that already knows about your local model. It installs the agent only if you say yes, adds an Ollama entry to the agent's own config without touching anything else in it, and starts it in your project. Run it from inside your project and the agent works in that folder. Run it from inside homeport, or through `run.sh` or `run.bat` (they always start there), and it works in this repo's `workspace/` folder instead, so a new agent never starts out editing our own files. Aim it anywhere with `--workspace`. Every run prints one line that names the folder the agent will use.
 
 ```bash
 python run.py --agent pi          # or opencode, or codex (Claude Code has its own section below)
@@ -413,7 +415,7 @@ python run.py --agent pi --continue-local   # start a local agent on the task (p
   ```
   Then `litellm --config config.yaml --port 4000` and `export GOOGLE_GEMINI_BASE_URL=http://localhost:4000`. Treat it as a science project, not a setup.
 - **Skip the patches that inject other models into the desktop app.** They edit the app's own files, they break on every update, and we have seen reports of Google cutting off accounts that connected third-party agents to its backend. We do not ship or recommend them.
-- **What works today inside Antigravity (or any VS Code-style editor):** open your project, open the built-in terminal, and run `python <path-to>/antigravity-local/run.py --agent pi` (or `opencode`), using the full path to wherever you cloned this repo. `run.py` lives in antigravity-local, not in your project, so a bare `python run.py` would not be found there. The launcher route works too: `./run.sh --agent pi --workspace <your project>` on macOS and Linux, or `run.bat --agent pi --workspace C:\path\to\project` on Windows. No venv activation is needed, because `run.py` sets itself up. The agent edits the files in the folder the terminal is in, so new files show up in the editor as they appear. Prefer the SDK shell? `python code_agent.py --workspace .` still works.
+- **What works today inside Antigravity (or any VS Code-style editor):** open your project, open the built-in terminal, and run `python <path-to>/homeport/run.py --agent pi` (or `opencode`), using the full path to wherever you cloned this repo. `run.py` lives in homeport, not in your project, so a bare `python run.py` would not be found there. The launcher route works too: `./run.sh --agent pi --workspace <your project>` on macOS and Linux, or `run.bat --agent pi --workspace C:\path\to\project` on Windows. No venv activation is needed, because `run.py` sets itself up. The agent edits the files in the folder the terminal is in, so new files show up in the editor as they appear. Prefer the SDK shell? `python code_agent.py --workspace .` still works.
 
 ### VS Code
 Four ways, easiest first. All of them use the same Ollama on `http://127.0.0.1:11434`.
@@ -571,8 +573,8 @@ If you prefer to configure each component step-by-step rather than using the 1-c
 ### Step 3: clone the repository & 1-command setup
 
 ```bash
-git clone https://github.com/veeresh-bikkaneti/antigravity-local.git
-cd antigravity-local
+git clone https://github.com/veeresh-bikkaneti/homeport.git
+cd homeport
 ```
 
 #### Option A: 1-click automated setup (recommended)
@@ -659,7 +661,7 @@ python code_agent.py --model qwen2.5-coder:7b
 ## Project structure
 
 ```
-antigravity-local/
+homeport/
 ├── run.py                    # ⚡ 1-Command Plug & Play auto-bootstrap orchestrator
 ├── run.bat                   # 1-Click launcher for Windows
 ├── run.sh                    # 1-Command launcher for macOS & Linux
@@ -1101,10 +1103,10 @@ The SDK detects your custom binary on startup and routes all agent operations th
 These projects and workflows shaped this one:
 
 - [GStack by Garry Tan](https://github.com/garrytan/gstack): Inspired the multi-perspective review habit (`/plan-eng-review`, `plan-design-review`, `design-consultation`) we use to pressure-test blast radius, reduce developer cognitive load, and keep terminal and visual hierarchy strict.
-- [P-Stack](https://github.com/veeresh-bikkaneti/antigravity-local): Provided the methods we used for architecture (`/architect`), 5-run benchmarking (`/benchmark-checklist`), and adversarial stress-testing (`/interrogate`).
+- [P-Stack](https://github.com/veeresh-bikkaneti/homeport): Provided the methods we used for architecture (`/architect`), 5-run benchmarking (`/benchmark-checklist`), and adversarial stress-testing (`/interrogate`).
 - [Google Antigravity SDK](https://github.com/google/antigravity): The SDK this repo builds on. It provides the agent loop, the local harness connection over WebSockets, and the safety policies.
 - [Ollama](https://ollama.com): Runs the local open-weights models and offloads layers between GPU VRAM and host RAM.
-- [Graphify](https://github.com/veeresh-bikkaneti/antigravity-local): Builds the AST code knowledge graph and call graph deterministically, without spending tokens.
+- [Graphify](https://github.com/veeresh-bikkaneti/homeport): Builds the AST code knowledge graph and call graph deterministically, without spending tokens.
 - [Archify](https://github.com/tt-a1i/archify): Generates the standalone HTML architecture and lifecycle diagrams with live signal tracing.
 
 ### Technical deep-dives & formal specifications

@@ -20,7 +20,7 @@ AGENTS = ("pi", "opencode", "codex", "claude")
 PACKAGES = {"pi": "@earendil-works/pi-coding-agent", "opencode": "opencode-ai", "codex": "@openai/codex"}
 NODE_DOWNLOAD = "https://nodejs.org/en/download"
 PI_NODE_MIN = (22, 19)
-BACKUP_SUFFIX = ".bak-antigravity-local"
+BACKUP_SUFFIX = ".bak-antigravity-local"  # historical: existing backups carry this name, do not rename
 OPENCODE_SCHEMA = "https://opencode.ai/config.json"
 CONTINUE_PROMPT = ("Read HANDOFF.md and AGENTS.md, then continue the task. Check git state before editing. "
                    "Update HANDOFF.md before you stop. "
@@ -135,7 +135,7 @@ def resolve_workspace(arg, cwd, project_dir, *, mkdir, out=print):
 
     --workspace wins. With no flag it is the folder the command was run from, except inside this repo's own
     folder (run.sh and run.bat always cd there first): then it is <repo>/workspace, the same folder the SDK shell
-    uses, so a new agent cannot start out editing antigravity-local itself.
+    uses, so a new agent cannot start out editing homeport itself.
     """
     if arg:
         path = Path(arg).expanduser()
@@ -151,7 +151,7 @@ def resolve_workspace(arg, cwd, project_dir, *, mkdir, out=print):
     if core_config.same_folder(here, project_dir):
         path = Path(project_dir).resolve() / "workspace"
         mkdir(path)
-        out(f"       Folder   : {path} (you ran this inside antigravity-local, so the agent works in its "
+        out(f"       Folder   : {path} (you ran this inside homeport, so the agent works in its "
             "workspace/ folder and not on this repo's own files. To use your own project, add "
             "--workspace <path to your project>)")
         return str(path)

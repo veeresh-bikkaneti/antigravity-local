@@ -19,7 +19,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-IMAGE = f"antigravity-local:e2e-{os.getpid()}"  # unique per run, removed in docker()'s finally
+IMAGE = f"homeport:e2e-{os.getpid()}"  # unique per run, removed in docker()'s finally
 
 
 def get(url):

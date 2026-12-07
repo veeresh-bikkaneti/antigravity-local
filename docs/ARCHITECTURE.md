@@ -1,6 +1,6 @@
 # System Architecture & Technical Specifications
 
-This document explains how Homeport (`antigravity-local`) is built. It covers the component boundaries and the hardware offload strategy, then shows how we cut the SDK loose from Google Cloud.
+This document explains how Homeport (`homeport`) is built. It covers the component boundaries and the hardware offload strategy, then shows how we cut the SDK loose from Google Cloud.
 
 > Interactive visualization. Open the standalone Archify diagram in your browser:
 > [Interactive System Topology Diagram (HTML)](diagrams/system-topology.html) *(dark/light themes, live motion, pan/zoom, and a component inspector)*

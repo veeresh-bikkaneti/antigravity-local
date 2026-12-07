@@ -9,7 +9,7 @@ import { Marked } from "marked";
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../..");
 const outDir = resolve(here, "../docs");
-const REPO = "https://github.com/veeresh-bikkaneti/antigravity-local";
+const REPO = "https://github.com/veeresh-bikkaneti/homeport";
 
 export const PAGES = [
   { src: "README.md", out: "index.html", title: "Full guide", blurb: "Everything in the README, rendered from the markdown at build time." },

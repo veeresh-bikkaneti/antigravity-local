@@ -99,7 +99,7 @@ def read_hook_stdin(stdin, wait=None):
     return data if isinstance(data, dict) else {}
 
 
-MARKER = "<!-- written by antigravity-local handoff -->"
+MARKER = "<!-- written by antigravity-local handoff -->"  # historical: old handoff files carry it, do not rename
 
 
 def ensure_ignored(repo, git_run=None, out=print):  # stays here: this module's own shell

@@ -1,4 +1,4 @@
-"""A small fail ledger: what a live probe said about each model on this PC, kept in ~/.antigravity-local/ledger.jsonl.
+"""A small fail ledger: what a live probe said about each model on this PC, kept in ~/.homeport/ledger.jsonl.
 
 Append-only, one compact JSON object per line. A model's LATEST entry decides: no entry is "unproven", which ranks above
 "fail". It warns and never refuses, and a write that fails only warns, so the ledger can never stop a run.
