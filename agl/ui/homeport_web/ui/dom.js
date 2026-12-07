@@ -1,9 +1,9 @@
 // Tiny DOM helpers. Components import only this file.
 // Data goes in with textContent and setAttribute. Markup is never built from strings.
 
-// createElementNS needs this namespace id. It is joined from two pieces so the source
-// holds no literal web address. A browser never fetches it.
-const SVG_NS = "http" + "://www.w3.org/2000/svg";
+// createElementNS needs this namespace id. It is an identifier, not an address: a browser
+// never fetches it. The URL gate in the tests allowlists the two w3.org namespace constants.
+const SVG_NS = "http://www.w3.org/2000/svg";
 
 export function $(id) {
   return document.getElementById(id);

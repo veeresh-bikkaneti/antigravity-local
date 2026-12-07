@@ -22,6 +22,7 @@ EXPECTED_FILES = [
     "ui/dom.js",
     "components/status.js",
     "components/island.js",
+    "scene/island-view.js",
     "components/path.js",
     "components/budget.js",
     "components/needs.js",
@@ -78,6 +79,10 @@ class HomeportWebTests(unittest.TestCase):
         hits = []
         for path in assets():
             text = read(path)
+            # The two w3.org namespace ids are identifiers, not addresses, and a browser
+            # never fetches them: three.js ships the xhtml one and dom.js needs the svg one.
+            # Stripping the exact constants keeps any other external URL a failure.
+            text = text.replace("http://www.w3.org/1999/xhtml", "").replace("http://www.w3.org/2000/svg", "")
             if re.search(r"https?://", text) or re.search(r"""["'(]//[\w.-]""", text):
                 hits.append(path.relative_to(WEB).as_posix())
         self.assertEqual(hits, [])

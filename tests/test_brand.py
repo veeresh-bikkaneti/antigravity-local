@@ -85,7 +85,10 @@ class Logo(unittest.TestCase):
     def test_the_command_center_loads_nothing_from_outside(self):
         for path in WEB.rglob("*"):
             if path.suffix in (".html", ".css", ".js"):
+                # The xhtml string is the other XML namespace id: three.js ships it, a browser
+                # never fetches it. Anything else external still fails the regex below.
                 text = path.read_text(encoding="utf-8").replace("http://www.w3.org/2000/svg", "")
+                text = text.replace("http://www.w3.org/1999/xhtml", "")
                 self.assertNotRegex(text, r"https?://|(?:src|href)=\"//|url\(\s*['\"]?//", path.name)
 
 
