@@ -45,7 +45,7 @@ def _route(method, path, data, store, model_call):
         return 201, {"persona": persona}
     if path == "/api/chat" and method == "POST":
         chunks = list(chat_app.stream_chat(store, model_call, data.get("persona_id", ""), data.get("message", "")))
-        return 200, {"reply": "".join(chunks), "chunks": chunks}
+        return 200, {"reply": "".join(chunks)}  # the page reads one reply; no chunk list goes back
     if path == "/api/chat/reset" and method == "POST":
         store.hard_reset(data.get("persona_id", ""), confirm=data.get("confirm") is True)
         return 200, {"reset": data.get("persona_id", "")}

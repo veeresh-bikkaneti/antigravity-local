@@ -173,6 +173,85 @@ class TestChatHandler(unittest.TestCase):
             self.assertEqual(payload["reply"], "yo")
 
 
+class TestHttpPersonaRoutes(unittest.TestCase):
+    """Reset, delete, update and detail through the HTTP layer, each touching one persona only."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.store = PersonaStore(self.tmp.name)
+        self.a = self.store.create("A", system_prompt="a-prompt", model="m1")
+        self.b = self.store.create("B", system_prompt="b-prompt", model="m2")
+        for pid, text in ((self.a["id"], "a"), (self.b["id"], "b")):
+            self.store.append_history(pid, "user", text + "-msg")
+            self.store.add_fact(pid, text + "-fact")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _call(self, method, path, data=None):
+        body = None if data is None else json.dumps(data).encode()
+        return http_layer.handle(method, path, body, store=self.store, model_call=lambda r: "")
+
+    def test_reset_without_confirm_is_refused_and_changes_nothing(self):
+        before = _snapshot_tree(Path(self.tmp.name))
+        status, _ = self._call("POST", "/api/chat/reset", {"persona_id": self.a["id"]})
+        self.assertEqual(status, 400)
+        self.assertEqual(_snapshot_tree(Path(self.tmp.name)), before)
+
+    def test_reset_with_confirm_clears_only_that_personas_history_and_facts(self):
+        b_before = _snapshot_tree(Path(self.tmp.name) / self.b["id"])
+        status, payload = self._call("POST", "/api/chat/reset", {"persona_id": self.a["id"], "confirm": True})
+        self.assertEqual((status, payload), (200, {"reset": self.a["id"]}))
+        self.assertEqual(self.store.history(self.a["id"]), [])
+        self.assertEqual(self.store.facts(self.a["id"]), [])
+        self.assertEqual(self.store.get(self.a["id"])["system_prompt"], "a-prompt")  # the persona itself survives
+        self.assertEqual(_snapshot_tree(Path(self.tmp.name) / self.b["id"]), b_before)
+
+    def test_reset_with_confirm_as_a_truthy_string_is_refused(self):
+        status, _ = self._call("POST", "/api/chat/reset", {"persona_id": self.a["id"], "confirm": "yes"})
+        self.assertEqual(status, 400)
+        self.assertEqual(len(self.store.history(self.a["id"])), 1)
+
+    def test_get_detail_returns_persona_history_and_facts(self):
+        status, payload = self._call("GET", f"/api/chat/personas/{self.a['id']}")
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["persona"]["name"], "A")
+        self.assertEqual([r["content"] for r in payload["history"]], ["a-msg"])
+        self.assertEqual(payload["facts"], ["a-fact"])
+
+    def test_update_changes_name_prompt_and_model_and_nothing_else(self):
+        status, payload = self._call("POST", f"/api/chat/personas/{self.a['id']}",
+                                     {"name": "Mother", "system_prompt": "Be warm", "model": "m3"})
+        self.assertEqual(status, 200)
+        self.assertEqual((payload["persona"]["name"], payload["persona"]["system_prompt"], payload["persona"]["model"]),
+                         ("Mother", "Be warm", "m3"))
+        self.assertEqual(self.store.get(self.a["id"])["model"], "m3")
+        self.assertEqual(self.store.get(self.b["id"])["name"], "B")
+
+    def test_delete_removes_only_that_persona(self):
+        b_before = _snapshot_tree(Path(self.tmp.name) / self.b["id"])
+        status, payload = self._call("POST", f"/api/chat/personas/{self.a['id']}", {"action": "delete"})
+        self.assertEqual((status, payload), (200, {"deleted": self.a["id"]}))
+        self.assertEqual([p["id"] for p in self.store.list()], [self.b["id"]])
+        self.assertEqual(self._call("GET", f"/api/chat/personas/{self.a['id']}")[0], 404)
+        self.assertEqual(_snapshot_tree(Path(self.tmp.name) / self.b["id"]), b_before)
+
+    def test_update_or_delete_of_a_missing_persona_is_404(self):
+        self.assertEqual(self._call("POST", "/api/chat/personas/no-such", {"name": "x"})[0], 404)
+        self.assertEqual(self._call("POST", "/api/chat/personas/no-such", {"action": "delete"})[0], 404)
+
+
+class TestChatResponseShape(unittest.TestCase):
+    def test_chat_reply_is_one_field_the_ui_reads(self):
+        with tempfile.TemporaryDirectory() as d:
+            store = PersonaStore(d)
+            a = store.create("A")
+            status, payload = http_layer.handle(
+                "POST", "/api/chat", json.dumps({"persona_id": a["id"], "message": "hey"}).encode(),
+                store=store, model_call=lambda req: iter(["y", "o"]))
+            self.assertEqual((status, payload), (200, {"reply": "yo"}))
+
+
 FAKE_STORAGE_PATH = "/fake-test-root/persona-x/history.json"  # fake fixture path, never a real one
 
 
