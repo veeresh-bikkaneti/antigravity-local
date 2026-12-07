@@ -1,23 +1,26 @@
-"""Build the Homeport island in 3D with Blender: a storybook little world where data comes in and goes out.
+"""Build the Homeport island in 3D with Blender: a storybook little world where the mail comes in and goes out.
 
 Run headless from the repo root (no window pops up):
     blender -b --factory-startup --python-exit-code 1 --python assets/island/build_island.py
-Quick look while tuning (a few still frames of the loop, no video, no .glb):
+Quick look while tuning (a few still frames across the story, no video, no .glb):
     blender -b --factory-startup --python-exit-code 1 --python assets/island/build_island.py -- --peek
 
 It is the picture on the Homeport page (agl/ui/homeport_web/components/island.js), stood up and given the
 movie treatment: fat friendly shapes, a swoopy roof, golden-hour light with a cool rim, a little depth of field.
 Nothing has a sharp corner: boxes get a bevel and blobs get a subdivision.
 
-The motion is the point. Homeport is a door for data, so the island shows it. Glowing blue parcels sail in from
-the sea, hop along the jetty and the path, and drop into the mailbox (its flag pops up). The round window then
-pulses, because the house is thinking. Amber orbs leave through the chimney, swirl up and drift into a cloud.
-Four parcels are in flight, a quarter of a loop apart, so the loop never looks empty. It is 8 seconds, and the
-last frame leads straight back into the first.
+Homeport is a door for data, so the island tells that as a little story (16 seconds, and the last frame leads
+straight back to the first):
+  * IN     A mailman sails up in a boat, walks the jetty and the path with a letter, and posts it in the mailbox.
+           The mailbox flag pops up.
+  * THINK  The resident opens the door, collects the letter and reads it. A thought bubble pops up with a gear
+           that turns and a lightbulb that flickers, then flashes: an idea! The resident hops.
+  * OUT    The resident writes a reply and posts it. The mailman collects it, tips his cap, walks back to the
+           boat and sails away with it.
 
-Axes: Z is up, the camera looks toward +Y, and the house faces the camera (-Y).
+Axes: Z is up, the camera looks toward +Y, and the house faces the camera (-Y). People face -Y at rest.
 Writes: assets/island/renders/island-day.png, island-night.png, island-day-transparent.png, island-loop.mp4
-(all git-ignored) and assets/island/island.glb (day palette, modifiers applied, with the whole loop animated).
+(all git-ignored) and assets/island/island.glb (day palette, modifiers applied, the whole story as one clip).
 """
 import math
 import random
@@ -33,9 +36,10 @@ RENDERS = HERE / "renders"
 GLB = HERE / "island.glb"
 V = Vector
 FPS = 24
-LOOP = 192  # frames: 8 seconds, and the last frame flows back into the first
+LOOP = 384  # frames: 16 seconds, and the last frame flows back into the first
 WIDE, HIGH = 1600, 900  # stills, the same 16:9 shape as the 2D scene
 VIDEO_WIDE, VIDEO_HIGH = 1280, 720
+HERO = int(0.51 * LOOP) + 1  # the still frame: everyone is out, the boat is docked and the thought bubble is up
 
 # Page token colors (styles/tokens.css) for the things the page draws; the rest are storybook extras.
 # Light value first, dark value second.
@@ -48,15 +52,16 @@ PALETTE = {
     "leaf": ("4fa35c", "1d4d33"), "trunk": ("8a5a36", "4b321f"), "pink": ("ff7fa8", "b0506c"),
     "gold": ("f2c14e", "c2933a"), "mail": ("d6453a", "8a2c26"), "foam": ("f6fbf8", "a9c3bf"),
     "cloud": ("ffffff", "6c8c99"), "stone": ("c9c3b4", "6f6f68"), "star": ("fff6d8", "fff6d8"),
-    "parcel": ("5ad1ff", "5ad1ff"), "orb": ("ffc24d", "ffc24d"),
-    "halo_in": ("5ad1ff", "5ad1ff"), "halo_out": ("ffc24d", "ffc24d"),
+    "skin": ("f1c9a5", "b8957b"), "uniform": ("3b6fb6", "27456f"), "cap": ("f2c14e", "b8913a"),
+    "sweater": ("e0883a", "99562a"), "hair": ("5a3a22", "3a2616"), "eye": ("ffffff", "e8e8e8"),
+    "pupil": ("1d1d24", "1d1d24"), "cheek": ("f08f8f", "a85a5a"), "mouth": ("9b3b3b", "7a2e2e"),
+    "letter": ("fffdf5", "d9d6c8"), "bag": ("8a5a36", "5a3a24"), "pants": ("5b4a8a", "3a2f5a"),
+    "gear": ("9aa3a8", "7a8388"), "bubble": ("ffffff", "9fb4bf"), "smoke": ("f4f1ea", "8a9a9d"),
+    "bulb": ("ffe27a", "ffe27a"), "spark": ("ffd24a", "ffd24a"),
 }
 GLOW = {  # emission strength: day, night
-    "glass": (1.5, 14.0), "lantern": (1.2, 10.0), "parcel": (3.2, 5.0), "orb": (3.2, 5.0), "halo_in": (1.4, 2.4), "halo_out": (1.4, 2.4),
-    "star": (6.0, 6.0),
+    "glass": (1.5, 14.0), "lantern": (1.2, 10.0), "bulb": (0.6, 6.0), "spark": (4.0, 6.0), "star": (6.0, 6.0),
 }
-SOFT_GLOW = ("halo_in", "halo_out")  # see-through glow shells
-GLASSY = ("sea",)
 MATS = {}
 
 
@@ -90,40 +95,43 @@ def paint(name, rough=0.6, soft=0.0):
 
 
 def recolor(night):
-    for name, (mat, node) in MATS.items():
+    for name, (_, node) in MATS.items():
         r, g, b = rgb(PALETTE[name][1 if night else 0])
         node.inputs["Base Color"].default_value = (r, g, b, 1)
         if name in GLOW:
             node.inputs["Emission Color"].default_value = (r, g, b, 1)
             node.inputs["Emission Strength"].default_value = GLOW[name][1 if night else 0]
-        if name in SOFT_GLOW:
-            node.inputs["Base Color"].default_value = (0, 0, 0, 1)
-            node.inputs["Alpha"].default_value = 0.2
     MATS["sea"][1].inputs["Roughness"].default_value = 0.4 if night else 0.3
 
 
 def make_materials():
     flat = {"sea": 0.3, "slab": 0.3, "door": 0.6, "hull": 0.5, "sail": 0.8, "frame": 0.6, "wood": 0.7, "roof": 0.5,
-            "gold": 0.3, "mail": 0.45, "foam": 0.5, "stone": 0.8, "rock": 0.85, "star": 0.5, "trunk": 0.8}
-    cushy = {"hill": 0.8, "sand": 0.9, "wall": 0.65, "bush": 0.85, "leaf": 0.8, "cloud": 0.9, "pink": 0.6}
+            "gold": 0.3, "mail": 0.45, "foam": 0.5, "stone": 0.8, "rock": 0.85, "star": 0.5, "trunk": 0.8,
+            "uniform": 0.7, "cap": 0.6, "sweater": 0.8, "hair": 0.7, "eye": 0.2, "pupil": 0.15, "cheek": 0.7,
+            "mouth": 0.5, "letter": 0.8, "bag": 0.7, "pants": 0.7, "gear": 0.4, "bubble": 0.5, "smoke": 0.9}
+    cushy = {"hill": 0.8, "sand": 0.9, "wall": 0.65, "bush": 0.85, "leaf": 0.8, "cloud": 0.9, "pink": 0.6, "skin": 0.6}
     for name, rough in flat.items():
         paint(name, rough)
     for name, rough in cushy.items():
         paint(name, rough, soft=0.18)
-    for name in ("glass", "lantern", "parcel", "orb", "halo_in", "halo_out"):
+    for name in ("glass", "lantern", "bulb", "spark"):
         paint(name, 0.2)
-    for name in SOFT_GLOW:
-        mat, node = MATS[name]
-        node.inputs["Roughness"].default_value = 1.0
-        if "Specular IOR Level" in node.inputs:
-            node.inputs["Specular IOR Level"].default_value = 0.0
-        if hasattr(mat, "surface_render_method"):
-            mat.surface_render_method = "BLENDED"
     recolor(False)
 
 
 # ---------------------------------------------------------------- shapes
-def put(name, bm, mat, loc=(0, 0, 0), rot=(0, 0, 0), bevel=0.0, segs=4, soft=0, scale=(1, 1, 1)):
+def empty(name, loc=(0, 0, 0), parent=None):
+    """An invisible pivot: parts hang off it, and it is what moves, turns and swings."""
+    obj = bpy.data.objects.new(name, None)
+    obj.empty_display_size = 0.1
+    bpy.context.scene.collection.objects.link(obj)
+    obj.location = loc
+    if parent:
+        obj.parent = parent
+    return obj
+
+
+def put(name, bm, mat, loc=(0, 0, 0), rot=(0, 0, 0), bevel=0.0, segs=4, soft=0, scale=(1, 1, 1), parent=None):
     """Turn a bmesh into an object. Bevel rounds the edges, soft subdivides the whole blob."""
     mesh = bpy.data.meshes.new(name)
     bm.to_mesh(mesh)
@@ -131,6 +139,8 @@ def put(name, bm, mat, loc=(0, 0, 0), rot=(0, 0, 0), bevel=0.0, segs=4, soft=0, 
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.objects.link(obj)
     obj.location, obj.rotation_euler, obj.scale = loc, rot, scale
+    if parent:
+        obj.parent = parent
     obj.data.materials.append(MATS[mat][0])
     mesh.shade_smooth()
     if bevel:
@@ -237,6 +247,19 @@ def hill_z(x, y):
     return HILL[2] * math.sqrt(t) if t > 0 else 0.0
 
 
+def ground(x, y):
+    """How high the ground is under a pair of feet: jetty boards, boat deck, sand, lawn or doorstep."""
+    if abs(x - 1.6) < 0.5 and -4.6 < y < -1.95:
+        return 0.21
+    if x >= 2.07 and -5.1 < y < -4.1:
+        return 0.21 + 0.15 * clamp((x - 2.07) / 0.5)  # a gentle step up onto the boat deck
+    z = hill_z(x, y)
+    if abs(x) < 1.7 and z > PLATEAU - 0.05:
+        z = PLATEAU - 0.05 + (z - (PLATEAU - 0.05)) * 0.2
+    on_shore = (x / 3.4) ** 2 + ((y - HILL_Y) / 2.6) ** 2 < 1
+    return max(z, 0.1 if on_shore else 0.0)
+
+
 def island():
     put("slab", cylinder(6.3, 0.9, 96), "slab", loc=(0, 0, -0.55), bevel=0.2, segs=6)  # its top sits below the water
     put("sea", sea_surface(6.18), "sea", loc=(0, 0, -0.04))
@@ -264,10 +287,9 @@ def trees():
 
 
 def flowers():
-    random.seed(7)
-    spots = ((1.0, -1.0), (1.3, -0.75), (0.2, -1.55), (-0.45, -1.45), (-1.15, -1.0), (0.85, 1.15), (-1.45, 0.8), (1.55, -1.25))
+    spots = ((1.15, -0.85), (1.45, -0.7), (-0.25, -1.3), (-0.7, -1.35), (-1.2, -0.95), (0.85, 1.15), (-1.45, 0.8), (1.75, -1.1))
     for i, (x, y) in enumerate(spots):
-        z = hill_z(x, y) - 0.02
+        z = ground(x, y) - 0.02
         put(f"stem{i}", cylinder(0.018, 0.18, 8), "bush", loc=(x, y, z + 0.08), bevel=0.004, segs=2)
         put(f"flower{i}", blob(0.065, 0.065, 0.05, 0.0, u=14, v=8), "gold" if i % 2 else "pink", loc=(x, y, z + 0.2), soft=1)
 
@@ -309,34 +331,38 @@ def house():
     put("bar_h", box(0.66, 0.06, 0.05), "frame", loc=(wx, front - 0.14, wz), bevel=0.01, segs=2)
     for side, sx in (("l", wx - 0.62), ("r", wx + 0.62)):
         put(f"shutter_{side}", box(0.3, 0.07, 0.72), "mail", loc=(sx, front - 0.05, wz), bevel=0.04, segs=3)
-    dx = x + 0.78
-    put("door", box(0.58, 0.12, 0.78), "door", loc=(dx, front - 0.03, base + 0.39), bevel=0.05, segs=4)
-    put("door_arch", cylinder(0.29, 0.12, 32), "door", loc=(dx, front - 0.03, base + 0.78), rot=turn, bevel=0.03, segs=3)
-    put("knob", blob(0.05, 0.05, 0.05, 0.0, u=12, v=8), "gold", loc=(dx + 0.17, front - 0.12, base + 0.42))
-    put("step", box(0.9, 0.4, 0.12), "stone", loc=(dx, front - 0.26, base + 0.04), bevel=0.05, segs=4)
-    return V((wx, front - 0.3, wz))
+    door(x + 0.78, front, base, turn)
+    put("step", box(0.9, 0.4, 0.12), "stone", loc=(x + 0.78, front - 0.26, base + 0.04), bevel=0.05, segs=4)
+
+
+def door(dx, front, base, turn):
+    """The door hangs from a hinge on its left edge, so it can swing open for the resident."""
+    hinge = empty("door_hinge", (dx - 0.29, front - 0.03, base))
+    put("door", box(0.58, 0.12, 0.78), "door", loc=(0.29, 0, 0.39), bevel=0.05, segs=4, parent=hinge)
+    put("door_arch", cylinder(0.29, 0.12, 32), "door", loc=(0.29, 0, 0.78), rot=turn, bevel=0.03, segs=3, parent=hinge)
+    put("knob", blob(0.05, 0.05, 0.05, 0.0, u=12, v=8), "gold", loc=(0.46, -0.09, 0.42), parent=hinge)
+    SHAPES["hinge"] = hinge
 
 
 def path_and_posts():
     """Stepping stones from the jetty up to the door, and a lantern at the end of the jetty."""
-    stones = ((1.5, -1.75), (1.0, -1.55), (0.45, -1.4), (-0.1, -1.3), (-0.65, -1.2), (-1.2, -1.15))
+    stones = ((1.5, -1.8), (1.2, -1.55), (0.9, -1.3), (0.8, -1.02))
     for i, (x, y) in enumerate(stones):
-        put(f"stone{i}", cylinder(0.24, 0.07, 24), "stone", loc=(x, y, max(0.1, hill_z(x, y) + 0.02)), bevel=0.025, segs=3)
-    put("lamp_post", cylinder(0.035, 0.85, 12), "wood", loc=(2.1, -4.3, 0.42), bevel=0.01, segs=2)
-    put("lamp_ball", blob(0.13, 0.13, 0.13, 0.0, u=16, v=10), "lantern", loc=(2.1, -4.3, 0.92))
+        put(f"stone{i}", cylinder(0.24, 0.07, 24), "stone", loc=(x, y, ground(x, y) + 0.02), bevel=0.025, segs=3)
+    put("lamp_post", cylinder(0.035, 0.85, 12), "wood", loc=(2.12, -3.25, 0.42), bevel=0.01, segs=2)
+    put("lamp_ball", blob(0.13, 0.13, 0.13, 0.0, u=16, v=10), "lantern", loc=(2.12, -3.25, 0.92))
 
 
 def mailbox():
-    """Where the parcels land: a plump red mailbox on a post, with a flag that pops up on delivery."""
-    x, y = -1.8, -1.15
-    z = hill_z(x, y) - 0.04
+    """Where the letters land: a plump red mailbox on a post, with a flag that pops up on delivery."""
+    x, y = 0.1, -1.5
+    z = ground(x, y) - 0.04
     put("mail_post", cylinder(0.05, 0.62, 14), "wood", loc=(x, y, z + 0.3), bevel=0.012, segs=2)
     put("mail_body", box(0.5, 0.34, 0.3), "mail", loc=(x, y, z + 0.76), bevel=0.09, segs=5)
     put("mail_dome", cylinder(0.17, 0.5, 24), "mail", loc=(x, y, z + 0.91), rot=(0.0, math.pi / 2, 0.0), bevel=0.02, segs=3)
     flag = put("mail_flag", box(0.04, 0.14, 0.2), "gold", loc=(x + 0.27, y, z + 0.86), bevel=0.02, segs=3)
-    flag.rotation_mode = "XYZ"
     SHAPES["flag"] = (flag, V((x + 0.27, y, z + 0.76)))
-    return V((x, y, z + 0.8))
+    SHAPES["mailbox"] = V((x, y, 0.0))
 
 
 def jetty():
@@ -347,20 +373,20 @@ def jetty():
 
 
 def boat():
-    spot = V((-2.7, -3.7, 0.04))
-    hull = put("hull", blob(0.9, 0.42, 0.34, 0.0, u=32, v=18), "hull", loc=spot + V((0, 0, 0.18)), rot=(0, 0, math.radians(14)), soft=1)
+    """The little sailboat. Every part hangs off one pivot, so the whole boat can sail, turn and bob."""
+    root = empty("boat_root")
+    hull = put("hull", blob(0.9, 0.42, 0.34, 0.0, u=32, v=18), "hull", loc=(0, 0, 0.18), soft=1, parent=root)
     for vert in hull.data.vertices:  # slice the top off so it has a deck, then round it again
         if vert.co.z > 0.1:
             vert.co.z = 0.1 + (vert.co.z - 0.1) * 0.08
-    parts = [hull]
-    parts.append(put("mast", cylinder(0.045, 1.7, 16), "wood", loc=spot + V((0.0, 0.0, 1.05)), bevel=0.012, segs=2))
-    parts.append(put("sail", sail_cloth(0.9, 1.5, 0.16), "sail", loc=spot + V((0.0, 0.0, 0.34)), rot=(0, 0, math.radians(14)), bevel=0.0))
-    cloth = parts[-1].modifiers.new("thick", "SOLIDIFY")
+    put("mast", cylinder(0.045, 1.7, 16), "wood", loc=(0.0, 0.0, 1.05), bevel=0.012, segs=2, parent=root)
+    sail = put("sail", sail_cloth(0.9, 1.5, 0.16), "sail", loc=(0.0, 0.0, 0.34), parent=root)
+    cloth = sail.modifiers.new("thick", "SOLIDIFY")
     cloth.thickness, cloth.offset = 0.05, 0.0
-    parts[-1].modifiers.new("soft", "SUBSURF").levels = 1
-    parts.append(put("pennant", prism([(0, 0), (0.34, 0.1), (0, 0.2)], 0.03), "mail", loc=spot + V((0.0, 0.0, 1.88)), bevel=0.01, segs=2))
-    parts.append(put("porthole", cylinder(0.1, 0.06, 20), "gold", loc=spot + V((0.18, -0.4, 0.3)), rot=(math.pi / 2, 0, math.radians(14)), bevel=0.015, segs=2))
-    SHAPES["boat"] = (parts, spot)
+    sail.modifiers.new("soft", "SUBSURF").levels = 1
+    put("pennant", prism([(0, 0), (0.34, 0.1), (0, 0.2)], 0.03), "mail", loc=(0.0, 0.0, 1.88), bevel=0.01, segs=2, parent=root)
+    put("porthole", cylinder(0.1, 0.06, 20), "gold", loc=(0.18, -0.4, 0.3), rot=(math.pi / 2, 0, 0), bevel=0.015, segs=2, parent=root)
+    SHAPES["boat"] = root
 
 
 def clouds():
@@ -370,8 +396,7 @@ def clouds():
         for k, (dx, dz, r) in enumerate(((0.0, 0.0, 0.62), (0.7, -0.08, 0.5), (-0.7, -0.1, 0.48), (0.28, 0.32, 0.46), (-0.3, 0.3, 0.4))):
             pieces.append(put(f"cloud{n}{k}", blob(r * size, r * size * 0.8, r * size * 0.7, 0.05, seed=n + k, u=28, v=16), "cloud",
                               loc=(cx + dx * size, cy, cz + dz * size), soft=1))
-        SHAPES["clouds"].append((pieces, V((cx, cy, cz))))
-    SHAPES["cloud_goal"] = V((-3.2, 1.3, 4.35))
+        SHAPES["clouds"].append(pieces)
 
 
 def night_sky():
@@ -387,19 +412,134 @@ def night_sky():
 
     for i in range(70):
         r = random.uniform(0.05, 0.11)
-        spot = along_view(random.uniform(-0.5, 0.5), random.uniform(-12.5, -5.5))
+        spot = along_view(random.uniform(-0.5, 0.5), random.uniform(-15.5, -7.5))
         SHAPES["night"].append(put(f"star{i}", blob(r, r, r, 0.0, u=8, v=6), "star", loc=spot))
-    SHAPES["night"].append(put("starmoon", blob(1.2, 1.2, 1.2, 0.0, u=32, v=18), "star", loc=along_view(-0.4, -7.0)))
+    SHAPES["night"].append(put("starmoon", blob(1.2, 1.2, 1.2, 0.0, u=32, v=18), "star", loc=along_view(-0.4, -9.5)))
     for obj in SHAPES["night"]:
         obj.hide_render = True
 
 
-# ---------------------------------------------------------------- the story: data in, data out
-IN_ROUTE = [V(p) for p in ((6.0, -3.4, 0.62), (3.8, -4.8, 0.52), (1.6, -4.75, 0.36), (1.6, -2.1, 0.36),
-                           (1.0, -1.55, 0.2), (0.0, -1.3, 0.3), (-1.62, -1.12, 0.42))]
-ARRIVE = 0.50  # a parcel reaches the mailbox halfway through its cycle
-SHRINK = 0.04  # and is swallowed over the last 4% of its trip
-SENDERS = 4                  # four parcels, a quarter of a loop apart
+# ---------------------------------------------------------------- the cast
+def make_person(tag, top, trim, pants, size):
+    """A little big-headed person: head, torso, two arms and two legs hanging from pivots that swing."""
+    root = empty(f"{tag}_root")
+    root.scale = (size,) * 3
+
+    def bit(name, bm, mat, loc, parent=root, **kw):
+        return put(f"{tag}_{name}", bm, mat, loc=loc, parent=parent, **kw)
+
+    bit("torso", blob(0.21, 0.18, 0.27, 0.0, u=24, v=14), top, (0, 0, 0.52), soft=1)
+    head = empty(f"{tag}_head", (0, 0, 0.78), root)
+    bit("skull", blob(0.27, 0.25, 0.26, 0.0, u=32, v=18), "skin", (0, 0, 0.2), head, soft=1)
+    for sx in (-1, 1):  # big shiny eyes with a sparkle, rosy cheeks
+        bit(f"eye{sx}", blob(0.08, 0.05, 0.085, 0.0, u=16, v=10), "eye", (sx * 0.1, -0.22, 0.25), head)
+        bit(f"pupil{sx}", blob(0.045, 0.03, 0.05, 0.0, u=12, v=8), "pupil", (sx * 0.1, -0.265, 0.25), head)
+        bit(f"spark{sx}", blob(0.016, 0.012, 0.016, 0.0, u=8, v=6), "eye", (sx * 0.09, -0.285, 0.275), head)
+        bit(f"cheek{sx}", blob(0.055, 0.02, 0.04, 0.0, u=12, v=8), "cheek", (sx * 0.17, -0.2, 0.1), head)
+    bit("nose", blob(0.04, 0.04, 0.04, 0.0, u=12, v=8), "skin", (0, -0.265, 0.17), head)
+    bit("mouth", blob(0.06, 0.02, 0.02, 0.0, u=12, v=8), "mouth", (0, -0.255, 0.08), head)
+    arms, legs = [], []
+    for side, sx in (("l", -1), ("r", 1)):
+        arm = empty(f"{tag}_arm_{side}", (sx * 0.24, 0, 0.7), root)
+        bit(f"sleeve_{side}", cylinder(0.065, 0.26, 16), top, (0, 0, -0.13), arm, bevel=0.03, segs=3)
+        bit(f"hand_{side}", blob(0.075, 0.075, 0.075, 0.0, u=14, v=8), "skin", (0, 0, -0.29), arm)
+        arms.append(arm)
+        leg = empty(f"{tag}_leg_{side}", (sx * 0.1, 0, 0.28), root)
+        bit(f"pants_{side}", cylinder(0.075, 0.26, 16), pants, (0, 0, -0.13), leg, bevel=0.03, segs=3)
+        bit(f"shoe_{side}", blob(0.09, 0.14, 0.06, 0.0, u=14, v=8), "door", (0, -0.04, -0.27), leg)
+        legs.append(leg)
+    letter = bit("letter", box(0.2, 0.02, 0.14), "letter", (0, -0.08, -0.32), arms[1], bevel=0.008, segs=2)
+    bit("stamp", box(0.05, 0.022, 0.04), "mail", (0.06, -0.01, 0.04), letter)
+    letter.scale = (0.001,) * 3
+    return {"root": root, "head": head, "arm_l": arms[0], "arm_r": arms[1], "leg_l": legs[0], "leg_r": legs[1],
+            "letter": letter, "size": size, "tag": tag}
+
+
+def mailman():
+    man = make_person("mailman", "uniform", "cap", "uniform", 0.9)
+    head, root = man["head"], man["root"]
+    put("mailman_cap", blob(0.285, 0.27, 0.15, 0.0, u=28, v=14), "cap", loc=(0, 0.0, 0.4), parent=head, soft=1)
+    put("mailman_brim", blob(0.2, 0.15, 0.03, 0.0, u=20, v=8), "cap", loc=(0, -0.22, 0.34), parent=head, soft=1)
+    put("mailman_bag", box(0.3, 0.14, 0.24), "bag", loc=(-0.27, 0.02, 0.42), bevel=0.05, segs=3, parent=root)
+    put("mailman_flap", box(0.31, 0.15, 0.08), "gold", loc=(-0.27, 0.02, 0.52), bevel=0.03, segs=3, parent=root)
+    return man
+
+
+def resident():
+    pal = make_person("resident", "sweater", "hair", "pants", 0.9)
+    head = pal["head"]
+    for i, (x, z, r) in enumerate(((0.0, 0.47, 0.11), (-0.1, 0.43, 0.09), (0.1, 0.43, 0.09))):
+        put(f"resident_hair{i}", blob(r, r, r * 0.9, 0.0, u=14, v=8), "hair", loc=(x, 0.03, z), parent=head, soft=1)
+    return pal
+
+
+def gear():
+    """A cog for the thought bubble: a hub with eight teeth, turning about the front-to-back axis."""
+    pivot = empty("gear_pivot")
+    put("gear_hub", cylinder(0.1, 0.05, 24), "gear", rot=(math.pi / 2, 0, 0), bevel=0.01, segs=2, parent=pivot)
+    for k in range(8):
+        a = 2 * math.pi * k / 8
+        put(f"gear_tooth{k}", box(0.05, 0.05, 0.07), "gear", loc=(0.12 * math.cos(a), 0, 0.12 * math.sin(a)),
+            rot=(0, math.pi / 2 - a, 0), bevel=0.01, segs=2, parent=pivot)
+    return pivot
+
+
+def bubble():
+    """The thought bubble: a puffy cloud with a turning gear and a lightbulb in it, and three small trail bubbles."""
+    root = empty("bubble_root", (1.5, -1.1, 2.75))
+    for k, (x, z, r) in enumerate(((0.0, 0.0, 0.55), (0.6, -0.05, 0.42), (-0.6, -0.08, 0.42), (0.3, 0.35, 0.38), (-0.3, 0.33, 0.36))):
+        put(f"bubble{k}", blob(r, r * 0.55, r * 0.8, 0.0, u=24, v=14), "bubble", loc=(x, 0, z), soft=1, parent=root)
+    for k, (x, z, r) in enumerate(((-0.55, -0.62, 0.12), (-0.82, -0.95, 0.08), (-1.0, -1.2, 0.05))):
+        put(f"trail{k}", blob(r, r, r, 0.0, u=14, v=8), "bubble", loc=(x, 0, z), parent=root)
+    put("bulb_glass", blob(0.17, 0.17, 0.18, 0.0, u=20, v=12), "bulb", loc=(-0.3, -0.42, 0.1), parent=root)
+    put("bulb_neck", cylinder(0.07, 0.1, 16), "gear", loc=(-0.3, -0.42, -0.07), bevel=0.01, segs=2, parent=root)
+    put("bulb_base", cylinder(0.06, 0.05, 16), "gear", loc=(-0.3, -0.42, -0.14), bevel=0.01, segs=2, parent=root)
+    sparks = []
+    for k in range(4):
+        a = math.radians(45 + 90 * k)
+        sparks.append(put(f"idea_ray{k}", box(0.035, 0.035, 0.13), "spark",
+                          loc=(-0.3 + 0.3 * math.cos(a), -0.42, 0.1 + 0.3 * math.sin(a)), rot=(0, math.pi / 2 - a, 0),
+                          bevel=0.01, segs=2, parent=root))
+    cog = gear()
+    cog.parent, cog.location = root, (0.35, -0.42, 0.02)
+    SHAPES["bubble"] = (root, cog, sparks)
+
+
+def smoke():
+    puffs = []
+    for k in range(4):
+        puffs.append(put(f"smoke{k}", blob(0.16, 0.16, 0.14, 0.05, seed=k, u=16, v=10), "smoke", loc=(0, 0, -3)))
+    SHAPES["smoke"] = puffs
+
+
+# ---------------------------------------------------------------- the story: who goes where, and when
+E_SEA = V((5.6, -3.7, 0.0))      # where the boat slips into and out of the picture
+DOCK = V((3.0, -4.55, 0.0))      # where it ties up, just east of the jetty end
+JETTY_END = V((1.6, -4.2, 0.0))
+GANGWAY = V((2.3, -4.6, 0.0))  # a step across the water, past the end posts
+JETTY_TOP = V((1.55, -2.0, 0.0))
+POST_SPOT = V((0.45, -1.5, 0.0))  # where the mailman stands to use the mailbox
+WAIT_SPOT = V((0.7, -1.85, 0.0))  # and where he waits while the resident reads
+DOORSTEP = V((0.78, -0.9, 0.0))
+INSIDE = V((0.78, -0.05, 0.0))    # indoors: hidden inside the wall
+READ_SPOT = V((0.38, -1.4, 0.0))  # where the resident stands to use the mailbox
+LANE = [V(p) for p in ((1.6, -4.2, 0.0), (1.6, -4.0, 0.0), (1.6, -2.0, 0.0), (1.2, -1.6, 0.0), (0.85, -1.38, 0.0), (0.45, -1.5, 0.0))]
+BOAT_TRACK = [(0.0, 0.07, [E_SEA, V((4.4, -4.1, 0.0)), DOCK]),
+              (0.91, 0.99, [DOCK, V((4.4, -5.0, 0.0)), E_SEA])]
+BOAT_HEADING = math.atan2((DOCK - V((4.4, -4.1, 0.0))).y, (DOCK - V((4.4, -4.1, 0.0))).x)  # the bow points west on arrival
+DECK = V((-0.15, 0.0, 0.0))  # where the mailman stands, in the boat's own frame
+MAN_TRACK = [(0.075, 0.095, None),  # filled in below: from the deck to the jetty
+             (0.095, 0.20, LANE),
+             (0.24, 0.27, [POST_SPOT, WAIT_SPOT]),
+             (0.73, 0.75, [WAIT_SPOT, POST_SPOT]),
+             (0.78, 0.89, LANE[::-1]),
+             (0.89, 0.905, None)]  # and from the jetty back to the deck
+RES_TRACK = [(0.27, 0.31, [INSIDE, V((0.78, -0.55, 0.0)), DOORSTEP]),
+             (0.31, 0.35, [DOORSTEP, V((0.72, -1.15, 0.0)), READ_SPOT]),
+             (0.38, 0.42, [READ_SPOT, V((0.72, -1.15, 0.0)), DOORSTEP]),
+             (0.67, 0.71, [DOORSTEP, V((0.72, -1.15, 0.0)), READ_SPOT]),
+             (0.74, 0.78, [READ_SPOT, V((0.72, -1.15, 0.0)), DOORSTEP]),
+             (0.78, 0.80, [DOORSTEP, V((0.78, -0.55, 0.0)), INSIDE])]
 
 
 def smooth(t):
@@ -408,6 +548,15 @@ def smooth(t):
 
 def clamp(t):
     return max(0.0, min(1.0, t))
+
+
+def mix(a, b, k):
+    return a + (b - a) * k
+
+
+def window(t, a, b, c, d):
+    """0 before a, easing up to 1 at b, staying 1 until c, easing back to 0 at d."""
+    return smooth(clamp((t - a) / (b - a))) * (1 - smooth(clamp((t - c) / (d - c))))
 
 
 def along(route, u):
@@ -420,110 +569,204 @@ def along(route, u):
     return route[-1], len(route) - 2
 
 
-def land_z(x, y):
-    return max(0.16, hill_z(x, y) + 0.1)
+def follow(track, t, rest):
+    """Where an actor is at time t, which way it is going (None when standing still)."""
+    pos = rest
+    for t0, t1, pts in track:
+        if t < t0:
+            break
+        if t <= t1:
+            where, seg = along(pts, (t - t0) / (t1 - t0))
+            return where, pts[seg + 1] - pts[seg]
+        pos = pts[-1]
+    return pos, None
 
 
-def pulse(w, centre, width):
-    return math.exp(-(((w - centre) / width) ** 2))
+def turn_toward(now, target, rate):
+    return now + ((target - now + math.pi) % (2 * math.pi) - math.pi) * rate
 
 
-def make_travellers(mailbox_spot):
-    rows = []
-    for i in range(SENDERS):
-        parcel = put(f"parcel{i}", box(0.36, 0.36, 0.36), "parcel", loc=(0, 0, -5), bevel=0.09, segs=4)
-        halo = put(f"halo_in{i}", blob(0.34, 0.34, 0.34, 0.0, u=20, v=12), "halo_in")
-        halo.parent = parcel
-        orb = put(f"orb{i}", blob(0.2, 0.2, 0.2, 0.0, u=24, v=14), "orb", loc=(0, 0, -5))
-        glow = put(f"halo_out{i}", blob(0.3, 0.3, 0.3, 0.0, u=20, v=12), "halo_out")
-        glow.parent = orb
-        for ghost in (halo, glow):
-            if hasattr(ghost, "visible_shadow"):
-                ghost.visible_shadow = False
-        rows.append((parcel, orb))
-    return rows
+def facing(direction):
+    """The turn that points a person's front (-Y) along `direction`."""
+    return math.atan2(direction.x, -direction.y)
 
 
-def pose_parcel(parcel, w):
-    """A parcel sails in, hops along the jetty and the path, and is swallowed by the mailbox."""
-    if w >= ARRIVE:
-        parcel.scale = (0.001,) * 3
-        return
-    where, seg = along(IN_ROUTE, w / ARRIVE)
-    hop = 0.12 * abs(math.sin(w / ARRIVE * math.pi * 16)) if seg >= 3 else 0.06 * math.sin(w / ARRIVE * math.pi * 6)
-    if seg >= 4:
-        where.z = land_z(where.x, where.y) + hop
-    else:
-        where.z += hop
-    grow = smooth(clamp(w / 0.05)) * (1 - smooth(clamp((w - (ARRIVE - SHRINK)) / SHRINK)))
-    parcel.location, parcel.rotation_euler = where, (0, 0, w * 5.0)
-    parcel.scale = (max(0.001, grow),) * 3
+def deck_spot(boat_pos, boat_heading):
+    c, s = math.cos(boat_heading), math.sin(boat_heading)
+    return boat_pos + V((DECK.x * c, DECK.x * s, 0.0))
 
 
-def pose_orb(orb, w, chimney, goal):
-    """An orb pops out of the chimney, swirls up, and melts into the cloud."""
-    u = clamp((w - (ARRIVE + 0.07)) / (1 - ARRIVE - 0.07))
-    if u <= 0:
-        orb.scale = (0.001,) * 3
-        return
-    spin = math.sin(math.pi * u)
-    swirl = V((0.4 * math.sin(math.pi * 3 * u) * spin, 0.0, 0.18 * math.sin(math.pi * 5 * u) * spin))
-    size = smooth(clamp(u / 0.1)) * (1 - smooth(clamp((u - 0.78) / 0.22))) * (0.9 + 0.2 * math.sin(u * 20))
-    orb.location, orb.scale = chimney.lerp(goal, u ** 1.15) + swirl, (max(0.001, size),) * 3
+class Mover:
+    """Remembers which way a person is turned and how far they have walked, so frames flow into each other."""
+
+    def __init__(self, heading):
+        self.heading, self.phase, self.last = heading, 0.0, None
+
+    def step(self, pos, direction, look_at):
+        target = facing(direction) if direction is not None else facing(look_at - pos)
+        self.heading = turn_toward(self.heading, target, 0.3)
+        moved = 0.0 if self.last is None else (pos - self.last).length
+        self.phase += moved * 6.0
+        self.last = pos.copy()
+        return min(1.0, moved * 30.0)
 
 
-def key_travellers(f, t, travellers):
-    """Pose every parcel and orb for frame f. Returns how hard the house should react right now (0 to 1)."""
-    chimney, goal = SHAPES["chimney_top"], SHAPES["cloud_goal"]
-    reaction = 0.0
-    for i, (parcel, orb) in enumerate(travellers):
-        w = (t - i / SENDERS) % 1.0
-        pose_parcel(parcel, w)
-        pose_orb(orb, w, chimney, goal)
-        reaction += pulse(w, ARRIVE + 0.05, 0.045)
-        for obj in (parcel, orb):
-            obj.keyframe_insert("location", frame=f)
-            obj.keyframe_insert("scale", frame=f)
-        parcel.keyframe_insert("rotation_euler", frame=f)
-    return min(1.0, reaction)
+def boat_pose(t, heading):
+    """(position, heading, size, bob) for the boat at time t."""
+    pos, direction = follow(BOAT_TRACK, t, E_SEA)
+    if direction is not None:
+        heading = turn_toward(heading, math.atan2(direction.y, direction.x), 0.12)
+    size = max(0.001, smooth(clamp(t / 0.02)) * (1 - smooth(clamp((t - 0.97) / 0.02))))
+    return pos, heading, size
 
 
-def key_house(f, up):
-    """The round window pulses and the mailbox flag pops up whenever a parcel has just landed."""
-    glass = SHAPES["glass_mat"].inputs["Emission Strength"]
-    glass.default_value = GLOW["glass"][0] + 9.0 * up
-    glass.keyframe_insert("default_value", frame=f)
+def mailman_where(t, boat_pos, boat_heading, mover):
+    """(position, walk amount) for the mailman: aboard, walking, or waiting."""
+    aboard = t < 0.075 or t >= 0.905
+    docked = deck_spot(DOCK, BOAT_HEADING)
+    track = [(a, b, [docked, GANGWAY, LANE[0]] if i == 0 else [LANE[0], GANGWAY, docked] if i == 5 else pts) for i, (a, b, pts) in enumerate(MAN_TRACK)]
+    pos, direction = follow(track, t, docked)
+    if aboard:
+        pos, direction = deck_spot(boat_pos, boat_heading), None
+    pos = V((pos.x, pos.y, ground(pos.x, pos.y)))
+    look = SHAPES["mailbox"] if t < 0.24 else V((0.78, -0.5, 0.0)) if t < 0.74 else SHAPES["mailbox"]
+    if aboard:
+        look = pos + V((math.cos(boat_heading), math.sin(boat_heading), 0.0))
+    return pos, mover.step(pos, direction, look)
+
+
+def resident_where(t, mover):
+    pos, direction = follow(RES_TRACK, t, INSIDE)
+    pos = V((pos.x, pos.y, ground(pos.x, pos.y)))
+    at_mailbox = 0.31 < t < 0.42 or 0.67 < t < 0.78
+    look = SHAPES["mailbox"] if at_mailbox else V((0.78, -9.0, 0.0))  # otherwise: facing the camera
+    return pos, mover.step(pos, direction, look)
+
+
+# ---------------------------------------------------------------- the story: what they do with their arms
+def man_arms(t):
+    """(right arm, left arm, head nod, carrying) for the mailman. None means: just swing while walking."""
+    carrying = window(t, 0.07, 0.075, 0.215, 0.22) + window(t, 0.765, 0.77, 2.0, 3.0) > 0.5
+    right = -0.6 if carrying else None
+    reach = window(t, 0.20, 0.21, 0.225, 0.235) + window(t, 0.75, 0.76, 0.775, 0.785)
+    if reach > 0:
+        right = mix(right or 0.0, -1.35, reach)
+    wave = window(t, 0.47, 0.48, 0.53, 0.54)
+    left = mix(0.0, -2.7 + 0.35 * math.sin(t * 420), wave) if wave > 0 else None
+    return right, left, 0.0, carrying
+
+
+def res_arms(t):
+    """(right arm, left arm, head nod, carrying, hop) for the resident."""
+    carrying = window(t, 0.365, 0.37, 0.545, 0.55) + window(t, 0.655, 0.66, 0.725, 0.73) > 0.5
+    right = -0.7 if carrying else None
+    reach = window(t, 0.35, 0.36, 0.375, 0.385) + window(t, 0.71, 0.72, 0.735, 0.745)
+    if reach > 0:
+        right = mix(right or 0.0, -1.35, reach)
+    nod = 0.4 * window(t, 0.385, 0.4, 0.53, 0.55)
+    think = window(t, 0.44, 0.46, 0.57, 0.585)
+    if think > 0:
+        right = mix(right or 0.0, -2.05, think)
+        nod += 0.12 * math.sin(t * 160) * think
+    idea = window(t, 0.58, 0.585, 0.625, 0.645)
+    left = None
+    if idea > 0:
+        right, left = mix(right or 0.0, -2.9, idea), -2.9 * idea
+        nod -= 0.2 * idea
+    hop = 0.28 * math.sin(math.pi * clamp((t - 0.58) / 0.04))
+    return right, left, nod, carrying, hop
+
+
+def pose_person(person, f, mover, pos, walk, arms, nod, hop, size):
+    """Put one person's pivots where they should be on frame f, and key them."""
+    right, left = arms
+    swing = math.sin(mover.phase) * walk
+    root = person["root"]
+    root.location = V((pos.x, pos.y, pos.z + hop + 0.025 * abs(swing)))
+    root.rotation_euler = (0, 0, mover.heading)
+    root.scale = (person["size"] * size,) * 3
+    person["head"].rotation_euler = (nod, 0, 0)
+    person["arm_r"].rotation_euler = (-0.55 * swing if right is None else right, 0, 0)
+    person["arm_l"].rotation_euler = (0.55 * swing if left is None else left, 0, 0)
+    person["leg_l"].rotation_euler = (0.65 * swing, 0, 0)
+    person["leg_r"].rotation_euler = (-0.65 * swing, 0, 0)
+    for part in ("root", "head", "arm_l", "arm_r", "leg_l", "leg_r"):
+        person[part].keyframe_insert("rotation_euler", frame=f)
+    root.keyframe_insert("location", frame=f)
+    root.keyframe_insert("scale", frame=f)
+
+
+def key_letter(person, f, shown):
+    person["letter"].scale = (max(0.001, shown),) * 3
+    person["letter"].keyframe_insert("scale", frame=f)
+
+
+def key_boat(f, t, heading):
+    pos, heading, size = boat_pose(t, heading)
+    root = SHAPES["boat"]
+    bob = math.sin(2 * math.pi * 6 * t)
+    root.location = V((pos.x, pos.y, 0.04 + 0.035 * bob))
+    root.rotation_euler = (0.04 * bob, 0.05 * math.sin(2 * math.pi * 6 * t + 1.0), heading)
+    root.scale = (size,) * 3
+    for prop in ("location", "rotation_euler", "scale"):
+        root.keyframe_insert(prop, frame=f)
+    return pos, heading, size
+
+
+def key_house(f, t):
+    """The door swings, the flag pops up, the window glows when someone is home, and smoke curls from the chimney."""
+    door_open = window(t, 0.25, 0.28, 0.31, 0.33) + window(t, 0.76, 0.78, 0.80, 0.82)
+    hinge = SHAPES["hinge"]
+    hinge.rotation_euler = (0, 0, -1.45 * door_open)
+    hinge.keyframe_insert("rotation_euler", frame=f)
+    up = window(t, 0.225, 0.235, 0.365, 0.375) + window(t, 0.725, 0.735, 0.755, 0.765)
     flag, foot = SHAPES["flag"]
     flag.rotation_euler = (0, 1.3 * (1 - up), 0)
-    flag.location = foot + V((0.1 * (1 - up), 0.0, 0.1 - 0.08 * (1 - up)))  # lying down until a parcel lands
+    flag.location = foot + V((0.1 * (1 - up), 0.0, 0.1 - 0.08 * (1 - up)))  # lying down until a letter lands
     flag.keyframe_insert("location", frame=f)
     flag.keyframe_insert("rotation_euler", frame=f)
+    home = 1 - window(t, 0.29, 0.31, 0.78, 0.80)
+    glass = SHAPES["glass_mat"].inputs["Emission Strength"]
+    glass.default_value = GLOW["glass"][0] + 2.5 * home
+    glass.keyframe_insert("default_value", frame=f)
+    chimney = SHAPES["chimney_top"]
+    for k, puff in enumerate(SHAPES["smoke"]):
+        u = (2 * t + k / 4) % 1.0
+        puff.location = chimney + V((0.2 * u + 0.05 * math.sin(u * 9), 0.0, 0.1 + 0.55 * u))
+        puff.scale = (max(0.001, math.sqrt(math.sin(math.pi * u)) * (0.7 + 0.9 * u)),) * 3
+        puff.keyframe_insert("location", frame=f)
+        puff.keyframe_insert("scale", frame=f)
 
 
-def remember(obj):
-    """Where a part sat before any animation, so every frame can be worked out from the same start."""
-    if "home_loc" not in obj:
-        obj["home_loc"] = tuple(obj.location)
-        obj["home_rot"] = tuple(obj.rotation_euler)
-    return obj["home_loc"], obj["home_rot"]
+def key_bubble(f, t):
+    """The thought bubble pops in while the resident thinks, the cog turns, the bulb flickers, then flashes."""
+    root, cog, sparks = SHAPES["bubble"]
+    shown = window(t, 0.42, 0.45, 0.62, 0.65)
+    root.scale = (max(0.001, shown * (1 + 0.1 * math.sin(math.pi * clamp((t - 0.42) / 0.05)))),) * 3
+    root.keyframe_insert("scale", frame=f)
+    cog.rotation_euler = (0, 2 * math.pi * 3 * clamp((t - 0.42) / 0.22), 0)
+    cog.keyframe_insert("rotation_euler", frame=f)
+    flash = math.exp(-(((t - 0.585) / 0.012) ** 2))
+    bulb = SHAPES["bulb_mat"].inputs["Emission Strength"]
+    bulb.default_value = (0.7 + 0.5 * math.sin(t * 300)) if t < 0.58 else 4.0 + 9.0 * flash
+    bulb.keyframe_insert("default_value", frame=f)
+    rays = window(t, 0.58, 0.588, 0.60, 0.625)
+    for ray in sparks:
+        ray.scale = (max(0.001, rays),) * 3
+        ray.keyframe_insert("scale", frame=f)
 
 
 def key_world(f, turn):
-    """The foam breathes, the boat bobs and rocks (twice per loop), and the clouds drift and come back."""
+    """The foam breathes and the clouds drift and come back."""
     foam = SHAPES["foam"]
     breath = 1.0 + 0.025 * math.sin(2 * turn)
     foam.scale = (breath, breath, 1.0)
     foam.keyframe_insert("scale", frame=f)
-    for part in SHAPES["boat"][0]:
-        (x, y, z), (rx, ry, rz) = remember(part)
-        rock = 0.05 * math.sin(2 * turn)
-        part.location = (x, y, z + 0.035 * math.sin(2 * turn + 0.6))
-        part.rotation_euler = (rx + rock * 0.5, ry + rock, rz)
-        part.keyframe_insert("location", frame=f)
-        part.keyframe_insert("rotation_euler", frame=f)
-    for n, (pieces, _centre) in enumerate(SHAPES["clouds"]):
+    for n, pieces in enumerate(SHAPES["clouds"]):
         for piece in pieces:
-            (x, y, z), _ = remember(piece)
+            if "home_loc" not in piece:
+                piece["home_loc"] = tuple(piece.location)
+            x, y, z = piece["home_loc"]
             piece.location = (x + 0.45 * math.sin(turn + n * 2.1), y, z + 0.06 * math.sin(2 * turn + n))
             piece.keyframe_insert("location", frame=f)
 
@@ -532,19 +775,32 @@ def key_camera(f, turn):
     """A little hand-held sway, so the shot feels alive."""
     cam = bpy.data.objects["cam"]
     cam.location = V((0.0, -15.6, 6.4)) + V((0.5 * math.sin(turn), 0.0, 0.1 * math.cos(turn)))
-    cam.rotation_euler = (V((0.0, 0.1, 0.55)) - cam.location).to_track_quat("-Z", "Y").to_euler()
+    cam.rotation_euler = (V((0.0, 0.1, 0.15)) - cam.location).to_track_quat("-Z", "Y").to_euler()
     cam.keyframe_insert("location", frame=f)
     cam.keyframe_insert("rotation_euler", frame=f)
 
 
-def animate(travellers):
+def animate(man, pal):
     prefs = bpy.context.preferences.edit
     prefs.keyframe_new_interpolation_type = "LINEAR"
     scene = bpy.context.scene
     scene.frame_start, scene.frame_end = 1, LOOP
+    boat_heading = BOAT_HEADING
+    man_mover, res_mover = Mover(facing(V((0.0, 1.0, 0.0)))), Mover(0.0)
     for f in range(1, LOOP + 2):  # one extra frame, equal to the first, so the last key leads back and the glb loops
-        t = ((f - 1) / LOOP) % 1.0
-        key_house(f, key_travellers(f, t, travellers))
+        t = (f - 1) / LOOP
+        boat_pos, boat_heading, boat_size = key_boat(f, t, boat_heading)
+        pos, walk = mailman_where(t, boat_pos, boat_heading, man_mover)
+        right, left, nod, carrying = man_arms(t)
+        aboard = t < 0.075 or t >= 0.905
+        pose_person(man, f, man_mover, pos, walk, (right, left), nod, 0.0, boat_size if aboard else 1.0)
+        key_letter(man, f, 1.0 if carrying else 0.0)
+        pos, walk = resident_where(t, res_mover)
+        right, left, nod, carrying, hop = res_arms(t)
+        pose_person(pal, f, res_mover, pos, walk, (right, left), nod, hop, 1.0)
+        key_letter(pal, f, 1.0 if carrying else 0.0)
+        key_house(f, t)
+        key_bubble(f, t)
         key_world(f, 2 * math.pi * t)
         key_camera(f, 2 * math.pi * t)
     scene.frame_set(1)
@@ -575,13 +831,13 @@ def stage():
     tree.links.new(ramp.outputs["Color"], tree.nodes["Background"].inputs["Color"])
     scene.world = world
     cam = bpy.data.cameras.new("cam")
-    cam.lens = 35
+    cam.lens = 36
     cam.dof.use_dof = True
     cam.dof.focus_object = SHAPES["wall"]
     cam.dof.aperture_fstop = 7.0
     eye = bpy.data.objects.new("cam", cam)
     eye.location = V((0.0, -15.6, 6.4))
-    eye.rotation_euler = (V((0.0, 0.1, 0.55)) - eye.location).to_track_quat("-Z", "Y").to_euler()
+    eye.rotation_euler = (V((0.0, 0.1, 0.15)) - eye.location).to_track_quat("-Z", "Y").to_euler()
     scene.collection.objects.link(eye)
     scene.camera = eye
     lamps = {}
@@ -633,6 +889,7 @@ def shoot(scene, name, transparent=False):
     scene.render.image_settings.color_mode = "RGBA" if transparent else "RGB"
     scene.render.resolution_x, scene.render.resolution_y = WIDE, HIGH
     scene.eevee.taa_render_samples = 96
+    scene.frame_set(HERO)
     path = RENDERS / name
     scene.render.filepath = str(path)
     bpy.ops.render.render(write_still=True)
@@ -640,7 +897,7 @@ def shoot(scene, name, transparent=False):
 
 
 def peek(scene, frames):
-    """A few small stills from across the loop, to check the motion without rendering a movie."""
+    """A few small stills from across the story, to check the acting without rendering a movie."""
     RENDERS.mkdir(parents=True, exist_ok=True)
     scene.render.film_transparent = False
     scene.render.image_settings.media_type = "IMAGE"
@@ -655,7 +912,7 @@ def peek(scene, frames):
 
 
 def movie(scene):
-    """The 8 second loop as an H.264 mp4."""
+    """The 16 second loop as an H.264 mp4."""
     RENDERS.mkdir(parents=True, exist_ok=True)
     scene.render.film_transparent = False
     scene.render.resolution_x, scene.render.resolution_y = VIDEO_WIDE, VIDEO_HIGH
@@ -678,7 +935,7 @@ def movie(scene):
 def export():
     bpy.ops.object.select_all(action="DESELECT")
     for obj in bpy.data.objects:
-        if obj.type == "MESH" and not obj.name.startswith("star"):
+        if obj.type in ("MESH", "EMPTY") and not obj.name.startswith("star"):
             obj.select_set(True)
     bpy.context.scene.frame_set(1)
     bpy.ops.export_scene.gltf(filepath=str(GLB), export_format="GLB", use_selection=True, export_apply=True,
@@ -691,25 +948,29 @@ def main():
     quick = "--peek" in sys.argv
     bpy.ops.wm.read_factory_settings(use_empty=True)
     make_materials()
+    SHAPES["bulb_mat"] = MATS["bulb"][1]
     island()
     trees()
     flowers()
-    spot = house()
+    house()
     path_and_posts()
-    mail = mailbox()
+    mailbox()
     jetty()
     boat()
     clouds()
     night_sky()
+    smoke()
+    bubble()
+    man, pal = mailman(), resident()
     scene, lamp, lamps = stage()
-    travellers = make_travellers(mail)
-    animate(travellers)
+    animate(man, pal)
+    spot = V((-0.55, -0.9, 1.95))  # where the window lamp stands at night
     mood(scene, lamp, lamps, spot, night=False)
     if quick:
-        peek(scene, (1, 30, 60, 95, 130, 160))
+        peek(scene, tuple(int(beat * LOOP) + 1 for beat in (0.04, 0.15, 0.22, 0.32, 0.45, 0.60, 0.72, 0.85, 0.95)))
         say("ISLAND peeked")
         return
-    export()  # the day palette and the whole loop go into the .glb
+    export()  # the day palette and the whole story go into the .glb
     shoot(scene, "island-day.png")
     shoot(scene, "island-day-transparent.png", transparent=True)
     mood(scene, lamp, lamps, spot, night=True)
