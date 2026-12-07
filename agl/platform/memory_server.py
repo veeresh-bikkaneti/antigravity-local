@@ -26,8 +26,10 @@ SECURITY = {
     "Referrer-Policy": "no-referrer",
     "Cache-Control": "no-store",
 }
-# A diagram runs in an opaque origin: its script cannot read /api/search as this site.
-DIAGRAM_CSP = "frame-ancestors 'none'; sandbox allow-scripts"
+# A diagram runs in an opaque origin: its script cannot read /api/search as this site. It may save a file
+# (export buttons) and open a link in a new tab; those tabs are not sandboxed. No allow-same-origin, ever.
+DIAGRAM_CSP = ("frame-ancestors 'none'; sandbox allow-scripts allow-downloads allow-popups "
+               "allow-popups-to-escape-sandbox")
 # The default for a site that names no page policy: the page may run nothing. The app passes its real one.
 NO_SCRIPT_CSP = "default-src 'none'; frame-ancestors 'none'"
 JSON_TYPE = "application/json; charset=utf-8"

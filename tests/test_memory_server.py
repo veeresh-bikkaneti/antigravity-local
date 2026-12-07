@@ -70,6 +70,13 @@ class ReplyHeaders(unittest.TestCase):
         self.assertEqual(body, b"<p>flow</p>")
         self.assertIn("sandbox", headers["Content-Security-Policy"])
 
+    def test_a_diagram_may_save_a_file_and_open_a_link_but_never_share_this_origin(self):
+        _status, headers, _body = go(target="/diagrams/flow.html", diagram=lambda name: b"<p>flow</p>")
+        flags = headers["Content-Security-Policy"].split("sandbox", 1)[1].split()
+        self.assertEqual(set(flags), {"allow-scripts", "allow-downloads", "allow-popups",
+                                      "allow-popups-to-escape-sandbox"})
+        self.assertNotIn("allow-same-origin", flags)
+
 
 class SearchPageCsp(unittest.TestCase):
     def test_the_search_page_gets_the_policy_its_site_names(self):
