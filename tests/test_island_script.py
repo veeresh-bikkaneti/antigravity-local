@@ -104,7 +104,9 @@ class TestTheStory(unittest.TestCase):
     def test_the_stills_are_shot_at_a_moment_when_the_story_is_on_screen(self):
         source = _source()
         self.assertIn("scene.frame_set(HERO)", source)
-        beat = _number("HERO_BEAT") if "HERO_BEAT" in source else 0.51
+        hero = re.search(r"^HERO = int\(([0-9.]+) \* LOOP\)", source, re.MULTILINE)
+        self.assertIsNotNone(hero, "HERO = int(<beat> * LOOP) + 1 is not in build_island.py, so the still frame cannot be checked")
+        beat = float(hero.group(1))
         shown = re.search(r"shown = window\(t, ([0-9.]+), ([0-9.]+), ([0-9.]+), ([0-9.]+)\)", source)
         self.assertTrue(float(shown.group(2)) < beat < float(shown.group(3)))  # the thought bubble is up
         man, res, boat = _legs("MAN_TRACK"), _legs("RES_TRACK"), _legs("BOAT_TRACK")
