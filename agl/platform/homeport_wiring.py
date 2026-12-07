@@ -7,6 +7,7 @@ before each snapshot and builds the ports namespace from wire().
 """
 import concurrent.futures
 import functools
+import os
 import threading
 import time
 import types
@@ -20,12 +21,27 @@ LOOPBACK = "127.0.0.1"
 
 
 def loopback_base(base):
-    """The same base with a `localhost` host swapped for 127.0.0.1. The port and the rest stay as they are."""
-    parts = urlsplit(base)
-    if (parts.hostname or "").lower() != "localhost":
+    """The same base with a `localhost` host swapped for 127.0.0.1. The port and the rest stay as they are.
+    A base whose port will not parse comes back unchanged: `stop` builds this too, and the Ollama read reports it."""
+    try:
+        parts = urlsplit(base)
+        if (parts.hostname or "").lower() != "localhost":
+            return base
+        port = parts.port
+    except ValueError:
         return base
-    netloc = LOOPBACK + (f":{parts.port}" if parts.port else "")
+    netloc = LOOPBACK + (f":{port}" if port else "")
     return urlunsplit(parts._replace(netloc=netloc))
+
+
+def ollama_base():
+    """Where the Homeport reads and the pass-through point: Ollama's API base, loopback-named."""
+    return loopback_base(config.ollama_api_base())
+
+
+def configured_model():
+    """LOCAL_LLM_MODEL from the environment (the .env file is loaded there at start), or None."""
+    return os.environ.get("LOCAL_LLM_MODEL") or None
 
 
 class Wiring:

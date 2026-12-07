@@ -270,7 +270,7 @@ python code_agent.py --workspace ./workspace --with-memory
 
 ### Step mode: `/steps <task>`
 
-Got a task too big for the window? In the shell, type `/steps <task>`. It makes a plan of 2 to 8 steps, and you type `y` to start. Each step runs in a fresh chat, so the model only sees the checkpoint and that step. Quit whenever you like: the next start offers to resume. You can also type a test command after the plan; a step passes only when the model says yes and the test exits 0.
+Got a task too big for the window? In the shell (the one `python run.py` opens, or `code_agent.py`), type `/steps <task>`. It makes a plan of 2 to 8 steps, and you type `y` to start. Each step runs in a fresh chat, so the model only sees the checkpoint and that step. Quit whenever you like: the next start offers to resume. You can also type a test command after the plan; a step passes only when the model says yes and the test exits 0.
 
 ---
 

@@ -14,7 +14,8 @@ REWIRABLE = ("pi", "opencode")  # the agents whose config file we write
 TAG = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]*(:[A-Za-z0-9._-]+)?")  # a model tag that cannot be read as a flag
 TAKES_ARGS = ("switch", "context", "test", "keep", "rewire", "restart", "get")
 CONTEXT_TOKENS = {"16k": 16384, "32k": 32768, "64k": 65536, "128k": 131072}
-WORKS_WHEN_STOPPED = ("start", "help", "log", "login")
+# "stop" works while Ollama is down: state STOPPED describes Ollama, not Homeport, which still runs and must close.
+WORKS_WHEN_STOPPED = ("start", "help", "log", "login", "stop")
 STOPPED_MSG = "Everything is stopped. Type start first."
 MANUAL_CONTEXT = ("Homeport didn't start Ollama, so it won't restart it. To change the notebook size, set "
                   "OLLAMA_CONTEXT_LENGTH in Ollama's own settings and restart Ollama yourself.")
