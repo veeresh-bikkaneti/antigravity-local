@@ -9,7 +9,7 @@ import os
 import re
 from collections import namedtuple
 
-from agl.app import step_shell
+from agl.app import memory, step_shell
 from agl.core.verification_prompts import MAIN_SYSTEM_PROMPT
 
 Sdk = namedtuple("Sdk", "Agent LocalOpenAIAgentConfig policy CapabilitiesConfig")
@@ -90,15 +90,6 @@ def agent_config(sdk, base_url, model, workspace_dir, system=None):
     return sdk.LocalOpenAIAgentConfig(**kwargs)
 
 
-def _wiki_page(topic, wiki_dir):
-    """The wiki page for a topic: the exact name first, then the first name that contains it. None if none."""
-    target = wiki_dir / f"{topic}.md"
-    if not target.exists():
-        matches = [p for p in wiki_dir.glob("*.md") if topic.lower() in p.stem.lower()]
-        target = matches[0] if matches else None
-    return target if target and target.exists() else None
-
-
 def _show_wiki(text, wiki_dir, view):
     parts = text.split(maxsplit=1)
     topic = parts[1].strip() if len(parts) > 1 else None
@@ -106,7 +97,7 @@ def _show_wiki(text, wiki_dir, view):
     if not topic:
         view.wiki_topics(names)
         return
-    page = _wiki_page(topic, wiki_dir)
+    page = memory.find_wiki_page(wiki_dir, topic)  # never reads outside wiki_dir
     if page is None:
         view.wiki_missing(topic)
     else:
