@@ -215,5 +215,16 @@ class TestServerWiring(unittest.TestCase):
         self.assertIn("refusing to bind", "\n".join(lines))
 
 
+class TestChatUi(unittest.TestCase):
+    def test_home_chat_component_and_slot_exist(self):
+        from pathlib import Path as P
+        web = P(__file__).resolve().parents[1] / "agl" / "ui" / "homeport_web"
+        comp = (web / "components" / "home-chat.js").read_text(encoding="utf-8")
+        self.assertIn("Hard reset", comp)
+        self.assertIn("/api/chat", comp)
+        self.assertIn('data-slot="home-chat"', (web / "index.html").read_text(encoding="utf-8"))
+        self.assertIn("home-chat", (web / "shell" / "main.js").read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()

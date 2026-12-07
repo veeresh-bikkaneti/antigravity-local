@@ -8,6 +8,7 @@ import * as needs from "../components/needs.js";
 import * as timeline from "../components/timeline.js";
 import * as inspector from "../components/inspector.js";
 import * as commandBar from "../components/command-bar.js";
+import * as homeChat from "../components/home-chat.js";
 import { say, ask, post } from "../ui/actions.js";
 import { $ } from "../ui/dom.js";
 
@@ -23,6 +24,7 @@ const SLOTS = [
   ["timeline", timeline],
   ["inspector", inspector],
   ["command-bar", commandBar],
+  ["home-chat", homeChat],
 ];
 const MIN_DELAY_MS = 500;
 const RETRY_MS = 3000;

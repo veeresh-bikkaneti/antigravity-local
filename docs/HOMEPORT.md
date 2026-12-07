@@ -141,6 +141,16 @@ Type these in the command bar or the deck. Press Tab to complete a name or its a
 6. Saves the memory index for the `--project` folder.
 7. Deletes its state file and frees its ports.
 
+## Home Chat (off by default)
+
+Home Chat is a family chat page with personas. It is off unless you turn it on:
+
+- `python homeport.py --home-chat` turns it on, still on this PC only (`127.0.0.1`).
+- Each persona has its own name, instructions, preferred model, chat history and remembered facts, stored as files under `~/.antigravity-local/personas/`, one folder per persona. One persona cannot see another persona's history or facts.
+- A persona's **Hard reset** button deletes only that persona's history and facts, after a confirmation that names the persona and says it cannot be undone. The persona itself stays.
+- Chat personas cannot edit files or run tools.
+- Wider access is opt-in only: `python homeport.py --home-chat --tailscale --home-chat-pin <pin>` (or `--bind <address>` with `--home-chat-pin`). Homeport prints the exact address to open, and refuses to start on a non-loopback address without a PIN. Anyone who can open that address still needs the PIN for chat. Without those flags, other machines cannot reach the page, as below.
+
 ## Safety and privacy
 
 - Every server binds `127.0.0.1`. That address is not a setting, so other machines on your network can't reach it.
