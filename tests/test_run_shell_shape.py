@@ -92,6 +92,12 @@ class RunShellShape(unittest.TestCase):
         aliases = [node.lineno for node in self.tree.body if _alias_assignment(node)]
         self.assertEqual(aliases, [], f"top-level lambda/attribute aliases on lines: {aliases}")
 
+    def test_memory_is_not_imported_at_the_top(self):
+        """B-3: the memory import waits for the index call, so run.py starts without sqlite or the memory fabric."""
+        top = [node.lineno for node in self.tree.body if isinstance(node, (ast.Import, ast.ImportFrom))
+               and any(alias.name.split(".")[0] == "memory" for alias in node.names)]
+        self.assertEqual(top, [], f"top-level memory imports on lines: {top}")
+
     def test_no_forwarder_functions(self):
         forwarders = [
             node.name

@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import handoff  # noqa: E402
 import memory  # noqa: E402
+from agl.ui import memory_commands  # noqa: E402
 from agl.core import handoff as core_handoff  # noqa: E402
 
 
@@ -107,8 +108,8 @@ class ProjectRoot(Temp):
 
     def test_sync_runs_graphify_in_the_project(self):
         memory.use_project(self.repo)
-        with mock.patch.object(memory, "_run_index", return_value={}), \
-                mock.patch.object(memory, "memory_cli"), \
+        with mock.patch.object(memory_commands, "_run_index", return_value={}), \
+                mock.patch.object(memory_commands, "memory_cli"), \
                 mock.patch.object(memory.process, "run",
                                   return_value=SimpleNamespace(returncode=0, stdout="", stderr="")) as run:
             memory.cmd_sync(SimpleNamespace())
@@ -120,7 +121,7 @@ class ProjectRoot(Temp):
 
     def test_project_flag_is_parsed_before_the_command(self):
         with mock.patch.object(sys, "argv", ["memory.py", "--project", str(self.repo), "status"]), \
-                mock.patch.object(memory, "cmd_status") as status:
+                mock.patch.object(memory_commands, "status") as status:
             memory.main()
         self.assertEqual(memory.PROJECT_ROOT, self.repo)
         status.assert_called_once()

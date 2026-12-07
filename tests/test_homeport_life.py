@@ -614,6 +614,16 @@ class ServeAndStop(unittest.TestCase):
         self.assertEqual(lines, ["Homeport isn't running."])
         self.assertEqual(calls, [("delete_state",)])
 
+    def test_stop_with_a_bad_ollama_base_still_stops_cleanly_when_nothing_runs(self):
+        # The old stop never parsed OLLAMA_API_BASE. A port that is not a number must not crash it.
+        fake, calls, _ = _fake_module({"pid": 9, "page_port": 11436}, alive=False)
+        lines = []
+        with mock.patch.dict(os.environ, {"OLLAMA_API_BASE": "http://localhost:abc"}), \
+                mock.patch.object(homeport, "life", fake):
+            self.assertEqual(homeport.main(["stop"], out=lines.append), 0)
+        self.assertEqual(lines, ["Homeport isn't running."])
+        self.assertEqual(calls, [("delete_state",)])
+
 
 class OwnedOllama(unittest.TestCase):
     def test_owns_ollama_comes_from_the_state_file_and_dies_with_the_pid(self):
