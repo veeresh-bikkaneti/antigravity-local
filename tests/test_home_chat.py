@@ -180,5 +180,40 @@ class TestDefaultOff(unittest.TestCase):
             self.assertEqual(status, 404)
 
 
+class TestServerWiring(unittest.TestCase):
+    def _chat_route(self, headers, pin=None):
+        with tempfile.TemporaryDirectory() as d:
+            store = PersonaStore(d)
+            handlers = {"view": lambda: {},
+                        "chat": lambda m, p, h, b: http_layer.handle(m, p, h, b, store=store,
+                                                                     model_call=lambda r: "x", pin=pin)}
+            return hs.route("GET", "/api/chat/personas", "127.0.0.1:11436", headers, None,
+                            handlers=handlers, assets={}, token="tok-xyz",
+                            loopback_host=relay_trim.loopback_host, chat_pin=pin)
+
+    def test_chat_route_via_homeport_server_with_token(self):
+        status, _, body = self._chat_route({"X-Homeport-Token": "tok-xyz"})
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body), {"personas": []})
+
+    def test_chat_route_via_homeport_server_without_token_is_403(self):
+        self.assertEqual(self._chat_route({})[0], 403)
+
+    def test_chat_route_wrong_pin_refused_correct_pin_passes(self):
+        wrong = self._chat_route({"X-Home-Chat-Pin": "wrong"}, pin=FAKE_PIN)
+        right = self._chat_route({"X-Home-Chat-Pin": FAKE_PIN}, pin=FAKE_PIN)
+        self.assertEqual(wrong[0], 403)
+        self.assertEqual(right[0], 200)
+
+    def test_homeport_main_refuses_non_loopback_chat_without_pin(self):
+        import homeport
+        from unittest import mock
+        lines = []
+        with mock.patch.object(homeport, "_ports", return_value=None):
+            code = homeport.main(["--home-chat", "--bind", "0.0.0.0"], out=lines.append)
+        self.assertEqual(code, 2)
+        self.assertIn("refusing to bind", "\n".join(lines))
+
+
 if __name__ == "__main__":
     unittest.main()
