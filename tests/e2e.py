@@ -20,10 +20,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 IMAGE = f"antigravity-local:e2e-{os.getpid()}"  # unique per run, removed in docker()'s finally
-# Never copied into the fresh tree: venvs, git and worktrees (a worktree tree can hold the whole repo again),
-# per-run temp dirs (TEMP may sit in the repo) and first-run scratch.
-COPY_IGNORE = ("venv", ".venv", ".git", ".memory", ".agents", ".claude*", "node_modules", "__pycache__",
-               ".ai-context", ".first-run-verify", ".worktrees", ".claude-tmp")
 
 
 def get(url):
@@ -89,22 +85,25 @@ def echo(text):
     print(text.encode(enc, "replace").decode(enc, "replace"))
 
 
-def start_server(dest):
-    """run.py --serve as a child. Its output is UTF-8 (box-drawing characters), so decode it as UTF-8, not the locale."""
-    return subprocess.Popen([sys.executable, "run.py", "--serve"], cwd=dest, encoding="utf-8", errors="replace",
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-
-
 def local():
     work = Path(tempfile.mkdtemp(prefix="ag-e2e-"))
     dest = work / "repo"
     # Copy the working tree (no venv/db) so first-run bootstrap is exercised for real.
-    shutil.copytree(ROOT, dest, ignore=shutil.ignore_patterns(*COPY_IGNORE))
+    shutil.copytree(ROOT, dest, ignore=shutil.ignore_patterns(
+        "venv", ".venv", ".git", ".memory", ".agents", ".claude*", "node_modules", "__pycache__", ".ai-context"))
+    # Drop per-run folders that ignore_patterns above does not name (worktree trees can nest the whole repo).
+    for name in (".first-run-verify", ".worktrees", ".claude-tmp"):
+        path = dest / name
+        if path.is_dir():
+            shutil.rmtree(path, ignore_errors=True)
+        elif path.exists():
+            path.unlink(missing_ok=True)
     print(f"[local] bootstrapping fresh copy at {dest}")
     procs, bases = [], []
     try:
         for i in range(2):  # two at once must land on two different free ports
-            p = start_server(dest)
+            p = subprocess.Popen([sys.executable, "run.py", "--serve"], cwd=dest, text=True,
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             procs.append(p)
             bases.append(wait_url(p, r"(http://127\.0\.0\.1:\d+)", 600 if i == 0 else 120))
         assert bases[0] != bases[1], bases
