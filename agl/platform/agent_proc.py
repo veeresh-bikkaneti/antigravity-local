@@ -16,19 +16,36 @@ from agl.core.agent_config import AgentSetupError, agent_command
 
 
 def which(name):
-    """shutil.which, minus the current folder: Python 3.11 still searches it when Windows is told not to."""
+    """The file a bare program name runs, or None. A hit from shutil.which is trusted only when it is an absolute
+    path outside the current folder (on Windows shutil tries PATHEXT names only, never a bare `pi`). Anything else
+    goes to _on_path: a relative PATH entry or "" means "the folder you are in", and a project folder must never
+    supply a program we run."""
     hit = shutil.which(name)
-    if hit is None or os.path.dirname(hit) != os.curdir:
+    if hit and _rooted(hit) and os.path.dirname(hit) != os.curdir:
         return hit
     return _on_path(name)
 
 
+def _rooted(path):
+    """True for a path that does not depend on the current folder: absolute, or rooted at a separator."""
+    return os.path.isabs(path) or path[:1] in ("/", "\\")
+
+
 def _on_path(name):
-    """The first match in a full (absolute) PATH folder. "" and "." entries mean "right here", so skip."""
-    exts = [*filter(None, os.environ.get("PATHEXT", "").split(";")), ""]
-    folders = filter(os.path.isabs, os.environ.get("PATH", "").split(os.pathsep))
-    paths = (os.path.join(folder, name + ext) for folder in folders for ext in exts)
+    """Folder by folder through the absolute PATH entries, the PATHEXT extensions in order, so npm's pi.cmd is
+    found and the bash shim `pi` beside it is not. Where the OS has no PATHEXT (Linux, macOS), the bare name."""
+    exts = [e for e in os.environ.get("PATHEXT", "").split(";") if e] or [""]
+    names = _candidates(name, exts)
+    folders = [f for f in os.environ.get("PATH", "").split(os.pathsep) if os.path.isabs(f)]
+    paths = (os.path.join(folder, n) for folder in folders for n in names)
     return next((p for p in paths if os.path.isfile(p) and os.access(p, os.X_OK)), None)
+
+
+def _candidates(name, exts):
+    """A name that already ends in a PATHEXT extension is tried as it is; a bare name gets each extension."""
+    if any(e and name.lower().endswith(e.lower()) for e in exts):
+        return [name]
+    return [name + e for e in exts]
 
 
 def call(cmd, **kwargs):

@@ -2,6 +2,7 @@
 import asyncio
 import subprocess
 import sys
+import tempfile
 import types
 import unittest
 from pathlib import Path
@@ -15,6 +16,7 @@ from agl.core import checkpoint, steps  # noqa: E402
 from agl.platform import step_io  # noqa: E402
 
 BLANK = checkpoint.render(checkpoint.TEMPLATE, "T")
+ESC, BEL, DEL, TAB = chr(27), chr(7), chr(127), chr(9)
 OPEN_TWO = steps.with_plan(BLANK, ["a", "b"], "T")
 
 
@@ -132,6 +134,27 @@ class StepShellTests(unittest.TestCase):
         self.assertEqual(steps.done_steps(io.texts[-1]), ["a", "b"])
         self.assertFalse(any(p.startswith("Split") for p in FakeAgent.prompts))
 
+    def test_resume_shows_every_open_step_before_it_asks(self):
+        io = FakeIO(OPEN_TWO)
+        events = []
+        args, _ = kw(io)
+        args["out"] = lambda text="", end=None, flush=False: events.append(("out", text))
+        args["input_fn"] = lambda prompt: events.append(("ask", prompt)) or "n"
+        self.assertEqual(asyncio.run(step_shell.offer_resume(**args)), "no")
+        self.assertEqual([kind for kind, _ in events], ["out", "out", "ask"])
+        self.assertIn("Step 1 of 2: a", events[0][1])
+        self.assertIn("Step 2 of 2: b", events[1][1])
+        self.assertIn("Resume at step 1 of 2?", events[2][1])
+
+    def test_resume_strips_control_characters_from_the_step_text(self):
+        dirty = "go" + ESC + "[31mred" + ESC + "[0m" + BEL + DEL + "done" + TAB + "ok"
+        io = FakeIO(steps.with_plan(BLANK, [dirty], "T"))
+        shown = []
+        args, _ = kw(io, "n")
+        args["out"] = lambda text="", end=None, flush=False: shown.append(text)
+        asyncio.run(step_shell.offer_resume(**args))
+        self.assertEqual(shown, ["  Step 1 of 1: go[31mred[0mdone" + TAB + "ok"])
+
     def test_resume_no_enter_and_eof_run_nothing(self):
         for inputs in (("n",), ("",), ()):
             with self.subTest(inputs=inputs):
@@ -149,6 +172,31 @@ class StepShellTests(unittest.TestCase):
         args["input_fn"] = lambda prompt: asked.append(prompt) or "y"
         self.assertEqual(asyncio.run(step_shell.offer_resume(**args)), "none")
         self.assertEqual(asked, [])
+
+    def test_an_unreadable_checkpoint_skips_the_offer_with_one_line(self):
+        class Broken(FakeIO):
+            def read_checkpoint(self, workspace):
+                raise UnicodeDecodeError("utf-8", bytes([255, 254]), 0, 1, "invalid start byte")
+        asked = []
+        args, lines = kw(Broken())
+        args["input_fn"] = lambda prompt: asked.append(prompt) or "y"
+        self.assertEqual(asyncio.run(step_shell.offer_resume(**args)), "none")
+        self.assertEqual(asked, [])
+        self.assertEqual(len(lines), 1)
+        self.assertIn("Could not read", lines[0])
+        self.assertIn("UnicodeDecodeError", lines[0])
+
+    def test_a_utf16_checkpoint_from_powershell_does_not_stop_the_shell(self):
+        with tempfile.TemporaryDirectory() as ws:
+            path = step_io.checkpoint_path(ws)
+            path.parent.mkdir(parents=True)
+            path.write_bytes(OPEN_TWO.encode("utf-16"))  # what `> checkpoint.md` writes on Windows PowerShell
+            args, lines = kw(FakeIO())
+            args["ports"] = ports_with(step_io)
+            args["workspace"] = ws
+            self.assertEqual(asyncio.run(step_shell.offer_resume(**args)), "none")
+        self.assertEqual(len(lines), 1)
+        self.assertIn("Could not read", lines[0])
 
     def test_tracked_checkpoint_writes_nothing(self):
         io = FakeIO(tracked=True)

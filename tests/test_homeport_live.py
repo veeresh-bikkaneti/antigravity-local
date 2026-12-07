@@ -141,12 +141,12 @@ class Launcher(unittest.TestCase):
 
     def test_the_pass_through_scans_from_its_own_port_with_the_real_window(self):
         _code, _lines, serve, _page, _pass = self._run(rows=[dict(MODEL, context_length=16384)])
-        self.assertEqual((serve.call_args.args[0], serve.call_args.args[2]), (relay.PORT, 16384))
+        self.assertEqual((serve.call_args.args[0], serve.call_args.args[2]()), (relay.PORT, 16384))
         self.assertEqual(serve.call_args.kwargs["scan"], relay.SCAN)
 
     def test_no_loaded_model_uses_the_relay_default_window(self):
         serve = self._run()[2]
-        self.assertEqual(serve.call_args.args[2], relay.WINDOW)
+        self.assertEqual(serve.call_args.args[2](), relay.WINDOW)
 
     def test_a_busy_pass_through_range_never_stops_homeport(self):
         code, lines, _serve, page, _pass = self._run(relay_serve=mock.Mock(side_effect=OSError("busy")))

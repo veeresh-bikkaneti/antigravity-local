@@ -58,6 +58,12 @@ class TestDecide(unittest.TestCase):
     def test_stopped_means_only_start_help_and_log_run(self):
         self.assertEqual(hc.decide("unload", "", _facts(state="STOPPED"))["msg"], "Everything is stopped. Type start first.")
 
+    def test_stop_still_asks_when_ollama_is_down(self):
+        # Ollama down gives state STOPPED, but Homeport itself still runs: stop must reach it, not refuse.
+        out = hc.decide("stop", "", _facts(state="STOPPED"))
+        self.assertEqual((out.get("run"), out.get("arg")), ("stop", ""))
+        self.assertIn("ask", out)
+
     def test_unload_asks_while_in_flight_and_runs_when_idle(self):
         self.assertIn("ask", hc.decide("unload", "", BUSY))
         self.assertEqual(hc.decide("unload", "", IDLE), {"run": "unload", "arg": ""})
