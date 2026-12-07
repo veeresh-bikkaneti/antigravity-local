@@ -649,13 +649,13 @@ class TestModelAdapter(unittest.TestCase):
 
         with mock.patch.object(home_chat_model.ollama, "chat_json", fake):
             req = {"model": "", "messages": [], "max_tokens": 5}
-            self.assertEqual(home_chat_model.ollama_model_call(req, "http://x", environ={"LOCAL_LLM_MODEL": " m1 "}), "hi")
+            self.assertEqual(home_chat_model.ollama_model_call(req, "http://127.0.0.1:11434", environ={"LOCAL_LLM_MODEL": " m1 "}), "hi")
             self.assertEqual(sent["model"], "m1")
-            self.assertEqual(home_chat_model.ollama_model_call({**req, "model": "own"}, "http://x", environ={}), "hi")
+            self.assertEqual(home_chat_model.ollama_model_call({**req, "model": "own"}, "http://127.0.0.1:11434", environ={}), "hi")
             self.assertEqual(sent["model"], "own")
             self.assertNotIn("tools", sent)
             with self.assertRaises(core.ModelError):
-                home_chat_model.ollama_model_call(req, "http://x", environ={})
+                home_chat_model.ollama_model_call(req, "http://127.0.0.1:11434", environ={})
 
     def test_a_cut_off_reply_is_a_502_not_a_dropped_connection(self):
         import http.client
@@ -663,7 +663,46 @@ class TestModelAdapter(unittest.TestCase):
         from agl.platform import home_chat_model
         with mock.patch.object(home_chat_model.ollama, "chat_json", side_effect=http.client.IncompleteRead(b"x")):
             with self.assertRaises(core.ModelError):
-                home_chat_model.ollama_model_call({"model": "m", "messages": []}, "http://x", environ={})
+                home_chat_model.ollama_model_call({"model": "m", "messages": []}, "http://127.0.0.1:11434", environ={})
+
+    def test_a_loopback_model_base_is_used(self):
+        from unittest import mock
+        from agl.platform import home_chat_model
+        for base in ("http://localhost:11434", "http://127.0.0.1:11434", "http://127.9.9.9:1", "http://[::1]:11434",
+                     "http://LocalHost:11434/", "http://[::ffff:127.0.0.1]:11434"):
+            with self.subTest(base=base), mock.patch.object(home_chat_model.ollama, "chat_json",
+                                                            return_value={"choices": [{"message": {"content": "ok"}}]}) as call:
+                self.assertEqual(home_chat_model.ollama_model_call({"model": "m", "messages": []}, base, environ={}), "ok")
+                self.assertEqual(call.call_count, 1)
+
+    def test_a_remote_model_base_is_refused_before_any_fact_leaves_the_pc(self):
+        from unittest import mock
+        from agl.platform import home_chat_model
+        request = {"model": "m", "messages": [{"role": "system", "content": "SECRET-FACT"}]}
+        for base in ("http://ollama.example.com:11434", "http://192.168.1.20:11434", "http://10.0.0.5", "http://[2001:db8::1]:1",
+                     "http://localhost.evil.example:11434", "http://127.0.0.1.evil.example", "http://evil.example/@127.0.0.1",
+                     "https://user@evil.example:11434", "not a url", "http://"):
+            with self.subTest(base=base), mock.patch.object(home_chat_model.ollama, "chat_json") as call:
+                with self.assertLogs(home_chat_model.log, level="WARNING") as logged, self.assertRaises(core.ModelError) as ctx:
+                    home_chat_model.ollama_model_call(request, base, environ={})
+                call.assert_not_called()
+                self.assertNotIn("SECRET-FACT", "".join(logged.output))
+                self.assertNotIn("example.com", str(ctx.exception))  # the client text never carries the address
+
+    def test_a_remote_base_is_a_generic_502_over_http(self):
+        from unittest import mock
+        from agl.platform import home_chat_model
+        with tempfile.TemporaryDirectory() as d:
+            store = PersonaStore(d)
+            a = store.create("A", model="m")
+            body = json.dumps({"persona_id": a["id"], "message": "hi"}).encode()
+            with mock.patch.object(home_chat_model.ollama, "chat_json") as call, self.assertLogs(home_chat_model.log, "WARNING"):
+                status, payload = http_layer.handle(
+                    "POST", "/api/chat", body, store=store,
+                    model_call=lambda r: home_chat_model.ollama_model_call(r, "http://ollama.example.com:11434", environ={}))
+            self.assertEqual(status, 502)
+            self.assertNotIn("example.com", json.dumps(payload))
+            call.assert_not_called()
 
     def test_a_persona_file_of_the_wrong_shape_reads_as_empty(self):
         with tempfile.TemporaryDirectory() as d:

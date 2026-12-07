@@ -3,12 +3,34 @@
 Reuses agl.platform.ollama.chat_json and the existing base-URL config; no new config, no tools.
 """
 import http.client
+import ipaddress
+import logging
 import os
+from urllib.parse import urlsplit
 
 from agl.core import home_chat as core
 from agl.platform import config, ollama
 
+log = logging.getLogger(__name__)
+
 TIMEOUT_S = 180  # a cold, partly offloaded model can take minutes to load
+
+
+def is_loopback_base(base):
+    """True when the base URL names this PC only: localhost, 127.0.0.0/8 or ::1. Anything else, or no host, is False."""
+    try:
+        host = (urlsplit(base).hostname or "").lower()
+    except ValueError:
+        return False
+    if host == "localhost":
+        return True
+    try:
+        addr = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    if isinstance(addr, ipaddress.IPv6Address) and addr.ipv4_mapped:
+        addr = addr.ipv4_mapped
+    return addr.is_loopback
 
 
 def ollama_model_call(request, base_url=None, environ=None):
@@ -22,6 +44,12 @@ def ollama_model_call(request, base_url=None, environ=None):
         raise core.ModelError("this persona has no model yet: type one in the Preferred model box, or set LOCAL_LLM_MODEL")
     request = {**request, "model": model}
     base = (base_url or config.ollama_api_base()).rstrip("/")
+    if not is_loopback_base(base):
+        # Saved facts travel in this request, so they never leave this PC. The reason is logged without any
+        # fact; the client gets a generic message with no address in it.
+        log.warning("Home Chat refused a model server that is not on this PC (host %r); "
+                    "set OLLAMA_API_BASE to localhost or 127.0.0.1", urlsplit(base).hostname)
+        raise core.ModelError("Home Chat only talks to a model on this PC; the model address is not local")
     try:
         data = ollama.chat_json(f"{base}/v1/chat/completions", request, timeout=TIMEOUT_S)
     except (OSError, ValueError, http.client.HTTPException):
