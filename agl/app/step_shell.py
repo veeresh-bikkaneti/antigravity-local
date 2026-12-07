@@ -111,6 +111,8 @@ async def offer_resume(*, new_agent: Any, workspace: Any, window: int, ports: An
         return "none"
     if pos is None:
         return "none"
+    for number, step in enumerate(steps.open_steps(text), start=pos[0]):
+        out(f"  Step {number} of {pos[1]}: {step}")
     try:
         answer = input_fn(f"Resume at step {pos[0]} of {pos[1]}? [y/N] ")
     except (EOFError, KeyboardInterrupt):

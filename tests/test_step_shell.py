@@ -133,6 +133,18 @@ class StepShellTests(unittest.TestCase):
         self.assertEqual(steps.done_steps(io.texts[-1]), ["a", "b"])
         self.assertFalse(any(p.startswith("Split") for p in FakeAgent.prompts))
 
+    def test_resume_shows_every_open_step_before_it_asks(self):
+        io = FakeIO(OPEN_TWO)
+        events = []
+        args, _ = kw(io)
+        args["out"] = lambda text="", end=None, flush=False: events.append(("out", text))
+        args["input_fn"] = lambda prompt: events.append(("ask", prompt)) or "n"
+        self.assertEqual(asyncio.run(step_shell.offer_resume(**args)), "no")
+        self.assertEqual([kind for kind, _ in events], ["out", "out", "ask"])
+        self.assertIn("Step 1 of 2: a", events[0][1])
+        self.assertIn("Step 2 of 2: b", events[1][1])
+        self.assertIn("Resume at step 1 of 2?", events[2][1])
+
     def test_resume_no_enter_and_eof_run_nothing(self):
         for inputs in (("n",), ("",), ()):
             with self.subTest(inputs=inputs):
