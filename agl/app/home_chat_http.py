@@ -1,0 +1,82 @@
+"""Home Chat HTTP routes as a pure app-layer handler: (method, path, body) -> (status, payload).
+
+A use case over the persona store and the model port (both duck-typed, wired by the shell), so
+it lives in agl/app. Reuses the Homeport server patterns (JSON in, JSON out, a header gate)
+without adding a framework. The caller (homeport.py) wires this behind the Homeport server, which
+answers only on this PC and checks the per-run token before a request gets here.
+"""
+import json
+
+from agl.app import home_chat as chat_app
+from agl.core import home_chat as core
+
+
+def _body(body):
+    try:
+        data = json.loads(body.decode("utf-8")) if body else {}
+    except ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def handle(method, path, body, *, store, model_call, enabled=True, log=None):
+    """One Home Chat request. 404 when the feature is off. `log` (optional) hears one line per hidden failure."""
+    if not enabled:
+        return 404, {"error": "not found"}
+    clean = path.split("?", 1)[0]
+    try:
+        return _route(method, clean, _body(body), store, model_call)
+    except core.NoSuchPersona:
+        return 404, {"error": "no such persona"}
+    except core.ModelError as exc:
+        return 502, {"error": str(exc)}
+    except ValueError as exc:
+        return 400, {"error": str(exc)}
+    except Exception as exc:  # noqa: BLE001 - the last stop: a dropped connection and a traceback help nobody
+        # Disk trouble (full disk, a Windows file lock) or a bug. The exception text can carry a file path,
+        # so only its type and the route are logged.
+        if log:
+            log(f"Home Chat {method} {clean} failed: {type(exc).__name__}")
+        return 500, {"error": "chat storage failed"}
+
+
+def bound_handler(store, model_call, log=None):
+    """(method, path, headers, body) -> (status, payload) for the Homeport router. Headers are ignored here."""
+    def handle_request(method, path, headers, body):
+        return handle(method, path, body, store=store, model_call=model_call, log=log)
+
+    return handle_request
+
+
+def _route(method, path, data, store, model_call):
+    if path == "/api/chat/personas" and method == "GET":
+        return 200, {"personas": store.list()}
+    if path == "/api/chat/personas" and method == "POST":
+        persona = store.create(data.get("name", ""), data.get("system_prompt", ""), data.get("model", ""))
+        return 201, {"persona": persona}
+    if path == "/api/chat" and method == "POST":
+        chunks = list(chat_app.stream_chat(store, model_call, data.get("persona_id", ""), data.get("message", "")))
+        return 200, {"reply": "".join(chunks)}  # the page reads one reply; no chunk list goes back
+    if path == "/api/chat/reset" and method == "POST":
+        store.hard_reset(data.get("persona_id", ""), confirm=data.get("confirm") is True)
+        return 200, {"reset": data.get("persona_id", "")}
+    parts = path.strip("/").split("/")
+    if len(parts) == 4 and parts[:2] == ["api", "chat"] and parts[2] == "personas":
+        pid = parts[3]
+        if method == "GET":
+            return 200, {"persona": store.get(pid), "history": core.clean_history(store.history(pid)),
+                         "facts": store.facts(pid)}
+        if method == "POST" and data.get("action") == "delete":
+            store.delete(pid)
+            return 200, {"deleted": pid}
+        if method == "POST" and data.get("action") == "remember":
+            return 200, {"facts": chat_app.remember(store, pid, data.get("fact"))}
+        if method == "POST" and data.get("action") == "forget":
+            store.get(pid)  # an unknown persona is a 404 whatever else is missing
+            if not isinstance(data.get("fact"), str):
+                raise ValueError("say which fact to forget (send its text with its place in the list)")
+            return 200, {"facts": chat_app.forget(store, pid, data.get("index"), data.get("fact"))}
+        if method == "POST":
+            return 200, {"persona": store.update(pid, name=data.get("name"),
+                                                 system_prompt=data.get("system_prompt"), model=data.get("model"))}
+    return 404, {"error": "not found"}
