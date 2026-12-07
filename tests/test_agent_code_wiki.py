@@ -22,10 +22,12 @@ class WikiCommand(unittest.TestCase):
         agent_code._slash_command(line, "ws", memory_search=None, wiki_dir=self.wiki, view=self.view)
 
     def test_a_topic_inside_the_wiki_is_shown(self):
+        """Regression pin: this passed on the old code too. It guards the happy path of the fix."""
         self.run_wiki("/wiki ports")
         self.view.wiki_page.assert_called_once_with("ports", "ports page")
 
     def test_a_part_of_a_name_finds_the_page(self):
+        """Regression pin: this passed on the old code too. It keeps partial-name lookup working."""
         self.run_wiki("/wiki port")
         self.view.wiki_page.assert_called_once_with("ports", "ports page")
 
