@@ -1,7 +1,4 @@
-"""Track C Home Chat: personas, siloed memory, hard reset, no-tools chat, network gate, default-off.
-
-Fake knob values are test fixtures only, not real credentials.
-"""
+"""Track C Home Chat: personas, siloed memory, hard reset, no-tools chat, network gate, default-off."""
 import http.client
 import inspect
 import json
@@ -15,9 +12,6 @@ from agl.core import home_chat as core
 from agl.core import relay_trim
 from agl.platform import homeport_server as hs
 from agl.platform.home_chat_store import PersonaStore
-
-FAKE_KNOB = "fake-test-knob-1234"  # fake fixture, not a real credential
-
 
 def _snapshot_tree(root):
     return {str(p.relative_to(root)): p.read_bytes() for p in sorted(Path(root).rglob("*")) if p.is_file()}
@@ -311,12 +305,6 @@ class TestHttpErrorMapping(unittest.TestCase):
                 self.assertNotIn("fake-test-root", json.dumps(payload))
 
 
-def _relaxers(fn):
-    """Every optional keyword `fn` takes, set to a truthy fake. No optional knob may let a foreign Host in."""
-    return {name: FAKE_KNOB for name, p in inspect.signature(fn).parameters.items()
-            if p.kind is p.KEYWORD_ONLY and p.default is not p.empty}
-
-
 class TestForeignHostRefused(unittest.TestCase):
     """Homeport answers only on this PC. The page hands its token to whoever loads it, so a request
     from another device must never reach any route, with or without Home Chat wired."""
@@ -339,17 +327,24 @@ class TestForeignHostRefused(unittest.TestCase):
                 for method, path in self.ROUTES:
                     status, _, body = hs.route(method, path, host, headers, b'{"line": "stop"}',
                                                handlers=handlers, assets=assets, token="tok",
-                                               loopback_host=relay_trim.loopback_host, **_relaxers(hs.route))
+                                               loopback_host=relay_trim.loopback_host)
                     self.assertEqual(status, 403, f"{method} {path} Host={host!r} answered {status}")
                     self.assertNotIn(b"tok", body)
             self.assertEqual(ran, [], "a foreign Host reached the run handler")
+
+    def test_no_optional_knob_can_relax_the_host_check(self):
+        # A keyword-only parameter with a default is a knob someone could set to let a foreign Host in.
+        for fn in (hs.route, hs.make_handler):
+            knobs = [name for name, p in inspect.signature(fn).parameters.items()
+                     if p.kind is p.KEYWORD_ONLY and p.default is not p.empty]
+            self.assertEqual(knobs, [], fn.__name__)
 
     def test_real_socket_with_a_forged_host_is_refused(self):
         with tempfile.TemporaryDirectory() as d:
             ran = []
             handler = hs.make_handler(handlers=self._handlers(ran, PersonaStore(d)),
                                       assets={"index.html": (b"<head></head>", "text/html")}, token="tok",
-                                      loopback_host=relay_trim.loopback_host, **_relaxers(hs.make_handler))
+                                      loopback_host=relay_trim.loopback_host)
             self.assertNotIn("host", inspect.signature(hs.serve).parameters)  # the bind address is not a setting
             server, _ = hs.serve(0, scan=0, handler=handler)
             try:
@@ -612,15 +607,38 @@ class TestOwaspLlm(unittest.TestCase):
             self.assertNotIn("a-secret", seen[0])
 
 
+WEB = Path(__file__).resolve().parents[1] / "agl" / "ui" / "homeport_web"
+
+
 class TestChatUi(unittest.TestCase):
-    def test_home_chat_component_and_slot_exist(self):
-        from pathlib import Path as P
-        web = P(__file__).resolve().parents[1] / "agl" / "ui" / "homeport_web"
-        comp = (web / "components" / "home-chat.js").read_text(encoding="utf-8")
-        self.assertIn("Hard reset", comp)
-        self.assertIn("/api/chat", comp)
-        self.assertIn('data-slot="home-chat"', (web / "index.html").read_text(encoding="utf-8"))
-        self.assertIn("home-chat", (web / "shell" / "main.js").read_text(encoding="utf-8"))
+    """The page code, read as text (no browser here). Each assertion names the exact line it guards."""
+
+    def _read(self, *parts):
+        return (WEB.joinpath(*parts)).read_text(encoding="utf-8")
+
+    def test_model_text_is_written_as_text_never_as_markup(self):
+        comp = self._read("components", "home-chat.js")
+        self.assertIn('addLine("Model", data.reply || "");', comp)
+        self.assertIn('el("p", "chat-line", who + ": " + text);', comp)
+        self.assertIn("node.textContent = String(text);", self._read("ui", "dom.js"))
+
+    def test_stop_aborts_the_request_and_says_the_exchange_may_still_be_saved(self):
+        comp = self._read("components", "home-chat.js")
+        self.assertIn('stopBtn.addEventListener("click", () => { if (controller) controller.abort(); });', comp)
+        self.assertIn('if (err && err.name === "AbortError") note("Stopped. This exchange may still be saved; '
+                      'use Hard reset to clear it.");', comp)
+
+    def test_send_and_hard_reset_call_the_api_with_the_right_fields(self):
+        comp = self._read("components", "home-chat.js")
+        self.assertIn('call("POST", "/api/chat", { persona_id: who, message: text });', comp)
+        self.assertIn('call("POST", "/api/chat/reset", { persona_id: current, confirm: true });', comp)
+        self.assertIn("window.confirm(", comp)
+        self.assertIn('el("button", "act", "Hard reset")', comp)
+
+    def test_the_panel_is_mounted_in_the_page_and_the_shell(self):
+        self.assertIn('data-slot="home-chat"', self._read("index.html"))
+        self.assertIn('import * as homeChat from "../components/home-chat.js";', self._read("shell", "main.js"))
+        self.assertIn('["home-chat", homeChat],', self._read("shell", "main.js"))
 
 
 if __name__ == "__main__":

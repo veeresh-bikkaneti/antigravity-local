@@ -74,7 +74,7 @@ async function send() {
     const data = await call("POST", "/api/chat", { persona_id: who, message: text });
     if (who === current) addLine("Model", data.reply || "");  // the reader may have switched persona while it thought
   } catch (err) {
-    if (err && err.name === "AbortError") note("Stopped.");
+    if (err && err.name === "AbortError") note("Stopped. This exchange may still be saved; use Hard reset to clear it.");
     else note(err && err.message ? err.message : "No answer came back. Check the model is running.");
   }
   controller = null;
