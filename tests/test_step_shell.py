@@ -2,6 +2,7 @@
 import asyncio
 import subprocess
 import sys
+import tempfile
 import types
 import unittest
 from pathlib import Path
@@ -149,6 +150,31 @@ class StepShellTests(unittest.TestCase):
         args["input_fn"] = lambda prompt: asked.append(prompt) or "y"
         self.assertEqual(asyncio.run(step_shell.offer_resume(**args)), "none")
         self.assertEqual(asked, [])
+
+    def test_an_unreadable_checkpoint_skips_the_offer_with_one_line(self):
+        class Broken(FakeIO):
+            def read_checkpoint(self, workspace):
+                raise UnicodeDecodeError("utf-8", bytes([255, 254]), 0, 1, "invalid start byte")
+        asked = []
+        args, lines = kw(Broken())
+        args["input_fn"] = lambda prompt: asked.append(prompt) or "y"
+        self.assertEqual(asyncio.run(step_shell.offer_resume(**args)), "none")
+        self.assertEqual(asked, [])
+        self.assertEqual(len(lines), 1)
+        self.assertIn("Could not read", lines[0])
+        self.assertIn("UnicodeDecodeError", lines[0])
+
+    def test_a_utf16_checkpoint_from_powershell_does_not_stop_the_shell(self):
+        with tempfile.TemporaryDirectory() as ws:
+            path = step_io.checkpoint_path(ws)
+            path.parent.mkdir(parents=True)
+            path.write_bytes(OPEN_TWO.encode("utf-16"))  # what `> checkpoint.md` writes on Windows PowerShell
+            args, lines = kw(FakeIO())
+            args["ports"] = ports_with(step_io)
+            args["workspace"] = ws
+            self.assertEqual(asyncio.run(step_shell.offer_resume(**args)), "none")
+        self.assertEqual(len(lines), 1)
+        self.assertIn("Could not read", lines[0])
 
     def test_tracked_checkpoint_writes_nothing(self):
         io = FakeIO(tracked=True)
