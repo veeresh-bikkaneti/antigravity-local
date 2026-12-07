@@ -15,6 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HOST = "127.0.0.1"
 MAX_BODY = 4096  # the run endpoint reads at most this many bytes; a bigger body is 413
+CHAT_MAX_BODY = 32768  # the chat routes allow a longer body (a message plus a persona); a bigger one is 413
 SECURITY = {
     "Content-Security-Policy": "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
     "X-Content-Type-Options": "nosniff",
@@ -99,21 +100,34 @@ def _get(path, handlers, assets, token):
     return 404, TEXT_TYPE, b"Not found."
 
 
+def _token_ok(h, token):
+    """True when the request carries the per-run token (compared in constant time). `h` has lowercase keys."""
+    sent = (h.get("x-homeport-token") or "").encode("utf-8")
+    return hmac.compare_digest(sent, token.encode("utf-8"))
+
+
+def _own_json_post(h, host):
+    """True for a JSON request from this page's own origin. A cross-site form or fetch fails this."""
+    return ((h.get("content-type") or "").split(";")[0].strip().lower() == JSON_TYPE
+            and h.get("origin") == f"http://{host}")
+
+
+def _size(h):
+    try:
+        return int(h.get("content-length") or 0)
+    except ValueError:
+        return 0
+
+
 def _post(path, host, headers, body, handlers, token):
     """(status, content type, payload) for one POST. Only /api/run, and only with the JSON type, the page's own
     origin and the per-run token (compared in constant time). Anything else is 403; a big body is 413."""
     if path != "/api/run" or "run" not in handlers:
         return 404, TEXT_TYPE, b"Not found."
     h = {k.lower(): v for k, v in headers.items()}
-    sent = (h.get("x-homeport-token") or "").encode("utf-8")
-    if ((h.get("content-type") or "").split(";")[0].strip().lower() != JSON_TYPE
-            or h.get("origin") != f"http://{host}" or not hmac.compare_digest(sent, token.encode("utf-8"))):
+    if not _own_json_post(h, host) or not _token_ok(h, token):
         return 403, TEXT_TYPE, b"Forbidden."
-    try:
-        size = int(h.get("content-length") or 0)
-    except ValueError:
-        size = 0
-    if size > MAX_BODY:
+    if _size(h) > MAX_BODY:
         return 413, TEXT_TYPE, b"Too large."
     try:
         data = json.loads(body.decode("utf-8")) if body else None
@@ -129,17 +143,18 @@ def _reply(status, ctype, payload, extra=None, head=False):
     return status, headers, (b"" if head else payload)
 
 
-def _chat(method, path, headers, body, handlers, token):
+def _chat(method, path, host, headers, body, handlers, token):
     """Home Chat routes, only when a "chat" handler is wired (the feature is off by default).
 
-    The caller must carry the per-run token, compared in constant time. route() has already
-    refused any Host that is not this PC."""
+    Every call carries the per-run token. A POST must also be JSON from the page's own origin, and a
+    big body is 413, like /api/run. route() has already refused any Host that is not this PC."""
     if "chat" not in handlers:
         return 404, TEXT_TYPE, b"Not found."
     h = {k.lower(): v for k, v in headers.items()}
-    sent = (h.get("x-homeport-token") or "").encode("utf-8")
-    if not hmac.compare_digest(sent, token.encode("utf-8")):
+    if not _token_ok(h, token) or (method != "GET" and not _own_json_post(h, host)):
         return 403, TEXT_TYPE, b"Forbidden."
+    if _size(h) > CHAT_MAX_BODY:
+        return 413, TEXT_TYPE, b"Too large."
     status, payload = handlers["chat"](method, path, headers, body)
     return status, JSON_TYPE, _json(payload)
 
@@ -154,7 +169,7 @@ def route(method, path, host, headers, body, *, handlers, assets, token, loopbac
         return _reply(403, TEXT_TYPE, b"Forbidden: Homeport answers only on localhost.")
     clean = path.split("?", 1)[0]
     if clean.startswith("/api/chat"):
-        return _reply(*_chat(method, clean, headers, body, handlers, token))
+        return _reply(*_chat(method, clean, host, headers, body, handlers, token))
     if method == "POST":
         return _reply(*_post(clean, host, headers, body, handlers, token))
     if method not in ("GET", "HEAD"):
@@ -172,7 +187,7 @@ def make_handler(*, handlers, assets, token, loopback_host):
 
         def _dispatch(self):
             try:
-                length = min(int(self.headers.get("Content-Length") or 0), MAX_BODY)
+                length = min(int(self.headers.get("Content-Length") or 0), CHAT_MAX_BODY)
             except ValueError:
                 length = 0
             body = self.rfile.read(length) if length > 0 else None

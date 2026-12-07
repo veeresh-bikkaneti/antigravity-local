@@ -8,6 +8,7 @@ answers only on this PC and checks the per-run token before a request gets here.
 import json
 
 from agl.app import home_chat as chat_app
+from agl.core import home_chat as core
 
 
 def _body(body):
@@ -27,6 +28,8 @@ def handle(method, path, body, *, store, model_call, enabled=True):
         return _route(method, clean, _body(body), store, model_call)
     except KeyError:
         return 404, {"error": "no such persona"}
+    except core.ModelError as exc:
+        return 502, {"error": str(exc)}
     except ValueError as exc:
         return 400, {"error": str(exc)}
 

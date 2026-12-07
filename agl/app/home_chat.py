@@ -7,14 +7,16 @@ from agl.core import home_chat as core
 
 
 def _run(store, model_call, persona_id, message):
+    """(clean message, model result). Only this persona's own folder is read; nothing else reaches the model."""
+    message = core.validate_message(message)
     persona = store.get(persona_id)
     request = core.build_chat_request(persona, store.history(persona_id), message)
-    return request, model_call(request)
+    return message, model_call(request)
 
 
 def chat(store, model_call, persona_id, message):
     """Send one message, record both sides in this persona's history, return the reply text."""
-    _request, result = _run(store, model_call, persona_id, message)
+    message, result = _run(store, model_call, persona_id, message)
     reply = result if isinstance(result, str) else "".join(result)
     store.append_history(persona_id, "user", message)
     store.append_history(persona_id, "assistant", reply)
@@ -23,7 +25,7 @@ def chat(store, model_call, persona_id, message):
 
 def stream_chat(store, model_call, persona_id, message):
     """Yield reply chunks as they come; history is recorded once the stream finishes."""
-    _request, result = _run(store, model_call, persona_id, message)
+    message, result = _run(store, model_call, persona_id, message)
     parts = []
     for chunk in (result if not isinstance(result, str) else [result]):
         parts.append(chunk)

@@ -151,6 +151,24 @@ Home Chat is a family chat page with personas. It is off unless you turn it on:
 - Chat personas cannot edit files or run tools.
 - Home Chat answers on this PC only. There is no flag to open it to other devices in this version: the Homeport page carries the key to the run controls, so a wider address would need its own chat-only door first.
 
+### Home Chat and the OWASP lists
+
+A chat box that talks to a model is a door, so we checked it against the OWASP Top 10 and the OWASP Top 10 for LLM apps. Each row says what keeps the door shut and which test fails if someone props it open (all in `tests/test_home_chat.py`).
+
+| Risk | What we do | Test |
+|---|---|---|
+| Broken access control (A01) | Homeport answers on `127.0.0.1` only. A foreign `Host` is 403 on every route, with or without the token. | `TestForeignHostRefused` |
+| Cross-site requests (A01, A05) | A chat POST needs the per-run token, JSON, and this page's own origin. | `test_post_needs_same_origin_json_and_token` |
+| Injection and path tricks (A03) | Persona ids are matched whole against `[a-z0-9-]`. Anything else is refused, so no `../`. Model text is shown with `textContent`, never as HTML. | `test_traversal_id_refused`, `test_ui_never_writes_model_text_as_html` |
+| Insecure design, runaway use (A04, LLM10) | Limits on name, instructions, message, persona count, history sent, history kept, reply length, and body size (413, not a silent cut). Writes are locked so two tabs cannot lose a message. | `test_limits_refuse_oversize_and_non_text_input`, `test_stored_history_is_capped_and_concurrent_writes_are_not_lost` |
+| Leaky errors and logs (A09) | A model failure is a plain 502 with no address or reply in it. Chat text is never logged. | `test_model_failure_is_a_generic_502_that_leaks_nothing` |
+| Excessive agency (LLM06) | The request carries only `model`, `messages` and `max_tokens`. No tools, so a persona cannot touch files. | `test_request_has_only_the_allowed_keys` |
+| Prompt injection (LLM01) | A persona's instructions and a user's message can try to steer the model, but with no tools the worst case is a bad answer. | same as above |
+| Sensitive information (LLM02) | One folder per persona, read only for that persona. | `test_one_persona_text_never_reaches_another_personas_request`, the silo tests |
+| Improper output handling (LLM05) | Model text is plain text in the page. | `test_ui_never_writes_model_text_as_html` |
+
+What this does not do: chats are stored as plain files under `~/.antigravity-local/personas/`, so anyone who can read your user folder can read them. Use disk encryption if that matters. Opening Home Chat to other devices is not offered; it would need its own chat-only door and its own review first.
+
 ## Safety and privacy
 
 - Every server binds `127.0.0.1`. That address is not a setting, so other machines on your network can't reach it.

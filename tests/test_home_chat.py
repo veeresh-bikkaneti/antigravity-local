@@ -237,6 +237,122 @@ class TestServerWiring(unittest.TestCase):
         self.assertEqual(self._chat_route({"X-Homeport-Token": "nope"})[0], 403)
 
 
+class TestOwaspWeb(unittest.TestCase):
+    """OWASP Top 10 (web): access control, CSRF, injection, resource limits, safe errors."""
+
+    def _post(self, headers, body=b"{}", path="/api/chat/personas", extra_len=None):
+        with tempfile.TemporaryDirectory() as d:
+            store = PersonaStore(d)
+            handlers = {"chat": lambda m, p, h, b: http_layer.handle(m, p, b, store=store, model_call=lambda r: "x")}
+            hdr = {"Content-Length": str(len(body) if extra_len is None else extra_len), **headers}
+            return hs.route("POST", path, "127.0.0.1:11436", hdr, body, handlers=handlers, assets={},
+                            token="tok", loopback_host=relay_trim.loopback_host)
+
+    GOOD = {"X-Homeport-Token": "tok", "Content-Type": "application/json", "Origin": "http://127.0.0.1:11436"}
+
+    def test_post_needs_same_origin_json_and_token(self):
+        body = json.dumps({"name": "Mum"}).encode()
+        self.assertEqual(self._post(self.GOOD, body)[0], 201)
+        for bad in ({**self.GOOD, "Origin": "http://evil.example"},
+                    {k: v for k, v in self.GOOD.items() if k != "Origin"},
+                    {**self.GOOD, "Content-Type": "text/plain"},
+                    {k: v for k, v in self.GOOD.items() if k != "X-Homeport-Token"}):
+            self.assertEqual(self._post(bad, body)[0], 403, bad)
+
+    def test_big_body_is_413_not_silently_cut(self):
+        self.assertEqual(self._post(self.GOOD, b"{}", extra_len=hs.CHAT_MAX_BODY + 1)[0], 413)
+
+    def test_limits_refuse_oversize_and_non_text_input(self):
+        with tempfile.TemporaryDirectory() as d:
+            store = PersonaStore(d)
+            a = store.create("A")
+            for bad in (lambda: store.create("x" * (core.MAX_NAME + 1)),
+                        lambda: store.create("ok", system_prompt="x" * (core.MAX_SYSTEM_PROMPT + 1)),
+                        lambda: store.create(["not", "text"]),
+                        lambda: chat_app.chat(store, lambda r: "hi", a["id"], "x" * (core.MAX_MESSAGE + 1)),
+                        lambda: chat_app.chat(store, lambda r: "hi", a["id"], "   "),
+                        lambda: store.get(["a"]),
+                        lambda: store.get("a" + chr(10))):  # a trailing newline must not pass the id check
+                with self.assertRaises(ValueError):
+                    bad()
+            self.assertEqual(store.history(a["id"]), [])
+
+    def test_persona_count_is_capped(self):
+        with tempfile.TemporaryDirectory() as d:
+            store = PersonaStore(d)
+            for i in range(core.MAX_PERSONAS):
+                store.create(f"p{i}")
+            with self.assertRaises(ValueError):
+                store.create("one too many")
+
+    def test_stored_history_is_capped_and_concurrent_writes_are_not_lost(self):
+        import threading
+        with tempfile.TemporaryDirectory() as d:
+            store = PersonaStore(d)
+            a = store.create("A")
+            threads = [threading.Thread(target=store.append_history, args=(a["id"], "user", str(i))) for i in range(40)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join()
+            self.assertEqual(len(store.history(a["id"])), 40)
+            for i in range(core.STORED_HISTORY + 10):
+                store.append_history(a["id"], "user", str(i))
+            self.assertEqual(len(store.history(a["id"])), core.STORED_HISTORY)
+
+    def test_model_failure_is_a_generic_502_that_leaks_nothing(self):
+        import urllib.error
+        from agl.platform import home_chat_model
+
+        def boom(url, body, **kw):
+            raise urllib.error.URLError("connection refused http://internal-host:11434 secret-detail")
+
+        with tempfile.TemporaryDirectory() as d:
+            store = PersonaStore(d)
+            a = store.create("A")
+            from unittest import mock
+            with mock.patch.object(home_chat_model.ollama, "chat_json", boom):
+                status, payload = http_layer.handle(
+                    "POST", "/api/chat", json.dumps({"persona_id": a["id"], "message": "hi"}).encode(),
+                    store=store, model_call=home_chat_model.ollama_model_call)
+            self.assertEqual(status, 502)
+            self.assertNotIn("internal-host", json.dumps(payload))
+            self.assertNotIn("secret-detail", json.dumps(payload))
+            self.assertEqual(store.history(a["id"]), [])
+
+    def test_ui_never_writes_model_text_as_html(self):
+        web = Path(__file__).resolve().parents[1] / "agl" / "ui" / "homeport_web"
+        comp = (web / "components" / "home-chat.js").read_text(encoding="utf-8")
+        for sink in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function"):
+            self.assertNotIn(sink, comp)
+
+
+class TestOwaspLlm(unittest.TestCase):
+    """OWASP Top 10 for LLM apps: no agency, no cross-persona leak, bounded consumption, safe output."""
+
+    def test_request_has_only_the_allowed_keys(self):
+        req = core.build_chat_request({"system_prompt": "s", "model": "m"}, [], "hi")
+        self.assertEqual(set(req), {"model", "messages", "max_tokens"})  # no tools, no functions, no tool_choice
+        self.assertEqual(req["max_tokens"], core.MAX_REPLY_TOKENS)
+
+    def test_only_recent_history_is_sent(self):
+        rows = [{"role": "user", "content": str(i)} for i in range(core.HISTORY_WINDOW + 25)]
+        req = core.build_chat_request({"system_prompt": "s"}, rows, "now")
+        self.assertEqual(len(req["messages"]), 1 + core.HISTORY_WINDOW + 1)
+        self.assertEqual(req["messages"][-1]["content"], "now")
+        self.assertEqual(req["messages"][1]["content"], "25")
+
+    def test_one_persona_text_never_reaches_another_personas_request(self):
+        with tempfile.TemporaryDirectory() as d:
+            store = PersonaStore(d)
+            a = store.create("A", system_prompt="a-secret-prompt")
+            b = store.create("B", system_prompt="b-prompt")
+            chat_app.chat(store, lambda r: "a-secret-reply", a["id"], "a-secret-message")
+            seen = []
+            chat_app.chat(store, lambda r: seen.append(json.dumps(r)) or "ok", b["id"], "hello")
+            self.assertNotIn("a-secret", seen[0])
+
+
 class TestChatUi(unittest.TestCase):
     def test_home_chat_component_and_slot_exist(self):
         from pathlib import Path as P
