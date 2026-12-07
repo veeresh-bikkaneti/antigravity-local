@@ -17,11 +17,12 @@ from agl.core.agent_config import AgentSetupError, receives_window
 from agl.core.handoff import HandoffError
 
 
-def resolve_model(cli_model, *, environ, default_base_url):
+def resolve_model(cli_model, *, environ, default_base_url, cli_base_url=None):
     """The one model/base-url resolution for every side script (Phase 6c): the CLI flag wins, then
-    LOCAL_LLM_MODEL, then none; LOCAL_LLM_BASE_URL wins over the default base URL."""
+    LOCAL_LLM_MODEL, then none. The base URL: --base-url (cli_base_url) wins, then LOCAL_LLM_BASE_URL, then the
+    default (RC-13: a --base-url that was parsed and then dropped sent the request back to the default port)."""
     model = cli_model or environ.get("LOCAL_LLM_MODEL") or None
-    base_url = environ.get("LOCAL_LLM_BASE_URL", default_base_url)
+    base_url = cli_base_url or environ.get("LOCAL_LLM_BASE_URL", default_base_url)
     return model, base_url
 
 
@@ -82,13 +83,25 @@ def _claude_setup(model, base_url, home, env, out, *, config_only, copy_settings
     return child, argv, None
 
 
+def _context_line(window, source, shown):
+    """The Context line of a setup run. `shown` is the stage 4 reading (tokens, source) or None. When the banner
+    showed another window, say so, and name the window that is written (this run's second read)."""
+    if isinstance(shown, tuple) and shown and isinstance(shown[0], int) and shown[0] != window:
+        return (f"       Context  : the banner showed {shown[0]:,} tokens, but Ollama runs {window:,} now. "
+                f"The app is told {window:,} (source: {source}).")
+    return f"       Context  : the app is told {window:,} tokens (source: {source})."
+
+
 def setup_run(name, model, base_url, workspace, *, config_only=False, home=None, which=None, input_fn=None,
               call=None, node_version=None, out=None, environ=None, continue_local=False, resume_from=None,
               copy_settings=False, find_transcript=None, validate=None, ensure_agent=None, write_config=None,
               launch=None, endpoint_of=None, context_of=None, routing_warnings=None, child_env=None,
               copy_settings_fn=None, hint=None, cmdline=None, no_transcript=None, mkdir=None,
-              continue_prompt=None, backup_suffix=None, banner=None, local_config_name=None, window_of=None):
-    """Install if the user agrees, write config, say what we did, then launch. Returns the exit code."""
+              continue_prompt=None, backup_suffix=None, banner=None, local_config_name=None, window_of=None,
+              shown=None):
+    """Install if the user agrees, write config, say what we did, then launch. Returns the exit code.
+    The window is read again here, after any install, so it is never cached; `shown` (the stage 4 reading)
+    is only compared with that second read, and a difference is printed."""
     out = out or print
     env = os.environ if environ is None else environ
     try:
@@ -100,7 +113,7 @@ def setup_run(name, model, base_url, workspace, *, config_only=False, home=None,
         if window_of is not None and env.get("LOCAL_LLM_BACKEND") != "openai":
             window, source = window_of(model, base_url, env)
         if window is not None and receives_window(name, config_only):
-            out(f"       Context  : the app is told {window:,} tokens (source: {source}).")
+            out(_context_line(window, source, shown))
         window_kwargs = {} if window is None else {"window": window, "source": source}
         result = write_config(name, model, base_url, home=home, **window_kwargs)
         _report_result(out, name, model, endpoint_of(base_url) if name == "claude" else base_url,
@@ -126,6 +139,11 @@ def setup_run(name, model, base_url, workspace, *, config_only=False, home=None,
     except AgentSetupError as e:
         out(f"\n[agent setup] {e}")
         return e.code
+
+
+def no_transcript(_ident):
+    """Stand-in when the shell gave no transcript lookup: resuming then says so."""
+    raise AgentSetupError("No transcript lookup is available.")
 
 
 def _hit(findings, out, where, what, fix):

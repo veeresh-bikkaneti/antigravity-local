@@ -37,5 +37,18 @@ for gate in check_arch check_root_imports check_agents_md check_docs; do
         exit 1
     fi
 done
-echo "pre-push: all 4 gates passed"
+if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    echo "pre-push: not inside a git work tree, so the commit author check cannot run" >&2
+    exit 1
+fi
+if ! git rev-parse --verify -q origin/main >/dev/null 2>&1; then
+    echo "pre-push: origin/main is missing, so the commit author check has nothing to compare against. Run: git fetch origin" >&2
+    exit 1
+fi
+echo "pre-push: commit authors (origin/main..HEAD)"
+if ! "$py" scripts/check_commit_trailers.py --authors origin/main..HEAD; then
+    echo "pre-push: FAILED commit author check. Author emails must be on the list in .githooks/allowed-commit-emails.txt. Re-author the commits; new commits on top do not fix it." >&2
+    exit 1
+fi
+echo "pre-push: all 4 gates passed, commit authors ok"
 exit 0

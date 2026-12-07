@@ -43,6 +43,11 @@ def _now() -> str:
     return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
 
 
+def _plain(text: str) -> str:
+    """The text with control characters (ANSI escapes, bells, carriage returns) dropped. Tab and space stay."""
+    return "".join(ch for ch in text if ch == chr(9) or ch.isprintable())
+
+
 def _io(ports: Any, workspace: Any) -> Any:
     """The step I/O port, or None when step mode can't run here (no port, or no workspace)."""
     io = getattr(ports, "step_io", None)
@@ -100,9 +105,19 @@ async def offer_resume(*, new_agent: Any, workspace: Any, window: int, ports: An
                        input_fn: Any) -> str:
     """Before the first prompt: when the checkpoint has open steps, ask once. Only y or yes resumes."""
     io = _io(ports, workspace)
-    pos = _open_position(io, workspace) if io is not None else None
+    if io is None:
+        return "none"
+    try:
+        text = io.read_checkpoint(workspace)
+        pos = steps.position(text) if isinstance(text, str) else None
+    except Exception as exc:  # e.g. UnicodeDecodeError: PowerShell `>` writes UTF-16. Never stop the shell here.
+        out(f"Could not read {io.checkpoint_path(workspace)} ({type(exc).__name__}), so there is nothing to resume. "
+            "Save it as UTF-8, or delete it to start fresh.")
+        return "none"
     if pos is None:
         return "none"
+    for number, step in enumerate(steps.open_steps(text), start=pos[0]):
+        out(f"  Step {number} of {pos[1]}: {_plain(step)}")
     try:
         answer = input_fn(f"Resume at step {pos[0]} of {pos[1]}? [y/N] ")
     except (EOFError, KeyboardInterrupt):

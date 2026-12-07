@@ -243,6 +243,9 @@ class PrePushHookRuns(unittest.TestCase):
     FROM_GIT = ("origin", "https://example.invalid/repo.git")
 
     def run_hook(self, stdin, args=FROM_GIT, failing=None):
+        return self._run_hook(stdin, args, failing, with_origin_main=True)
+
+    def _run_hook(self, stdin, args, failing, with_origin_main):
         import shutil
         import tempfile
         sh = shutil.which("sh")
@@ -257,6 +260,17 @@ class PrePushHookRuns(unittest.TestCase):
                 code = 1 if gate == failing else 0
                 (root / "scripts" / (gate + ".py")).write_text(
                     "import sys; print('stub ran " + gate + "'); sys.exit(" + str(code) + ")", encoding="utf-8")
+            authors_code = 1 if failing == "check_commit_trailers" else 0
+            (root / "scripts" / "check_commit_trailers.py").write_text(
+                "import sys; print('authors stub ok'); sys.exit(" + str(authors_code) + ")", encoding="utf-8")
+            # The author check needs a real git repo and origin/main (same as a clone that ran git fetch).
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            subprocess.run(
+                ["git", "-c", "user.name=veeresh", "-c", "user.email=veeresh.esh@gmail.com",
+                 "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "base"],
+                cwd=root, check=True)
+            if with_origin_main:
+                subprocess.run(["git", "update-ref", "refs/remotes/origin/main", "HEAD"], cwd=root, check=True)
             r = subprocess.run([sh, str(root / ".githooks" / "pre-push"), *args], input=stdin.encode("utf-8"),
                                capture_output=True, timeout=60)
         return r.returncode, r.stdout.decode("utf-8", "replace"), r.stderr.decode("utf-8", "replace")
@@ -273,16 +287,20 @@ class PrePushHookRuns(unittest.TestCase):
         ran = [line for line in out.splitlines() if line.startswith("stub ran")]
         self.assertEqual(ran, ["stub ran " + gate for gate in PrePushHook.GATES])
         self.assertIn("all 4 gates passed", out)
+        self.assertIn("authors stub ok", out)
+        self.assertIn("commit authors ok", out)
 
     def test_a_delete_mixed_with_a_push_still_runs_the_gates(self):
         code, out, err = self.run_hook(self.DELETE + self.PUSH)
         self.assertEqual(code, 0, err)
         self.assertIn("all 4 gates passed", out)
+        self.assertIn("authors stub ok", out)
 
     def test_a_manual_run_ignores_stdin_and_runs_the_gates(self):
         code, out, err = self.run_hook(self.DELETE, args=())
         self.assertEqual(code, 0, err)
         self.assertIn("all 4 gates passed", out)
+        self.assertIn("authors stub ok", out)
 
     def test_a_failing_gate_stops_the_run_and_is_named(self):
         code, out, err = self.run_hook(self.PUSH, failing="check_root_imports")
@@ -290,6 +308,21 @@ class PrePushHookRuns(unittest.TestCase):
         self.assertIn("FAILED gate check_root_imports", err)
         self.assertIn("stub ran check_arch", out)
         self.assertNotIn("stub ran check_agents_md", out)
+        self.assertNotIn("authors stub ok", out)
+
+    def test_missing_origin_main_fails_the_author_check(self):
+        code, out, err = self._run_hook(self.PUSH, self.FROM_GIT, None, with_origin_main=False)
+        self.assertEqual(code, 1, out)
+        self.assertIn("origin/main is missing", err)
+        self.assertIn("git fetch origin", err)
+        self.assertIn("stub ran check_docs", out)
+        self.assertNotIn("authors stub ok", out)
+
+    def test_a_failing_author_check_is_named(self):
+        code, out, err = self.run_hook(self.PUSH, failing="check_commit_trailers")
+        self.assertEqual(code, 1)
+        self.assertIn("FAILED commit author check", err)
+        self.assertIn("authors stub ok", out)
 
 
 if __name__ == "__main__":

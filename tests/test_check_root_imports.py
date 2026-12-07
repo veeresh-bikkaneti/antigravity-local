@@ -31,6 +31,14 @@ class CheckRootImports(unittest.TestCase):
                 "agl/app/thing.py:5: looks up module 'memory' by name",
             ])
 
+    def test_a_root_shell_over_its_line_cap_fails(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = fake_tree(folder, "")
+            (root / "serve.py").write_text("x = 1\n" * 121, encoding="utf-8")
+            (root / "run.py").write_text("x = 1\n" * 199, encoding="utf-8")
+            self.assertEqual(check_root_imports.check_shell_caps(root),
+                             ["serve.py:121: root shell is 121 lines, cap 120"])
+
 
 if __name__ == "__main__":
     unittest.main()

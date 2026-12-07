@@ -1,0 +1,134 @@
+"""Homeport facts: what the deck, the page and the command engine read. Nothing here changes a thing.
+
+Platform work arrives through `host` (the adapters the shell wires in) and `ports` (the snapshot reads). This
+module imports only agl.core and the standard library.
+"""
+
+import functools
+import os
+import pathlib
+import threading
+
+from agl.core import agent_config, homeport_commands, homeport_tiles, pull_gate, usage, window_fit
+
+HISTORY_KEEP = 50  # request rows the page and the deck read on each refresh
+
+
+class Live:
+    """The running pass-through as the snapshot sees it: its tracker, the rows logged before this run, its port."""
+
+    def __init__(self, tracker, history):
+        self.tracker = tracker
+        self.history = history
+        self.port = None
+
+    def rows(self):
+        """Logged rows from earlier runs plus this run's finished ones, oldest first."""
+        return (self.history + self.tracker.recent(HISTORY_KEEP))[-HISTORY_KEEP:]
+
+
+class Control:
+    """What one running Homeport remembers for its stop path: that a stop was asked for, and the model it loaded."""
+
+    def __init__(self, project=None):
+        self.stopping = threading.Event()
+        self.loaded = None
+        self.cut = False  # `stop now`: do not wait for an answer being written
+        self.project = project  # --project: whose memory index the stop path saves
+
+
+def saved_state(host):
+    """The state file, with owns_ollama cleared when the Ollama pid it records is gone."""
+    saved = host.life.read_state() or {}
+    if saved.get("owns_ollama") and not host.life.pid_alive(saved.get("ollama_pid")):
+        saved = dict(saved, owns_ollama=False)
+    return saved
+
+
+def vram_gb(total_mb):
+    return total_mb / 1024 if isinstance(total_mb, (int, float)) and not isinstance(total_mb, bool) else None
+
+
+def installed(ports, gb):
+    return [{"name": d["name"], "fit": homeport_commands.fit_of(d.get("size_gb"), gb)}
+            for d in ports.ollama.installed_details().values()]
+
+
+def vram_after(host, loaded, total_mb, tokens):
+    """The "VRAM after" raw line for a window of `tokens`: the loaded model's weights (its size less the cache it
+    holds now) plus the cache for the new window, from the model's own shape. "not reported" when any part is missing."""
+    shown = host.ollama.show(loaded["name"], host.base) if loaded else None
+    per_token = window_fit.kv_bytes_per_token((shown or {}).get("model_info"))
+    size, now = (loaded or {}).get("size"), (loaded or {}).get("context_length")
+    weights = size - per_token * now if per_token and isinstance(size, int) and isinstance(now, int) else None
+    return homeport_commands.vram_line(weights, per_token, tokens, total_mb)
+
+
+def pass_port(host, live, state):
+    """This process's pass-through, else the one a running Homeport recorded (the deck has none of its own)."""
+    if live:
+        return live.port
+    pid = state.get("pid")
+    return state.get("pass_port") if pid and host.life.pid_alive(pid) else None
+
+
+def pull_plan(host, tag, resolve=None, disk=None):
+    """Size and free disk for the question `get` asks, through the same disk rule the download gate uses."""
+    found = (resolve or host.resolve_size)(tag, None)
+    free, total = (disk or host.life.disk_gb)()
+    if free is None:
+        return {"ok": False, "why": "The free disk space could not be read, so nothing is downloaded.", "raw": ""}
+    ok, _after = pull_gate.check_disk({"free_disk_gb": free, "disk_total_gb": total, "size_gb": found and found["gb"]})
+    size = pull_gate.size_line(found["gb"], found["source"]) if found else "not reported"
+    return {"ok": ok, "why": "There isn't enough free disk space for that model, so nothing is downloaded.",
+            "raw": f"size: {size}; free disk: {free:.0f} GB"}
+
+
+def facts(ports, host, live, state=None):
+    """What the command engine decides from: state, requests in flight, the loaded model, installed models and
+    their fit on this card, and whether run.py (or Homeport) started the Ollama that is running."""
+    state = state or {}
+    ports.begin()
+    rows = ports.ollama.loaded_models()
+    loaded = rows[0] if rows else None
+    in_flight = live.tracker.in_flight if live else 0
+    total_mb = ports.gpu.read_gpu().get("vram_total_mb")
+    owns = bool(state.get("owns_ollama"))
+    return {"state": usage.state(ports.ollama.check_service(), loaded, in_flight), "in_flight": in_flight,
+            "loaded": loaded.get("name") if loaded else None, "owns_ollama": owns,
+            "ollama_pid": state.get("ollama_pid") if owns else None,
+            "installed": installed(ports, vram_gb(total_mb)),
+            "vram_after": functools.partial(vram_after, host, loaded, total_mb),
+            "pass_port": pass_port(host, live, state), "plan": functools.partial(pull_plan, host)}
+
+
+def read_log(host):
+    path = host.log_path(str(host.life.ROOT / "logs"))
+    return homeport_tiles.log_tail(path, host.life.read_text(path), os.path.expanduser("~"))
+
+
+def agent_texts(host):
+    home = pathlib.Path.home()
+    return {name: [host.life.read_text(path) for path, _merge in agent_config.targets(
+        name, home, None, host.opencode_schema, None)] for name in homeport_commands.REWIRABLE}
+
+
+def rewirable(host):
+    """The agents already set up for a local model, else every agent Homeport can set up."""
+    found = homeport_tiles.agent_rows(host.agent_texts(), None)
+    return [row["name"] for row in found] or homeport_commands.REWIRABLE
+
+
+def extras(ports, host, snap, project, pass_port_value):
+    """What the tiles, the completion lists and the log tab draw, read fresh for each snapshot. Read-only."""
+    saved = host.life.read_text(os.path.join(project, ".agl", "checkpoint.md")) if project else None
+    return dict(snap, installed=installed(ports, vram_gb((snap.get("gpu") or {}).get("vram_total_mb"))),
+                window=(snap.get("model") or {}).get("context_length"), log=read_log(host),
+                checkpoint=homeport_tiles.progress(saved) if saved else None,
+                agents=homeport_tiles.agent_rows(host.agent_texts(), pass_port_value))
+
+
+def login_view(host):
+    now = host.life.login_state()
+    return {"label": "Start at login", "available": now["available"], "on": now["on"], "reason": now["reason"] or ""}
+

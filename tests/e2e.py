@@ -56,7 +56,7 @@ def wait_url(proc, pattern, timeout):
             if proc.poll() is not None:
                 raise RuntimeError("server exited early")
             continue
-        print("   |", line.rstrip())
+        echo("   | " + line.rstrip())
         m = re.search(pattern, line)
         if m:
             return m.group(1)
@@ -79,12 +79,25 @@ def stop(p):
         p.kill()
 
 
+def echo(text):
+    """print that never crashes on a console codec (cp1252) that cannot show a character: it prints '?' instead."""
+    enc = sys.stdout.encoding or "utf-8"
+    print(text.encode(enc, "replace").decode(enc, "replace"))
+
+
 def local():
     work = Path(tempfile.mkdtemp(prefix="ag-e2e-"))
     dest = work / "repo"
     # Copy the working tree (no venv/db) so first-run bootstrap is exercised for real.
     shutil.copytree(ROOT, dest, ignore=shutil.ignore_patterns(
         "venv", ".venv", ".git", ".memory", ".agents", ".claude*", "node_modules", "__pycache__", ".ai-context"))
+    # Drop per-run folders that ignore_patterns above does not name (worktree trees can nest the whole repo).
+    for name in (".first-run-verify", ".worktrees", ".claude-tmp"):
+        path = dest / name
+        if path.is_dir():
+            shutil.rmtree(path, ignore_errors=True)
+        elif path.exists():
+            path.unlink(missing_ok=True)
     print(f"[local] bootstrapping fresh copy at {dest}")
     procs, bases = [], []
     try:

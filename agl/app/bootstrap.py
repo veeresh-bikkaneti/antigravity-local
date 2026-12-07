@@ -61,8 +61,7 @@ def bootstrap_venv(*, ports, out=print):
         healthy = False
         out("  Installing dependencies from requirements.txt (first run only)...")
         req_file = os.path.join(project_dir, "requirements.txt")
-        ports.process.check_call([venv_python, "-m", "pip", "install", "--upgrade", "pip", "--quiet"])
-        ports.process.check_call([venv_python, "-m", "pip", "install", "-r", req_file, "--quiet"])
+        ports.process.check_call([venv_python, "-m", "pip", "install", "-r", req_file, "--quiet", "--no-cache-dir"])
         out(f"  {_check_mark(ports)} Dependencies successfully installed.")
 
     # Relaunch script using the venv python

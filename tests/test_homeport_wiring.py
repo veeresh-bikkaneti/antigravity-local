@@ -98,6 +98,10 @@ class Loopback(unittest.TestCase):
     def test_an_address_already_on_127_0_0_1_is_unchanged(self):
         self.assertEqual(hw.loopback_base("http://127.0.0.1:11434"), "http://127.0.0.1:11434")
 
+    def test_a_base_with_a_bad_port_comes_back_unchanged_instead_of_raising(self):
+        # OLLAMA_API_BASE=http://localhost:abc must not crash `stop`; the Ollama read reports the bad base instead.
+        self.assertEqual(hw.loopback_base("http://localhost:abc"), "http://localhost:abc")
+
     def test_a_failed_fetch_gives_service_down_and_no_rows(self):
         def refused(url, *, timeout=None, **kwargs):
             raise OSError("refused")
