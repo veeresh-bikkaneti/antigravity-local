@@ -202,7 +202,7 @@ class TestFactsUi(unittest.TestCase):
 
     def test_fact_text_is_rendered_with_textContent_only(self):
         comp = self._read("components", "home-chat.js")
-        self.assertIn('el("li", "chat-fact", String(text));', comp)
+        self.assertIn('el("span", "chat-fact", String(text))', comp)
         self.assertIn("node.textContent = String(text);", self._read("ui", "dom.js"))
         self.assertNotIn("innerHTML", comp)
 

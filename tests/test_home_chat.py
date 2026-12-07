@@ -637,8 +637,10 @@ class TestChatUi(unittest.TestCase):
     def test_model_text_is_written_as_text_never_as_markup(self):
         comp = self._read("components", "home-chat.js")
         self.assertIn('addLine("Model", data.reply || "");', comp)
-        self.assertIn('el("p", "chat-line", who + ": " + text);', comp)
+        self.assertIn('el("p", "chat-line", text)', comp)
         self.assertIn("node.textContent = String(text);", self._read("ui", "dom.js"))
+        for bad in ("innerHTML", "outerHTML", "insertAdjacentHTML"):
+            self.assertNotIn(bad, comp)
 
     def test_stop_aborts_the_request_and_says_the_exchange_may_still_be_saved(self):
         comp = self._read("components", "home-chat.js")
@@ -650,8 +652,12 @@ class TestChatUi(unittest.TestCase):
         comp = self._read("components", "home-chat.js")
         self.assertIn('call("POST", "/api/chat", { persona_id: who, message: text });', comp)
         self.assertIn('call("POST", "/api/chat/reset", { persona_id: current, confirm: true });', comp)
-        self.assertIn("window.confirm(", comp)
-        self.assertIn('el("button", "act", "Hard reset")', comp)
+        self.assertNotIn("window.confirm(", comp)  # the question is asked on the page now, not in a browser popup
+        self.assertIn('el("button", "act chat-danger-ghost", "Hard reset")', comp)
+        self.assertIn('resetBtn.addEventListener("click", askReset);', comp)
+        self.assertIn('yesBtn.addEventListener("click", hardReset);', comp)
+        ask = comp.split("function askReset() {", 1)[1].split("\nasync function hardReset", 1)[0]
+        self.assertNotIn("call(", ask)  # asking deletes nothing; only Yes calls the API
 
     def test_the_panel_is_mounted_in_the_page_and_the_shell(self):
         self.assertIn('data-slot="home-chat"', self._read("index.html"))
