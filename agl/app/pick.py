@@ -407,8 +407,11 @@ def _cli_pick(cli_requested_model, installed_models, pool, entries, from_menu, *
     return ("pull", cli_requested_model)
 
 
-def _installed_pick(best, configured_env_model, installed_models, pool, entries, *, ports, out):
-    """Reuse an installed model: the configured one if it can drive an agent, else the most capable one."""
+def _installed_pick(best, configured_env_model, installed_models, pool, entries, *, ports, out, kept=False):
+    """Reuse an installed model: the configured one if it can drive an agent, else the most capable one.
+
+    kept=True means the person pressed Enter on the menu, so the line must not claim the program chose.
+    """
     # Check if .env model is installed (and can drive a coding agent: an embedding model never can)
     if configured_env_model and is_model_installed(configured_env_model, installed_models):
         if _find_candidate(configured_env_model, ports.ranking.agent_candidates(pool), ports=ports):
@@ -418,10 +421,13 @@ def _installed_pick(best, configured_env_model, installed_models, pool, entries,
         out(f"       '{configured_env_model}' (from .env) is an embedding or media model, which a coding agent cannot use. Choosing another.")
     # Rank the installed models: fits this PC, not failed, has tools, installed, probe passed, newer, name score last
     top_model = best["tag"]
-    top_score = ports.get_model_capability_score(top_model)
-    badge_text = ports.capabilities.format_badges(best["badges"])
-    out(f"       🏆 Auto-selected MOST CAPABLE installed model: '{top_model}' (Capability Score: {top_score:.1f}/100"
-        f"{'; ' + badge_text if badge_text else ''})")
+    if kept:
+        out(f"       Keeping your pick: '{top_model}'.")
+    else:
+        top_score = ports.get_model_capability_score(top_model)
+        badge_text = ports.capabilities.format_badges(best["badges"])
+        out(f"       🏆 Auto-selected MOST CAPABLE installed model: '{top_model}' (Capability Score: {top_score:.1f}/100"
+            f"{'; ' + badge_text if badge_text else ''})")
     if core_ledger.status(top_model, entries) == "unproven":
         out("       ⚠️ Untested here: this model has not passed this project's agent test yet, so the score is an estimate, not a test result. Run python run.py --probe to test it.")
     out("       ✅ Zero download needed—reusing existing local weights on this machine.")
@@ -506,7 +512,7 @@ def select_and_pull_model(base_url, requested_model=None, interactive=False, sca
         target_to_pull = value
     elif best:  # 2. ZERO-DOWNLOAD BEST PRACTICE: If models are already installed on this machine, REUSE THEM!
         return _installed_pick(best, ports.environ_get("LOCAL_LLM_MODEL"), installed_models, pool, entries,
-                               ports=ports, out=out)
+                               ports=ports, out=out, kept=from_menu)
     else:  # 3. No models installed on machine at all: evaluate PC build and select optimal cutting-edge model
         target_to_pull = _tier_pick(display_names, vram_gb, ram_gb, ports=ports, out=out)
     # 4. Not installed: the gate asks first (and --yes, piped input and CI never download)

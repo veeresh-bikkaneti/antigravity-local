@@ -24,12 +24,12 @@ class _Ports:
         self.env_updates.append(tag)
 
 
-def _pick(entries):
+def _pick(entries, kept=False):
     lines = []
     ports = _Ports()
     best = {"tag": "hf.co/example/model:q4", "badges": {}}
     pick._installed_pick(best, None, ["hf.co/example/model:q4"], [best], entries,
-                         ports=ports, out=lines.append)
+                         ports=ports, out=lines.append, kept=kept)
     return "\n".join(lines)
 
 
@@ -48,6 +48,14 @@ class UntestedLabelling(unittest.TestCase):
         # A failed probe is a tested model; the ledger warning already speaks for it.
         text = _pick([{"modelRef": "hf.co/example/model:q4", "verdict": "fail"}])
         self.assertNotIn("untested", text.lower())
+
+    def test_menu_keep_names_the_pick_and_does_not_claim_it_chose(self):
+        text = _pick([], kept=True)
+        self.assertIn("Keeping your pick", text)
+        self.assertNotIn("MOST CAPABLE", text)
+        self.assertNotIn("Auto-selected", text)
+        self.assertIn("untested", text.lower())
+        self.assertIn("--probe", text)
 
 
 if __name__ == "__main__":
