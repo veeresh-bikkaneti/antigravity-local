@@ -7,8 +7,7 @@ import os
 import sys
 
 from agl.core import window_fit
-
-HEADER_FLAG = "ANTIGRAVITY_HEADER_SHOWN"
+from agl.core.flags import HEADER_FLAG  # re-export: callers and tests read banner.HEADER_FLAG
 
 _PLAIN = {"on": False}
 _STEPS = ("Environment", "Server", "Model", "Context", "Launch")
