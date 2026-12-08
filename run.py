@@ -8,7 +8,8 @@ import sys
 import app_roots
 import runlog
 from agl.app import agent, bootstrap, doctor, pick, ports as app_ports, probe as probe_app, server
-from agl.platform import config, hardware, homeport_life, http, ollama, process, state
+from agl.app import uninstall
+from agl.platform import config, hardware, homeport_life, http, ollama, process, state, userdata
 from agl.ui import banner, pick_menu
 from agl.ui.cli_help import FLAGS
 
@@ -58,19 +59,13 @@ def parse_args(argv=None):
     if args.model and args.model_flag and args.model != args.model_flag:
         ap.error("give the model once: python run.py <tag> or --model <tag>")
     args.model = args.model_flag or args.model
-    shell_flags = (
-        ("--workspace", args.workspace),
-        ("--agent-config-only", args.agent_config_only),
-        ("--continue-local", args.continue_local),
-    )
+    shell_flags = (("--workspace", args.workspace), ("--agent-config-only", args.agent_config_only),
+                   ("--continue-local", args.continue_local))
     for flag, on in shell_flags:
         if on and args.agent == "shell":
             ap.error(f"{flag} needs --agent pi, opencode, codex or claude")
-    claude_flags = (
-        ("--doctor", args.doctor),
-        ("--copy-user-settings", args.copy_user_settings),
-        ("--resume-from", args.resume_from),
-    )
+    claude_flags = (("--doctor", args.doctor), ("--copy-user-settings", args.copy_user_settings),
+                    ("--resume-from", args.resume_from))
     for flag, on in claude_flags:
         if on and args.agent != "claude":
             ap.error(f"{flag} needs --agent claude")
@@ -79,6 +74,11 @@ def parse_args(argv=None):
     return args
 
 def _dispatch_simple(args, ports):
+    if getattr(args, "uninstall", False):
+        sys.exit(uninstall.run_uninstall(
+            project_dir=PROJECT_DIR, data_dir=userdata.data_dir(), yes=args.yes, input_fn=input,
+            out=banner.out, stop_server=homeport_life.stop_running,
+            remove_startup=lambda: homeport_life.login_set(False)))
     if args.coding_apps:
         import coding_apps
 
@@ -113,10 +113,8 @@ def _deck_in_foreground(plain):
 
     return homeport.main(["--deck"] + (["--plain"] if plain else []))
 
-
 def _monitor(args):
     return args.monitor and _deck_in_foreground(args.plain) is not None
-
 
 def _run_serve(args):
     if not args.serve:
@@ -126,7 +124,6 @@ def _run_serve(args):
     argv = ["--host", args.host] if args.host else []
     argv += ["--port", str(args.port)] if args.port is not None else []
     return serve.main(argv) or True
-
 
 def _run_shell(model, base_api, ports):
     import asyncio
@@ -189,11 +186,12 @@ def _main(argv=None):
 
 def main(argv=None):
     state.load_env(os.path.join(PROJECT_DIR, ".env"))
+    if "--uninstall" in (sys.argv[1:] if argv is None else argv):
+        return _main(argv)  # no log tee: uninstall deletes logs/, so it must not recreate it
     if os.environ.get("HOMEPORT_NO_RUN_LOG") or os.environ.get("ANTIGRAVITY_NO_RUN_LOG"):
         return _main(argv)
     with runlog.tee(os.path.join(PROJECT_DIR, "logs")):
         return _main(argv)
-
 
 if __name__ == "__main__":
     main()

@@ -21,8 +21,54 @@ def _check_mark(ports):
     return "[x]" if plain else "\u2713"
 
 
+def _norm_path(path):
+    """One comparable form for a path: forward slashes, no trailing slash, folded case."""
+    return os.path.normpath(str(path).replace("\\", "/")).replace("\\", "/").rstrip("/").casefold()
+
+
+def _is_under(child, root):
+    """True when child is root or inside it. Different drives share no common path, so they are never under."""
+    if not root:
+        return False
+    child_n, root_n = _norm_path(child), _norm_path(root)
+    try:
+        return os.path.commonpath([child_n, root_n]) == root_n
+    except ValueError:
+        return False
+
+
+def _blocked_roots(ports):
+    """The Windows system roots a clone must never live in, from the environment the ports carry."""
+    env = ports.environ_copy() if hasattr(ports, "environ_copy") else dict(os.environ)
+    roots = [env.get("WINDIR") or env.get("SystemRoot") or r"C:\Windows",
+             env.get("ProgramFiles"), env.get("ProgramFiles(x86)")]
+    return [root for root in roots if root]
+
+
+def check_safe_install_dir(project_dir, *, ports, out=print):
+    """Refuse to set up inside a Windows system folder (System32, Program Files and friends).
+
+    Those folders need Admin rights, so the venv create fails or half works and the first run
+    dies in a confusing place. Returns True when the folder is fine; exits 1 after printing
+    the friendly fix when it is not. Off Windows this always returns True.
+    """
+    if not getattr(ports, "IS_WIN", False):
+        return True
+    for root in _blocked_roots(ports):
+        if _is_under(project_dir, root):
+            out(f"  This folder is inside a Windows system folder: {project_dir}")
+            out("  Homeport cannot set up there (it needs Admin rights, and Windows protects those folders).")
+            out("  Please clone it into your own folder instead, in a normal (non-Admin) terminal:")
+            out("    Command Prompt:  cd /d %USERPROFILE%")
+            out("    PowerShell:      cd $HOME")
+            out("    Then:            git clone https://github.com/veeresh-bikkaneti/homeport.git")
+            sys.exit(1)
+    return True
+
+
 def bootstrap_venv(*, ports, out=print):
     """Create virtual environment and install requirements if not inside one."""
+    check_safe_install_dir(getattr(ports, "PROJECT_DIR", os.getcwd()), ports=ports, out=out)
     ports.stage(1, 5, "ENVIRONMENT", "check the Python environment, then find Ollama")
     healthy = True
     project_dir = getattr(ports, "PROJECT_DIR", os.getcwd())

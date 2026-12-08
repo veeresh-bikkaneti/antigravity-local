@@ -121,7 +121,7 @@ You should see a version number. If you get "command not found", close the termi
 ### Step 2: Clone and run
 The bootstrap takes about 3 minutes the first time, not counting any model download, and under a minute after that.
 
-1. Get the code:
+1. Get the code. On Windows, start from your own folder in a normal (non-Admin) terminal: PowerShell folks run `cd $HOME` first, Command Prompt folks run `cd /d %USERPROFILE%`. Please do not clone into a Windows system folder like System32 or Program Files; the setup cannot live there.
    ```bash
    git clone https://github.com/veeresh-bikkaneti/homeport.git
    ```

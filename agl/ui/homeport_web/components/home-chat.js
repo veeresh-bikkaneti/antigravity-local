@@ -182,6 +182,22 @@ async function forgetFact(index, text) {
   }
 }
 
+// Home Chat is off: the form would only fail, so every input is disabled and the panel
+// collapses to the one useful thing, the exact restart that turns Home Chat on.
+function showChatOff() {
+  note("Home Chat is off. Restart with: python homeport.py stop, then python homeport.py --home-chat (or set AGL_HOME_CHAT=1).");
+  refs.msg.disabled = true;
+  refs.send.disabled = true;
+  refs.fact.disabled = true;
+  if (refs.remember) refs.remember.disabled = true;
+  refs.name.disabled = true;
+  refs.sys.disabled = true;
+  refs.model.disabled = true;
+  if (refs.createBtn) refs.createBtn.disabled = true;
+  refs.create.hidden = true;
+  refs.cards.textContent = "";
+}
+
 async function refresh() {
   try {
     const data = await call("GET", "/api/chat/personas");
@@ -190,7 +206,7 @@ async function refresh() {
     else select(people.length ? people[0].id : null);  // the persona is gone, or none was picked yet
     if (!people.length) note("No personas yet. Create one with New persona.");
   } catch {
-    note("Home Chat is off. Start Homeport with the Home Chat flag to use it.");
+    showChatOff();
   }
 }
 
@@ -341,7 +357,7 @@ export function mount(root) {
   grid.append(main, fridge);
   root.append(title, cards, createBox, grid);
   refs = { cards, create: createBox, name, sys, model, log, thinking, confirm: confirmBox, confirmText, yes: yesBtn, keep: keepBtn, reset: resetBtn,
-    msg, send: sendBtn, stop: stopBtn, fact, notes, count, fill, budget, note: noteP };
+    msg, send: sendBtn, stop: stopBtn, fact, remember: rememberBtn, createBtn, notes, count, fill, budget, note: noteP };
   refresh();
 }
 

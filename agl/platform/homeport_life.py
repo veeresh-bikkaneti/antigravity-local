@@ -223,6 +223,18 @@ def signal_stop(pid, kill=None):
     (kill or os.kill)(pid, sig)
 
 
+def stop_running():
+    """Best effort stop for uninstall: ask the running Homeport, then stop it by pid if it stays up."""
+    try:
+        saved = read_state()
+        if saved and not request_stop(saved):
+            pid = saved.get("pid")
+            if pid and pid_alive(pid):
+                stop_pid(pid)
+    except Exception:
+        pass  # a stopped-or-absent server is the goal either way
+
+
 def open_browser(url, opener=None):
     (opener or webbrowser.open)(url)
 

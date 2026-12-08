@@ -1,6 +1,23 @@
 @echo off
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
+REM Guard: never set up inside a Windows system folder (System32, Program Files).
+REM Those folders need Admin rights, so setup half works and the first run dies oddly.
+set "HP_DIR=%CD%"
+for %%R in ("%WINDIR%" "%SystemRoot%" "%ProgramFiles%" "%ProgramFiles(x86)%") do (
+    set "HP_ROOT=%%~R"
+    if defined HP_ROOT (
+        echo !HP_DIR!\ | findstr /i /b /c:"!HP_ROOT!\" >nul && (
+            echo [ERROR] Homeport is inside a Windows system folder: !HP_DIR!
+            echo This includes System32 and Program Files folders, which need Admin rights.
+            echo Please clone it into your own folder from a normal, non-Admin terminal:
+            echo   cd /d %USERPROFILE%
+            echo   git clone https://github.com/veeresh-bikkaneti/homeport.git
+            exit /b 1
+        )
+    )
+)
+
 
 echo ===================================================
 echo  Homeport Setup (Windows)

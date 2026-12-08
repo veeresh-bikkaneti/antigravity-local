@@ -43,6 +43,7 @@ PowerShell needs the `.\` to run a program from the current folder; Command Prom
 
 ### Windows, Command Prompt:
 ```cmd
+cd /d %USERPROFILE%
 git clone https://github.com/veeresh-bikkaneti/homeport.git
 cd homeport
 run.bat
@@ -50,10 +51,17 @@ run.bat
 
 ### Windows, PowerShell:
 ```powershell
+cd $HOME
 git clone https://github.com/veeresh-bikkaneti/homeport.git
 cd homeport
 .\run.bat
 ```
+
+One friendly heads-up: use a normal terminal for this, not an Admin one, and clone into your own folder (your home folder is perfect). Cloning into a Windows system folder like System32 or Program Files cannot work, so Homeport now spots that early and points you here instead of failing halfway.
+
+**Updating, and uninstalling.** To update, run `git pull` in the homeport folder, then start as usual. If `git pull` gets tangled because the folder was moved or renamed, a fresh clone into a new folder works just as well; your models and your `workspace/` projects are yours to copy across. To uninstall, run `python run.py --uninstall`: it shows exactly what it will remove, asks first (add `--yes` to skip the question), stops a running Homeport, takes out the Windows Startup entry, and removes Homeport's own files (the venv, `.env`, logs, caches and its data folder). Your `workspace/` projects are always kept, and it prints the exact commands for the last hand-removals (the repo folder, `~/.claude-local`, `ollama rm`, `npm uninstall -g`).
+
+**Two handy settings.** Ollama keeps its models in its own folder; to put them somewhere roomier, set `OLLAMA_MODELS` to that folder before Ollama starts, then restart Ollama. Homeport keeps its own small files (ledger, settings) in one data folder; set `HOMEPORT_HOME` to move it.
 *(Or in PowerShell: `.\run.ps1` or `python run.py`)*
 
 ### macOS / Linux:

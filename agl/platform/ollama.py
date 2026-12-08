@@ -146,16 +146,50 @@ def show(tag, base_url=config.OLLAMA_BASE_URL, *, opener=None, timeout=3):
     return shown if isinstance(shown, dict) else None
 
 
-def create_copy(tag, new_tag, num_ctx, *, run=None, timeout=600):
+def build_modelfile(tag, num_ctx, *, shown=None):
+    """The Modelfile for a bigger-window copy of a model you already have.
+
+    Root cause of the plain-text tool calls seen with -ctx32k copies: a Modelfile with only
+    FROM and one PARAMETER line drops the base model's chat template, and that template is
+    what teaches tool-capable models to answer with structured tool calls instead of writing
+    the call out as JSON text. So when /api/show can tell us the base template and parameters,
+    carry them over word for word and change only num_ctx.
+    """
+    lines = [f"FROM {tag}"]
+    shown = shown if isinstance(shown, dict) else {}
+    template = shown.get("template")
+    if isinstance(template, str) and template.strip():
+        lines.append('TEMPLATE """' + template.replace('"""', '\\"\\"\\"') + '"""')
+    params = shown.get("parameters")
+    if isinstance(params, dict):
+        param_lines = [f"{key} {value}" for key, value in params.items()]
+    elif isinstance(params, str):
+        param_lines = [ln.strip() for ln in params.splitlines() if ln.strip()]
+    else:
+        param_lines = []
+    for line in param_lines:
+        if line.split(None, 1)[0].lower() == "num_ctx":
+            continue  # the new window replaces the base one, never duplicates it
+        lines.append(f"PARAMETER {line}")
+    lines.append(f"PARAMETER num_ctx {int(num_ctx)}")
+    return "\n".join(lines) + "\n"
+
+
+def create_copy(tag, new_tag, num_ctx, *, run=None, timeout=600, show_fn=None):
     """`ollama create new_tag -f <Modelfile>` from a model you already have, with one num_ctx line.
     The weights are reused; this never pulls. Returns None on success, else the error text."""
     if run is None:
         from agl.platform import process
         run = process.run
+    shown = None
+    try:
+        shown = (show_fn or show)(tag)
+    except Exception:
+        shown = None  # no server answer: fall back to the plain two-line Modelfile
     fd, path = tempfile.mkstemp(suffix=".Modelfile", text=True)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(f"FROM {tag}\nPARAMETER num_ctx {int(num_ctx)}\n")
+            f.write(build_modelfile(tag, num_ctx, shown=shown))
         done = run(["ollama", "create", new_tag, "-f", path], capture_output=True, text=True, timeout=timeout)
     except Exception as exc:
         return str(exc) or type(exc).__name__
