@@ -268,40 +268,33 @@ python run.py</code></pre><button class="copy" type="button" aria-label="Copy th
     </section>
 
   <div class="duo"><section class="watch" id="watch" aria-labelledby="watch-title">
-      <h2 id="watch-title">Watch a live first run, about seventy seconds</h2>
-      <p>This one is a real terminal. A warm voice reads the same words as the captions: PowerShell, the clone, <code>.\run.bat</code>, Ollama, the model menu, the context line, and one file at the <code>You ></code> prompt. Chat lives there. <code>python run.py --serve</code> opens Memory search, and that page is not chat.</p>
+      <h2 id="watch-title">Watch a live first run, about seventy-six seconds</h2>
+      <p>This one is a real terminal. A warm voice reads the same words as the captions: PowerShell, the clone, <code>.\run.bat</code>, Ollama, the model menu, the context step, the level clear, and one small page at the <code>You ></code> prompt. Chat lives there. <code>python run.py --serve</code> opens Memory search, and that page is not chat.</p>
       <video controls preload="metadata" poster="media/brag.jpg" aria-describedby="watch-transcript">
         <source src="media/brag.mp4" type="video/mp4">
         <track kind="captions" srclang="en" label="English" src="media/brag.vtt" default>
         Your browser cannot play this video. <a href="media/brag.mp4">Download the MP4</a> or read the transcript below.
       </video>
-      <p class="credit">Narration: Kokoro, voice Bella.</p>
-      <p class="credit">"Carefree" Kevin MacLeod (incompetech.com)<br>
-        Licensed under Creative Commons: By Attribution 4.0<br>
-        <a href="https://creativecommons.org/licenses/by/4.0/">https://creativecommons.org/licenses/by/4.0/</a></p>
       <details id="watch-transcript">
         <summary>Read the transcript</summary>
         <p>This is a live run of Homeport. The prompt starts with PS, so this window is PowerShell.</p>
         <p>That clone is the real repository. Git is receiving the files.</p>
         <p>In PowerShell the command is .\run.bat. One command starts the whole setup.</p>
+        <p>The first run makes a private Python folder and installs the packages.</p>
         <p>Ollama is already answering on this PC. Homeport checks that before it asks you to pick a model.</p>
         <p>The menu says Enter keeps the model already on this machine. Press Enter. It finds that model locally, and it does not start a download.</p>
-        <p>The context line says this model already has a 16,384 token window. That covers what this GPU can give, so no copy is needed.</p>
-        <p>Setup ends at level clear. The model stays on this PC, and the workspace is a local folder.</p>
-        <p>The quick demo writes workspace/index.html. The screen says that file was generated.</p>
-        <p>At the You > prompt, ask for one small file. The agent writes hello.txt, and it says the word inside is hello.</p>
+        <p>The context step says this model runs with Ollama's default 4,096 tokens, and it offers a 16K copy that reuses the same weights.</p>
+        <p>Say yes to the copy. Setup ends at level clear. The model stays on this PC, and the workspace is a local folder.</p>
+        <p>The quick demo writes workspace/index.html. The screen says that file was created.</p>
+        <p>At the You > prompt, ask for one small file. The agent writes todo.txt, and it says the word inside is milk.</p>
       </details>
-      <h3 id="walk-title">Then walk the page, two minutes and fifty-four seconds</h3>
+      <h3 id="walk-title">Then walk the page, two minutes and fifty-one seconds</h3>
       <p>This second film starts once that server is up. It walks the whole Homeport page for a first visit: status, the command box, Home Chat, the Blender island, the request path, the timeline, details, the memory budget, and what needs you. Then the same page after a model is loaded, and a persona named Harbor. The voice reads the same words as the captions.</p>
       <video controls preload="metadata" poster="media/walk.jpg" aria-describedby="walk-transcript">
         <source src="media/walk.mp4" type="video/mp4">
         <track kind="captions" srclang="en" label="English" src="media/walk.vtt" default>
         Your browser cannot play this video. <a href="media/walk.mp4">Download the MP4</a> or read the transcript below.
       </video>
-      <p class="credit">Narration: Kokoro, voice Bella.</p>
-      <p class="credit">"Carefree" Kevin MacLeod (incompetech.com)<br>
-        Licensed under Creative Commons: By Attribution 4.0<br>
-        <a href="https://creativecommons.org/licenses/by/4.0/">https://creativecommons.org/licenses/by/4.0/</a></p>
       <details id="walk-transcript">
         <summary>Read the page walkthrough</summary>
         <p>This second film starts once setup is done and the server is up. The page in the browser is Homeport.</p>
@@ -311,17 +304,17 @@ python run.py</code></pre><button class="copy" type="button" aria-label="Copy th
         <p>Home Chat is the panel under the command. New persona, a message box, and the fridge. No personas yet.</p>
         <p>The island on this page is a 3D scene built in Blender. A little figure leaves the boat and walks up to the house.</p>
         <p>The request path shows the pass-through on port 11435, waiting for a request. Ollama is running, and no model is loaded.</p>
-        <p>The GPU card reads 46 C at 0 percent load. Skip the power figure on that card. The machine is idle.</p>
+        <p>The GPU card reads 49 C at 0 percent load. Skip the power figure on that card. The machine is idle.</p>
         <p>The timeline is the chart of requests. Nothing has been asked yet, so it is empty.</p>
         <p>Details sits beside the timeline. The tabs are Request, Agents, Log, and Models. Agents says pi does not use the pass-through.</p>
         <p>Memory budget is the bar labeled Model on the graphics card.</p>
-        <p>Needs you says no model is loaded. The next request waits a few seconds. The events list under it is empty.</p>
+        <p>Needs you says no model is loaded. The next request waits a few seconds. The events list under it shows the day's answered requests.</p>
         <p>Homeport telemetry in the terminal is homeport.py with --once. The verdict says Ready. qwen2.5:14b-ctx16k is loaded and waiting for the next request.</p>
-        <p>It unloads in 3:21. The model fits on the graphics card: 41 C, load 0 percent, 11612 MB of 16376 MB. The notebook fill is not reported.</p>
+        <p>It unloads in 4:14. The model fits on the graphics card: 40 C, load 0 percent, 11622 MB of 16376 MB. The notebook fill is not reported.</p>
         <p>The web page shows that same Ready line. qwen2.5:14b-ctx16k is loaded and waiting for the next request.</p>
-        <p>The request path shows Ollama running and the model Ready, 100 percent on the graphics card. The GPU reads 44 C at 14 percent load. The window is 16384 tokens.</p>
+        <p>The request path shows Ollama running and the model Ready, 100 percent on the graphics card. The GPU reads 49 C at 0 percent load.</p>
         <p>Home Chat is on this page. New persona takes a name, an instruction, and a model. Create persona saves Harbor, and its card reads it back.</p>
-        <p>The chat window sends, Say hello in three words. Harbor answers, Hello, there friend.</p>
+        <p>The chat window sends, Say hello in three words. Harbor answers, Hello there friend.</p>
         <p>Remember this updates the fridge. The note says Likes short answers. The page says the persona will keep that in mind.</p>
         <p>Forget has removed the note. Hard reset asks first. Yes, reset Harbor deletes the chat and the remembered facts. It cannot be undone.</p>
         <p>The card stays. Harbor starts empty now.</p>

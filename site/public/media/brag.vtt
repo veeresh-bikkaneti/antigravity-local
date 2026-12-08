@@ -13,25 +13,29 @@ That clone is the real repository. Git is receiving the files.
 In PowerShell the command is .\run.bat. One command starts the whole setup.
 
 4
-00:00:16.979 --> 00:00:22.633
-Ollama is already answering on this PC. Homeport checks that before it asks you to pick a model.
+00:00:17.079 --> 00:00:21.346
+The first run makes a private Python folder and installs the packages.
 
 5
-00:00:23.083 --> 00:00:31.467
-The menu says Enter keeps the model already on this machine. Press Enter. It finds that model locally, and it does not start a download.
+00:00:21.696 --> 00:00:27.349
+Ollama is already answering on this PC. Homeport checks that before it asks you to pick a model.
 
 6
-00:00:31.917 --> 00:00:42.391
-The context line says this model already has a 16,384 token window. That covers what this GPU can give, so no copy is needed.
+00:00:27.799 --> 00:00:36.183
+The menu says Enter keeps the model already on this machine. Press Enter. It finds that model locally, and it does not start a download.
 
 7
-00:00:42.741 --> 00:00:48.779
-Setup ends at level clear. The model stays on this PC, and the workspace is a local folder.
+00:00:36.633 --> 00:00:46.916
+The context step says this model runs with Ollama's default 4,096 tokens, and it offers a 16K copy that reuses the same weights.
 
 8
-00:00:49.229 --> 00:00:55.650
-The quick demo writes workspace/index.html. The screen says that file was generated.
+00:00:47.366 --> 00:00:54.982
+Say yes to the copy. Setup ends at level clear. The model stays on this PC, and the workspace is a local folder.
 
 9
-00:00:58.729 --> 00:01:06.302
-At the You > prompt, ask for one small file. The agent writes hello.txt, and it says the word inside is hello.
+00:00:55.432 --> 00:01:01.704
+The quick demo writes workspace/index.html. The screen says that file was created.
+
+10
+00:01:02.154 --> 00:01:09.514
+At the You > prompt, ask for one small file. The agent writes todo.txt, and it says the word inside is milk.
