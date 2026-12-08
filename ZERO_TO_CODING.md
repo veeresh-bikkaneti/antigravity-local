@@ -7,7 +7,7 @@
 ## Table of Contents
 1. [What can this agent do?](#1-what-can-this-agent-do)
 2. [Prerequisites & system architecture](#2-prerequisites--system-architecture)
-3. [Zero setup (3-minute quickstart)](#3-zero-setup-3-minute-quickstart)
+3. [Zero setup (3-minute quickstart, plus the model download the first time)](#3-zero-setup-3-minute-quickstart-plus-the-model-download-the-first-time)
 4. [Start coding: interactive pair-programmer shell](#4-start-coding-interactive-pair-programmer-shell)
 5. [Start coding: one-shot autonomous task CLI](#5-start-coding-one-shot-autonomous-task-cli)
 6. [3 end-to-end real world coding recipes](#6-3-end-to-end-real-world-coding-recipes)
@@ -29,7 +29,7 @@ Unlike web-based chat interfaces or API-metered plugins, this agent runs on your
 - Private inference: no telemetry and no cloud calls while the model runs, so your code stays on your SSD. Setup downloads packages, Ollama, and the model.
 - Zero fees: No monthly subscription ($0/mo) and no token billing.
 - Real disk access: The agent inspects folders, reads your source code, writes new files, and applies changes directly in your project workspace.
-- Model freedom: swap models whenever you like. Use `qwen2.5:14b` for code reasoning, `llama3.1:8b` for lightweight laptops, or `gemma2:27b` for creative design. Heads up: gemma2:27b holds only about 8K tokens at once, which is too small for coding apps, so use it for chat and ideas, not for editing files.
+- Model freedom: swap models whenever you like. Use `qwen2.5-coder:14b` for coding on a big GPU; the quickstart's tier table picks it for that hardware. Use `qwen2.5:14b` for code reasoning, `llama3.1:8b` for lightweight laptops, or `gemma2:27b` for creative design. The examples in this guide and the `.env` default use `qwen2.5:14b`, which also runs the agent. Heads up: gemma2:27b holds only about 8K tokens at once, which is too small for coding apps, so use it for chat and ideas, not for editing files.
 
 ---
 
@@ -77,7 +77,7 @@ Unlike web-based chat interfaces or API-metered plugins, this agent runs on your
 
 ---
 
-## 3. Zero setup (3-minute quickstart)
+## 3. Zero setup (3-minute quickstart, plus the model download the first time)
 
 Goal: go from nothing to your first AI-written file. The setup itself takes a few minutes. Add the model download if you have no model yet. The download is roughly 9 GB for the 14B model.
 
