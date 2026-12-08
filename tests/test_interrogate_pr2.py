@@ -35,12 +35,6 @@ from real_tool import real_tool  # noqa: E402
 T0 = 1_800_000_000.0
 URL = "https://huggingface.co/api/models?x=1"
 
-def expected_failure_on_windows(test):
-    """Group B, issue #39: this gap only shows on Windows (an extreme timestamp raises OSError there). Linux already
-    passes, and an expected failure that passes counts as a failure, so only mark it where it really fails."""
-    return unittest.expectedFailure(test) if sys.platform == "win32" else test
-
-
 
 class _Reply:
     def __init__(self, body, headers=None):
@@ -311,8 +305,6 @@ class Ledger(Tmp):
         path.write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
         self.assertEqual([e["modelRef"] for e in self.entries()], ["ok:1"])
 
-    # Group B: left open on purpose, see issue #39
-    @expected_failure_on_windows
     def test_fresh_pass_survives_weird_timestamps(self):
         for stamp in ("0001-01-01T00:00:00", "0001-01-01T00:00:00Z", "9999-12-31T23:59:59", "9999-12-31T23:59:59Z",
                       "garbage", None, 5, ["x"], "", "2026-13-01T00:00:00Z", "1e999"):
@@ -338,8 +330,6 @@ class Ledger(Tmp):
 
 # ---------------------------------------------------------------- capabilities and ranking
 class Caps(unittest.TestCase):
-    # Left open on purpose: contradicts an existing test, see the issue #39 follow-up
-    @unittest.expectedFailure
     def test_capabilities_that_are_not_a_list_of_known_words_mean_unknown_not_no_tools(self):
         for junk in ("tools", {"tools": True}, 5, [1, None, {}], [["tools"]]):
             with self.subTest(junk=junk):
@@ -673,15 +663,15 @@ class Menu(unittest.TestCase):
         text = "\n".join(model_wizard.render(menu, None))
         self.assertNotIn("i, m, a, g, e", text)
 
-    # Left open on purpose: contradicts an existing test, see the issue #39 follow-up
-    @unittest.expectedFailure
     def test_five_hundred_media_rows_render_and_the_default_stays_a_chat_model(self):
         media = [{"tag": f"x/img{i}", "badges": ("image",), "note": "n", "hint": f"hint{i}"} for i in range(500)]
         menu = model_wizard.build_menu(["a:1"], 16, 128, media=media)
         out = []
-        got = model_wizard.choose(menu, None, input_fn=_feed(["300", ""]), out=out.append)
+        # The media rows sit behind the "i" section, numbered 1..500 there, so a pick of 300 shows hint299;
+        # Enter leaves the section, and a second Enter keeps the default chat model.
+        got = model_wizard.choose(menu, None, input_fn=_feed(["i", "300", "", ""]), out=out.append)
         self.assertEqual(got, "a:1")
-        self.assertIn("hint298", "\n".join(out))
+        self.assertIn("hint299", "\n".join(out))
 
     def test_a_media_row_with_an_empty_or_none_hint_still_explains_itself(self):
         for hint in ("", None):
