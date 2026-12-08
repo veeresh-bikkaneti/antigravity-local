@@ -15,8 +15,9 @@ files that the reader, the setup or the agent creates at run time:
   pattern, not a file reference;
 - a leading / is a path on the published site, not in the repo;
 - a first path segment starting with a dot (.agl/, .claude-tmp/, ./... ) or
-  named venv is a local, ignored or setup-generated folder, so its contents
-  cannot be checked against the repo;
+  named venv or workspace is a local, ignored or run-generated folder, so
+  its contents cannot be checked against the repo (the setup demo
+  regenerates workspace/index.html on every run);
 - a bare filename is only checked inside docs/ notes, and only when it ends
   in .md. The README and the guide name run-time artifacts (HANDOFF.md,
   seed.md) and files the reader writes (calculator.py), so a bare name there
@@ -50,6 +51,7 @@ WEB_LINK_PREFIXES = ("http://", "https://", "#", "mailto:")
 FILE_EXTS = (".bat", ".sh", ".ps1", ".py", ".md", ".mp4", ".jpg", ".html")
 DOC_NOTE_BARE_EXTS = (".md",)  # bare filenames are only trusted in docs/ notes
 FUZZY_CHARS = " \t*?[]<>|"
+RUNTIME_DIRS = ("venv", "workspace")  # created by setup and runs, never committed
 
 
 def _blank_fences(text):
@@ -96,7 +98,7 @@ def dead_pointers(name, text):
             candidates = (path.parent / checked, REPO / checked)
         else:
             head = segments[0]
-            if head.startswith(".") or head == "venv":
+            if head.startswith(".") or head in RUNTIME_DIRS:
                 continue
             candidates = (REPO / checked,)
         if not any(candidate.exists() for candidate in candidates):
