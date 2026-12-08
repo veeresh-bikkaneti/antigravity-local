@@ -29,57 +29,57 @@ The island on this page is a 3D scene built in Blender. A little figure leaves t
 The request path shows the pass-through on port 11435, waiting for a request. Ollama is running, and no model is loaded.
 
 8
-00:00:50.265 --> 00:00:58.159
-The GPU card reads 46 C at 0 percent load. Skip the power figure on that card. The machine is idle.
+00:00:50.265 --> 00:00:58.265
+The GPU card reads 49 C at 0 percent load. Skip the power figure on that card. The machine is idle.
 
 9
-00:00:58.609 --> 00:01:03.622
+00:00:58.715 --> 00:01:03.729
 The timeline is the chart of requests. Nothing has been asked yet, so it is empty.
 
 10
-00:01:04.072 --> 00:01:12.584
+00:01:04.179 --> 00:01:12.691
 Details sits beside the timeline. The tabs are Request, Agents, Log, and Models. Agents says pi does not use the pass-through.
 
 11
-00:01:13.034 --> 00:01:16.746
+00:01:13.141 --> 00:01:16.853
 Memory budget is the bar labeled Model on the graphics card.
 
 12
-00:01:17.196 --> 00:01:24.129
-Needs you says no model is loaded. The next request waits a few seconds. The events list under it is empty.
+00:01:17.303 --> 00:01:25.601
+Needs you says no model is loaded. The next request waits a few seconds. The events list under it shows the day's answered requests.
 
 13
-00:01:24.579 --> 00:01:37.017
+00:01:26.051 --> 00:01:38.489
 Homeport telemetry in the terminal is homeport.py with --once. The verdict says Ready. qwen2.5:14b-ctx16k is loaded and waiting for the next request.
 
 14
-00:01:37.367 --> 00:01:53.409
-It unloads in 3:21. The model fits on the graphics card: 41 C, load 0 percent, 11612 MB of 16376 MB. The notebook fill is not reported.
+00:01:38.839 --> 00:01:54.924
+It unloads in 4:14. The model fits on the graphics card: 40 C, load 0 percent, 11622 MB of 16376 MB. The notebook fill is not reported.
 
 15
-00:01:53.859 --> 00:02:03.267
+00:01:55.374 --> 00:02:04.782
 The web page shows that same Ready line. qwen2.5:14b-ctx16k is loaded and waiting for the next request.
 
 16
-00:02:03.717 --> 00:02:17.968
-The request path shows Ollama running and the model Ready, 100 percent on the graphics card. The GPU reads 44 C at 14 percent load. The window is 16384 tokens.
+00:02:05.232 --> 00:02:15.344
+The request path shows Ollama running and the model Ready, 100 percent on the graphics card. The GPU reads 49 C at 0 percent load.
 
 17
-00:02:18.418 --> 00:02:27.591
+00:02:15.794 --> 00:02:24.967
 Home Chat is on this page. New persona takes a name, an instruction, and a model. Create persona saves Harbor, and its card reads it back.
 
 18
-00:02:28.041 --> 00:02:33.524
-The chat window sends, Say hello in three words. Harbor answers, Hello, there friend.
+00:02:25.417 --> 00:02:30.772
+The chat window sends, Say hello in three words. Harbor answers, Hello there friend.
 
 19
-00:02:33.974 --> 00:02:41.185
+00:02:31.222 --> 00:02:38.433
 Remember this updates the fridge. The note says Likes short answers. The page says the persona will keep that in mind.
 
 20
-00:02:41.635 --> 00:02:50.552
+00:02:38.883 --> 00:02:47.800
 Forget has removed the note. Hard reset asks first. Yes, reset Harbor deletes the chat and the remembered facts. It cannot be undone.
 
 21
-00:02:51.002 --> 00:02:53.562
+00:02:48.250 --> 00:02:50.810
 The card stays. Harbor starts empty now.
