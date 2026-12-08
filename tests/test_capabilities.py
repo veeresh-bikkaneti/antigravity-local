@@ -26,7 +26,7 @@ class OllamaBadges(unittest.TestCase):
     def test_no_capabilities_field_is_unknown_not_empty(self):
         self.assertIsNone(cap.ollama_badges(None))
         self.assertEqual(cap.ollama_badges([]), ())
-        self.assertEqual(cap.ollama_badges("tools"), ())  # a string where a list belongs: nothing, no crash
+        self.assertIsNone(cap.ollama_badges("tools"))  # a string where a list belongs is junk: unknown (issue #39 ruling)
 
 
 class HfBadges(unittest.TestCase):
