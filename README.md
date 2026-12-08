@@ -1103,10 +1103,10 @@ The SDK detects your custom binary on startup and routes all agent operations th
 These projects and workflows shaped this one:
 
 - [GStack by Garry Tan](https://github.com/garrytan/gstack): Inspired the multi-perspective review habit (`/plan-eng-review`, `plan-design-review`, `design-consultation`) we use to pressure-test blast radius, reduce developer cognitive load, and keep terminal and visual hierarchy strict.
-- [P-Stack](https://github.com/veeresh-bikkaneti/homeport): Provided the methods we used for architecture (`/architect`), 5-run benchmarking (`/benchmark-checklist`), and adversarial stress-testing (`/interrogate`).
+- P-Stack: Provided the methods we used for architecture (`/architect`), 5-run benchmarking (`/benchmark-checklist`), and adversarial stress-testing (`/interrogate`).
 - [Google Antigravity SDK](https://github.com/google/antigravity): The SDK this repo builds on. It provides the agent loop, the local harness connection over WebSockets, and the safety policies.
 - [Ollama](https://ollama.com): Runs the local open-weights models and offloads layers between GPU VRAM and host RAM.
-- [Graphify](https://github.com/veeresh-bikkaneti/homeport): Builds the AST code knowledge graph and call graph deterministically, without spending tokens.
+- Graphify: Builds the AST code knowledge graph and call graph deterministically, without spending tokens.
 - [Archify](https://github.com/tt-a1i/archify): Generates the standalone HTML architecture and lifecycle diagrams with live signal tracing.
 
 ### Technical deep-dives & formal specifications
