@@ -7,6 +7,8 @@ import os
 import sys
 import shutil
 
+from agl.core.flags import HEADER_FLAG
+
 
 def is_in_venv():
     return sys.prefix != sys.base_prefix
@@ -70,7 +72,7 @@ def bootstrap_venv(*, ports, out=print):
     sys.stdout.flush()
     sys.stderr.flush()
     script_path = getattr(ports, "script_path", None) or os.path.join(project_dir, "run.py")
-    header_flag = getattr(ports, "HEADER_FLAG", "ANTIGRAVITY_HEADER_PRINTED")
+    header_flag = getattr(ports, "HEADER_FLAG", HEADER_FLAG)
     os.environ[header_flag] = "1"
     if ports.IS_WIN:
         try:

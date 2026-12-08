@@ -54,7 +54,7 @@ echo  Setup Complete!
 echo ===================================================
 echo To get started:
 echo   1. Activate venv:  venv\Scripts\activate.bat
-echo   2. Start Ollama:   ollama run qwen2.5:14b
+echo   2. Start Ollama:   ollama pull qwen2.5:14b  (downloads about 9 GB the first time)
 echo   3. Run test:       python test_local.py
 echo   4. Run agent:      python agent_with_workspace.py
 echo ===================================================
