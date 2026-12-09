@@ -32,14 +32,15 @@ def _is_under(child, root):
         return False
     child_n, root_n = _norm_path(child), _norm_path(root)
     try:
-        return os.path.commonpath([child_n, root_n]) == root_n
+        # commonpath speaks the OS separator (backslashes on Windows); normalize before comparing.
+        return _norm_path(os.path.commonpath([child_n, root_n])) == root_n
     except ValueError:
         return False
 
 
 def _blocked_roots(ports):
     """The Windows system roots a clone must never live in, from the environment the ports carry."""
-    env = ports.environ_copy() if hasattr(ports, "environ_copy") else dict(os.environ)
+    env = ports.environ_copy()
     roots = [env.get("WINDIR") or env.get("SystemRoot") or r"C:\Windows",
              env.get("ProgramFiles"), env.get("ProgramFiles(x86)")]
     return [root for root in roots if root]
@@ -52,7 +53,7 @@ def check_safe_install_dir(project_dir, *, ports, out=print):
     dies in a confusing place. Returns True when the folder is fine; exits 1 after printing
     the friendly fix when it is not. Off Windows this always returns True.
     """
-    if not getattr(ports, "IS_WIN", False):
+    if not ports.IS_WIN:
         return True
     for root in _blocked_roots(ports):
         if _is_under(project_dir, root):
@@ -68,10 +69,10 @@ def check_safe_install_dir(project_dir, *, ports, out=print):
 
 def bootstrap_venv(*, ports, out=print):
     """Create virtual environment and install requirements if not inside one."""
-    check_safe_install_dir(getattr(ports, "PROJECT_DIR", os.getcwd()), ports=ports, out=out)
+    project_dir = getattr(ports, "PROJECT_DIR", os.getcwd())
+    check_safe_install_dir(project_dir, ports=ports, out=out)
     ports.stage(1, 5, "ENVIRONMENT", "check the Python environment, then find Ollama")
     healthy = True
-    project_dir = getattr(ports, "PROJECT_DIR", os.getcwd())
     venv_dir = getattr(ports, "VENV_DIR", os.path.join(project_dir, "venv"))
     venv_python = getattr(
         ports,
