@@ -107,7 +107,11 @@ class CreateCopyTests(unittest.TestCase):
                 seen["modelfile"] = f.read()
             return SimpleNamespace(returncode=0, stdout="", stderr="")
 
-        self.assertIsNone(ollama.create_copy("qwen2.5:14b", "qwen2.5:14b-ctx16k", 16384, run=run))
+        # show_fn pinned on purpose: the default asks a live Ollama, so on a machine with the
+        # server up and the model pulled this test would see a carried-over template instead
+        # of the plain two-line file. The shown-template path lives in test_windows_guards.
+        self.assertIsNone(ollama.create_copy("qwen2.5:14b", "qwen2.5:14b-ctx16k", 16384, run=run,
+                                             show_fn=lambda tag: {}))
         self.assertEqual(seen["cmd"][:4], ["ollama", "create", "qwen2.5:14b-ctx16k", "-f"])
         self.assertNotIn("pull", seen["cmd"])
         self.assertEqual(seen["modelfile"], "FROM qwen2.5:14b\nPARAMETER num_ctx 16384\n")
