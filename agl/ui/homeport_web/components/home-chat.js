@@ -30,7 +30,9 @@ async function call(method, path, data, signal) {
   if (!res.ok) {
     let msg = "HTTP " + res.status;
     try { const body = await res.json(); if (body && typeof body.error === "string") msg = body.error; } catch { /* keep the status */ }
-    throw new Error(msg);
+    const err = new Error(msg);
+    err.status = res.status;  // refresh() tells "off" (404) from a passing failure with this
+    throw err;
   }
   return res.json();
 }
@@ -205,8 +207,11 @@ async function refresh() {
     if (people.some((p) => p.id === current)) renderCards();
     else select(people.length ? people[0].id : null);  // the persona is gone, or none was picked yet
     if (!people.length) note("No personas yet. Create one with New persona.");
-  } catch {
-    showChatOff();
+  } catch (err) {
+    // 404 is Home Chat saying it is off (the endpoint itself is gone). Anything else,
+    // a restart blip or a 500, is a passing failure: say so and leave the panel usable.
+    if (err && err.status === 404) showChatOff();
+    else note("Home Chat could not be reached just now. It may still be on; try again in a moment.");
   }
 }
 

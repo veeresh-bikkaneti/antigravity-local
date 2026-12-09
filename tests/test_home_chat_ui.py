@@ -165,6 +165,21 @@ class TestKeyboardAndText(unittest.TestCase):
         self.assertNotIn("charAt(0)", cards)
 
 
+class TestOffVersusUnreachable(unittest.TestCase):
+    def test_call_attaches_the_http_status_so_callers_can_tell_off_from_broken(self):
+        self.assertIn("err.status = res.status;", _body("call"))
+
+    def test_only_a_404_disables_the_panel_a_passing_error_keeps_it_usable(self):
+        refresh = _body("refresh")
+        self.assertIn("err.status === 404", refresh)
+        self.assertIn("showChatOff();", refresh)
+        self.assertLess(refresh.index("err.status === 404"), refresh.index("showChatOff();"))
+        self.assertIn("try again in a moment", refresh)  # a passing failure stays a note, not a lockout
+
+    def test_showChatOff_has_exactly_one_caller_the_404_branch(self):
+        self.assertEqual(_js().count("showChatOff();"), 1)
+
+
 class TestFridgeCss(unittest.TestCase):
     def test_colors_come_from_the_tokens_never_from_hex_values(self):
         self.assertEqual(re.findall(r"#[0-9a-fA-F]{3,8}\b", _css()), [])
