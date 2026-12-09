@@ -9,6 +9,8 @@ are listed as exact manual commands instead of being deleted here.
 import os
 import shutil
 
+from agl.app.bootstrap import _is_under
+
 STATE_NAMES = ("venv", ".env", "logs", ".claim_cache.sqlite", ".antigravity_upgrade_state.json")
 
 MANUAL_LINES = (
@@ -26,7 +28,11 @@ def uninstall_targets(project_dir, data_dir=None):
     if data_dir:
         data = str(data_dir)
         root = os.path.abspath(str(project_dir))
-        if os.path.abspath(data) not in (root, os.path.join(root, "workspace")):
+        workspace = os.path.join(root, "workspace")
+        # The data dir must sit strictly outside the project. HOMEPORT_HOME can point at
+        # any folder (a parent, even the repo itself in another casing); deleting one that
+        # holds the project would take workspace/ with it, the one thing uninstall never does.
+        if not (_is_under(root, data) or _is_under(workspace, data)):
             targets.append(data)
     return targets
 
@@ -60,7 +66,14 @@ def run_uninstall(*, project_dir, data_dir=None, yes=False, input_fn=input, out=
         remove_startup()
     for path in targets:
         _remove(path)
-    out("Homeport's own files are gone. Your workspace/ folder was kept.")
+    leftovers = [path for path in targets if os.path.exists(path) or os.path.islink(path)]
+    if leftovers:
+        out("Some of Homeport's own files could not be removed (a running program was holding them).")
+        out("Close this terminal and any running Homeport, then remove these by hand:")
+        for path in leftovers:
+            out(f"  {path}")
+    else:
+        out("Homeport's own files are gone. Your workspace/ folder was kept.")
     for line in MANUAL_LINES:
         out(line)
     return 0

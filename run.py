@@ -186,6 +186,8 @@ def _main(argv=None):
 
 def main(argv=None):
     state.load_env(os.path.join(PROJECT_DIR, ".env"))
+    # Raw scan on purpose: the log tee would recreate logs/, which --uninstall deletes,
+    # and the parser only runs later (inside _main, after the venv is confirmed usable).
     if "--uninstall" in (sys.argv[1:] if argv is None else argv):
         return _main(argv)  # no log tee: uninstall deletes logs/, so it must not recreate it
     if os.environ.get("HOMEPORT_NO_RUN_LOG") or os.environ.get("ANTIGRAVITY_NO_RUN_LOG"):

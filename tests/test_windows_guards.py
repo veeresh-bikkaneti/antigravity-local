@@ -105,6 +105,53 @@ class Uninstall(unittest.TestCase):
             self.assertTrue(any("venv" in line for line in lines))
 
 
+    def test_data_dir_holding_the_project_is_never_a_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, _ = self._tree(tmp)
+            holder = Path(tmp).parent  # any folder that contains the project
+            self.assertNotIn(str(holder), [str(p) for p in uninstall.uninstall_targets(root, data_dir=holder)])
+            code = uninstall.run_uninstall(project_dir=root, data_dir=holder, yes=True, out=lambda *_: None,
+                                           stop_server=lambda: None, remove_startup=lambda: None)
+            self.assertEqual(code, 0)
+            self.assertTrue((root / "workspace" / "keep.txt").exists(), "workspace must survive a broad data dir")
+
+    def test_data_dir_case_variant_of_project_root_is_never_a_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, _ = self._tree(tmp)
+            variant = str(root).swapcase()
+            self.assertNotIn(variant, [str(p) for p in uninstall.uninstall_targets(root, data_dir=variant)])
+
+    def test_leftover_files_are_reported_not_claimed_gone(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, data = self._tree(tmp)
+            lines = []
+            original_remove = uninstall._remove
+
+            def hold_in_place(path):
+                pass  # simulate a running program locking every target
+
+            uninstall._remove = hold_in_place
+            try:
+                uninstall.run_uninstall(project_dir=root, data_dir=data, yes=True, out=lines.append,
+                                        stop_server=lambda: None, remove_startup=lambda: None)
+            finally:
+                uninstall._remove = original_remove
+            joined = "\n".join(lines)
+            self.assertIn("could not be removed", joined)
+            self.assertTrue(any("venv" in line for line in lines), "the leftover list must name the stuck paths")
+            self.assertNotIn("are gone", joined)
+
+    def test_clean_removal_still_says_gone(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, data = self._tree(tmp)
+            lines = []
+            uninstall.run_uninstall(project_dir=root, data_dir=data, yes=True, out=lines.append,
+                                    stop_server=lambda: None, remove_startup=lambda: None)
+            joined = "\n".join(lines)
+            self.assertIn("are gone", joined)
+            self.assertNotIn("could not be removed", joined)
+
+
 class CtxCopyTemplate(unittest.TestCase):
     def test_modelfile_preserves_template_and_parameters(self):
         shown = {"template": "{{ .Prompt }}", "parameters": "temperature 0.2\nnum_ctx 4096\nstop \"<|end|>\""}
