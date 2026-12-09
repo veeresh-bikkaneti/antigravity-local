@@ -140,13 +140,13 @@ def _main(argv=None):
     raw = sys.argv[1:] if argv is None else list(argv)
     if raw and raw[0] == "handoff":
         import handoff
-
         sys.exit(handoff.main(raw[1:]))
     args, ports = parse_args(argv), build_ports()
     banner.set_plain(args.plain)
     if _dispatch_simple(args, ports):
         return
     ports.print_header()
+    bootstrap.check_safe_install_dir(ports.PROJECT_DIR, ports=ports, out=banner.out)
     if not bootstrap.is_in_venv():
         bootstrap.bootstrap_venv(ports=ports, out=banner.out)
         return

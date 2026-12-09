@@ -69,8 +69,8 @@ def check_safe_install_dir(project_dir, *, ports, out=print):
 
 def bootstrap_venv(*, ports, out=print):
     """Create virtual environment and install requirements if not inside one."""
+    # The system-folder guard moved to run.py's entry so it also fires when the venv exists.
     project_dir = getattr(ports, "PROJECT_DIR", os.getcwd())
-    check_safe_install_dir(project_dir, ports=ports, out=out)
     ports.stage(1, 5, "ENVIRONMENT", "check the Python environment, then find Ollama")
     healthy = True
     venv_dir = getattr(ports, "VENV_DIR", os.path.join(project_dir, "venv"))

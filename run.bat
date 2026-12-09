@@ -3,19 +3,22 @@ setlocal enabledelayedexpansion
 cd /d "%~dp0"
 REM Guard: never set up inside a Windows system folder (System32, Program Files).
 REM Those folders need Admin rights, so setup half works and the first run dies oddly.
+REM Blocked means: this folder IS the root, or it sits under "root\". cmd's variable
+REM substitution does the compare: literal and case-insensitive, unlike findstr, which
+REM regex-reads the needle and silently misses paths with a backslash-dot in them.
 set "HP_DIR=%CD%"
+set "HP_BLOCKED="
 for %%R in ("%WINDIR%" "%SystemRoot%" "%ProgramFiles%" "%ProgramFiles(x86)%") do (
     set "HP_ROOT=%%~R"
-    if defined HP_ROOT (
-        echo !HP_DIR!\ | findstr /i /b /c:"!HP_ROOT!\" >nul && (
-            echo [ERROR] Homeport is inside a Windows system folder: !HP_DIR!
-            echo This includes System32 and Program Files folders, which need Admin rights.
-            echo Please clone it into your own folder from a normal, non-Admin terminal:
-            echo   cd /d %USERPROFILE%
-            echo   git clone https://github.com/veeresh-bikkaneti/homeport.git
-            exit /b 1
-        )
-    )
+    call :guard_root
+)
+if defined HP_BLOCKED (
+    echo [ERROR] Homeport is inside a Windows system folder: %CD%
+    echo This includes System32 and Program Files folders, which need Admin rights.
+    echo Please clone it into your own folder from a normal, non-Admin terminal:
+    echo   cd /d %USERPROFILE%
+    echo   git clone https://github.com/veeresh-bikkaneti/homeport.git
+    exit /b 1
 )
 
 
@@ -47,6 +50,14 @@ echo Please install Python (3.11, 3.12, or 3.13) from https://python.org or run:
 echo winget install Python.Python.3.12
 pause
 exit /b 1
+
+:guard_root
+rem One system root: blocked when the folder is the root or sits under "root\".
+if not defined HP_ROOT exit /b 0
+set "HP_TEST=!HP_DIR!\"
+call set "HP_TEST=%%HP_TEST:!HP_ROOT!\=%%"
+if not "!HP_TEST!"=="!HP_DIR!\" set "HP_BLOCKED=1"
+exit /b 0
 
 :end
 endlocal
