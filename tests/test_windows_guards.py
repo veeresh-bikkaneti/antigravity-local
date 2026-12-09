@@ -166,6 +166,16 @@ class CtxCopyTemplate(unittest.TestCase):
     def test_modelfile_without_show_info_stays_two_lines(self):
         self.assertEqual(ollama.build_modelfile("a", 16384), "FROM a\nPARAMETER num_ctx 16384\n")
 
+
+
+    def test_modelfile_dict_parameters_expand_one_line_per_value(self):
+        shown = {"parameters": {"stop": ["<|end|>", "<|user|>"], "temperature": 0.2}}
+        text = ollama.build_modelfile("m", 32768, shown=shown)
+        self.assertIn("PARAMETER stop <|end|>", text)
+        self.assertIn("PARAMETER stop <|user|>", text)
+        self.assertIn("PARAMETER temperature 0.2", text)
+        self.assertNotIn("[", text, "list values must never render as Python reprs")
+
     def test_create_copy_uses_the_shown_template(self):
         seen = {}
 

@@ -162,7 +162,14 @@ def build_modelfile(tag, num_ctx, *, shown=None):
         lines.append('TEMPLATE """' + template.replace('"""', '\\"\\"\\"') + '"""')
     params = shown.get("parameters")
     if isinstance(params, dict):
-        param_lines = [f"{key} {value}" for key, value in params.items()]
+        param_lines = []
+        for key, value in params.items():
+            # One parameter can carry several values (a list, or newline-joined text);
+            # a Modelfile wants one PARAMETER <key> <value> line per value.
+            values = value if isinstance(value, list) else str(value).splitlines()
+            for item in values:
+                if str(item).strip():
+                    param_lines.append(f"{key} {str(item).strip()}")
     elif isinstance(params, str):
         param_lines = [ln.strip() for ln in params.splitlines() if ln.strip()]
     else:
