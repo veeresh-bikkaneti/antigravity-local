@@ -3,7 +3,7 @@
 The project board, kept as a markdown table so anyone can edit it on GitHub. The live site renders it as the
 Board page: swim lanes (rows), statuses (columns) and the SDLC phase on every card. GitHub Projects is not set
 up yet: the `gh` login works for pull requests but lacks the project scope (`gh auth refresh -s project` adds it).
-Last updated Dec 10, 2026, after PR 165 merged.
+Last updated Dec 10, 2026, after PR 167 merged.
 
 How to read it: a card lives in one lane, has one status, and sits in one phase of the delivery cycle
 (Plan, Design, Build, Test, Release, Operate). Size is relative effort for one focused PR (S, M or L). Type is Story, Bug, Task or Spike, and Goal ties a card to a goal below (or `-`).
@@ -19,8 +19,7 @@ Move a card by changing its Status cell.
 
 - Unit tests: 2,000+ | asserted floor; the whole suite runs on every pull request
 - Windows CI tests: ~150 | asserted; launcher and path guards run for real on a Windows runner
-- Open pull requests: 1 | measured with `gh pr list`; #167, this board, is waiting on review
-- Merged this iteration: 8 | measured from git, pull requests 158 to 165 (the tide table counts the same)
+- Merged this iteration: 10 | measured from git, pull requests 158 to 167 (the tide table counts the same)
 
 ## Definition of done
 
@@ -62,7 +61,7 @@ Each goal owns the cards tagged with its ID in the Goal column. The board shows 
 | D-07 | Quality | Test | Done | L | Task | G6 | **Blackbox film pass.** 17 films of every capability, two re-shot after the guard fix | local films |
 | D-08 | Quality | Plan | Done | S | Task | G6 | **Tester prompts** for the blackbox run and the usefulness evaluation | PR 164 |
 | D-09 | Docs | Operate | Done | S | Task | - | **Tech debt ledger and board refreshed** | PR 165 |
-| R-01 | Docs | Operate | In review | M | Story | - | **This dashboard** on the live site: swim lanes, statuses and SDLC phases | this change |
+| R-01 | Docs | Operate | Done | M | Story | - | **This dashboard** on the live site: swim lanes, statuses and SDLC phases | PR 166, 167 |
 | N-01 | Quality | Test | Ready | L | Task | G6 | **Run the blackbox end-to-end prompt.** About 60 cases, roughly 3 hours of agent time, never run | `tests/prompts/blackbox-e2e.md` |
 | N-02 | Quality | Test | Ready | L | Task | G7 | **Run the usefulness evaluation.** 12 tasks, 4 traps and a chat rubric, roughly 6 hours | `tests/prompts/usefulness-eval.md` |
 | N-03 | Quality | Test | Ready | S | Spike | G6 | **Try the model from the bug report**, `qwen2.5-coder:14b-ctx32k`. Never run | ledger |

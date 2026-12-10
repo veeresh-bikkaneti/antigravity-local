@@ -132,7 +132,7 @@ export function render({ kanban, ledger, merges = { dates: null, why: "no histor
   const nav = NAV.map(([href, label]) => `<a href="${href}"${label === "Board" ? ' class="on" aria-current="page"' : ""}>${label}</a>`).join("");
 
   const tiles = [
-    { value: `${done}<small>/${cards.length}</small>`, label: "Cards done", note: "this iteration and the backlog" },
+    { value: `${done}<small>/${cards.length}</small>`, label: "Cards done", note: "of every card, backlog included" },
     { value: String(count("In progress")), label: "In progress", note: "work in progress right now" },
     { value: String(count("In review") + count("Testing")), label: "In review or testing", note: "waiting on a verdict" },
     { value: String(open), label: "Open tech debt", note: `<a href="${REPO}/blob/main/docs/TECH_DEBT.md">rows in the ledger</a>` },
