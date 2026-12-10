@@ -98,6 +98,10 @@ class BoardRender(unittest.TestCase):
         self.assertTrue(page["tide"])
         self.assertTrue(page["types"])
 
+    def test_unit_job_installs_the_site_deps_so_this_test_can_import_marked(self):
+        wf = (ROOT / ".github" / "workflows" / "docker.yml").read_text(encoding="utf-8")
+        self.assertLess(wf.index("npm ci"), wf.index("python -m unittest discover"))
+
     def test_pages_workflow_checks_out_full_history_for_the_tide_table(self):
         wf = (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
         self.assertIn("fetch-depth: 0", wf)
