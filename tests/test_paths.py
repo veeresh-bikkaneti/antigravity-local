@@ -28,6 +28,8 @@ PORTABLE = (
     ("mixed separators", "/srv\\repo/sub", "/srv/repo", True),
     ("backslash-dot with backslashes", r"\srv\repo\.ai-context\x", r"\srv\repo", True),
     ("case folds on every OS, as it always has", "/SRV/Repo/x", "/srv/repo", True),
+    ("the filesystem root contains everything", "/srv/repo", "/", True),
+    ("the filesystem root contains itself", "/", "/", True),
 )
 
 # Windows rows: drive letters, system folder names and the backslash-dot that findstr once misread.
@@ -45,10 +47,11 @@ WINDOWS = (
     ("Program Files (x86) is not inside Program Files", r"C:\Program Files (x86)\x",
      r"C:\Program Files", False),
     ("a user folder is not inside Windows", r"C:\Users\sam\homeport", r"C:\Windows", False),
+    ("a drive root contains what is under it", r"C:\Users\sam", "C:" + chr(92), True),
+    ("a drive root without its slash", r"C:\Users\sam", "C:", True),
+    ("a drive root contains itself", "C:" + chr(92), "C:" + chr(92), True),
+    ("another drive is not under that drive root", r"D:\x", "C:" + chr(92), False),
 )
-# Not tested on purpose: a drive root as the root (is_under("C:\\Windows", "C:\\")) answers False
-# today, because commonpath refuses to mix a drive-relative "c:" with an absolute path. Kept as
-# it was when the helper moved; see the PR notes before changing it.
 
 
 class IsUnderPortable(unittest.TestCase):

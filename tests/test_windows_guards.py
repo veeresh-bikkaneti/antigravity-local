@@ -121,6 +121,14 @@ class Uninstall(unittest.TestCase):
             variant = str(root).swapcase()
             self.assertNotIn(variant, [str(p) for p in uninstall.uninstall_targets(root, data_dir=variant)])
 
+    def test_a_drive_or_filesystem_root_as_data_dir_is_never_a_target(self):
+        # HOMEPORT_HOME=C:\ (or /) holds the whole project. Only the target list is read here, never run.
+        with tempfile.TemporaryDirectory() as tmp:
+            root, _ = self._tree(tmp)
+            top = Path(tmp).resolve().anchor
+            self.assertTrue(top)
+            self.assertNotIn(top, [str(p) for p in uninstall.uninstall_targets(root, data_dir=top)])
+
     def test_leftover_files_are_reported_not_claimed_gone(self):
         with tempfile.TemporaryDirectory() as tmp:
             root, data = self._tree(tmp)

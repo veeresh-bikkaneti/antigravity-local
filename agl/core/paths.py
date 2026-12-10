@@ -15,12 +15,12 @@ def _norm(path):
 
 
 def is_under(child, root):
-    """True when child is root or inside it. Different drives share no common path, so they are never under."""
+    r"""True when child is root or inside it. Different drives share no path, so they are never under.
+
+    A drive root ("C:\") or the filesystem root ("/") contains everything below it; a sibling
+    that only shares a name prefix (C:\Windows.old next to C:\Windows) is not inside.
+    """
     if not root:
         return False
     child_n, root_n = _norm(child), _norm(root)
-    try:
-        # commonpath speaks the OS separator (backslashes on Windows); normalize before comparing.
-        return _norm(os.path.commonpath([child_n, root_n])) == root_n
-    except ValueError:
-        return False
+    return child_n == root_n or child_n.startswith(root_n + "/")

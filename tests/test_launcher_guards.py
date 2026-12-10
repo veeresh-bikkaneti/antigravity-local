@@ -62,7 +62,7 @@ def _fake_system_home(tmp, env_var="WINDIR"):
 
     The path then holds a backslash-dot, the exact sequence findstr regex-misread.
     """
-    fake_root = Path(tmp) / ".sys.root"
+    fake_root = Path(tmp).resolve() / ".sys.root"  # resolved: the runner temp dir is an 8.3 short path
     blocked = fake_root / "System32" / "homeport"
     _copy_runtime(blocked)
     for name in LAUNCHERS:
@@ -107,7 +107,7 @@ class BatGuards(unittest.TestCase):
         # The check itself is the proof: the same run.py flag exits 0 and prints no guard text.
         with tempfile.TemporaryDirectory() as tmp:
             fake_root, _ = _fake_system_home(tmp)
-            sibling = Path(tmp) / ".sys.root.old" / "System32" / "homeport"
+            sibling = Path(tmp).resolve() / ".sys.root.old" / "System32" / "homeport"
             _copy_runtime(sibling)
             proc = _run([sys.executable, "run.py", "--check-install-dir"], sibling,
                         {"WINDIR": str(fake_root)})
