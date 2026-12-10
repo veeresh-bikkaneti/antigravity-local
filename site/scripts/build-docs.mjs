@@ -17,6 +17,8 @@ export const PAGES = [
   { src: "docs/FIRST_RUN_WINDOWS.md", out: "first-run-windows.html", title: "First run on Windows", blurb: "Step by step for a first-time Windows user: which terminal, what you should see, how to chat and stop." },
   { src: "docs/HOMEPORT.md", out: "homeport.html", title: "Homeport", blurb: "The command center: panels, tiles, commands, ports and what is never stored." },
   { src: "docs/coding-apps.md", out: "coding-apps.html", title: "Connect your coding app", blurb: "VS Code, Continue, terminal agents, Antigravity, Gemini CLI and your own code." },
+  { src: "docs/KANBAN.md", out: "board.html", title: "Board", blurb: "What is done, what is in review and what is next: the project board, rendered from the markdown." },
+  { src: "docs/TECH_DEBT.md", out: "tech-debt.html", title: "Tech debt", blurb: "The open ledger: where each item lives, how big it is and how sure we are about it." },
 ];
 
 // Markdown file (as it appears in a link, without ./ or ../) -> the Pages page that replaces it.
@@ -29,6 +31,10 @@ const PAGE_OF = new Map([
   ["HOMEPORT.md", "homeport.html"],
   ["docs/coding-apps.md", "coding-apps.html"],
   ["coding-apps.md", "coding-apps.html"],
+  ["docs/KANBAN.md", "board.html"],
+  ["KANBAN.md", "board.html"],
+  ["docs/TECH_DEBT.md", "tech-debt.html"],
+  ["TECH_DEBT.md", "tech-debt.html"],
 ]);
 
 const escapeHtml = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

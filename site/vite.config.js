@@ -33,6 +33,8 @@ export default defineConfig({
         apps: resolve(here, "docs/coding-apps.html"),
         homeport: resolve(here, "docs/homeport.html"),
         firstrun: resolve(here, "docs/first-run-windows.html"),
+        board: resolve(here, "docs/board.html"),
+        techdebt: resolve(here, "docs/tech-debt.html"),
       },
     },
   },
