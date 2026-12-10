@@ -19,7 +19,7 @@ Move a card by changing its Status cell.
 
 - Unit tests: 2,000+ | the whole suite, on every pull request
 - Windows CI tests: ~150 | launcher and path guards run for real on a Windows runner
-- Open pull requests: 0 | nothing is waiting on review
+- Open pull requests: 1 | #167, this board, is waiting on review
 - Merged this iteration: 8 | pull requests 158 to 165
 
 ## Definition of done
@@ -35,10 +35,10 @@ Each goal owns the cards tagged with its ID in the Goal column. The board shows 
 
 - G1: Refuse system folders | This iteration | Installs inside Windows or Program Files are refused, in every launcher
 - G2: Clean uninstall | This iteration | One command previews, asks, and never touches `workspace/`
-- G3: Tool calls survive | This iteration | Tool calls keep working in the bigger-context copy, and raw ones get a hint
-- G4: Home Chat says how | This iteration | The Home Chat page tells you how to turn it on
+- G3: Tool calls keep working | This iteration | Tool calls survive the bigger-context copy, and raw ones get a hint
+- G4: Home Chat: how to turn on | This iteration | The Home Chat page tells you how to turn it on instead of looking active
 - G5: Provable on Windows | This iteration | Windows-only behavior is tested for real on CI
-- G6: Prove it end to end | Next | Blackbox runs and films show every capability works
+- G6: End-to-end proof | Next | Prompts written and films shot, then the run itself on a fresh Windows clone
 - G7: Prove it is worth using | Next | The usefulness evaluation says whether it finishes real tasks
 
 ## Cards
@@ -46,7 +46,7 @@ Each goal owns the cards tagged with its ID in the Goal column. The board shows 
 | ID | Lane | Phase | Status | Size | Type | Goal | Card | Proof |
 |---|---|---|---|---|---|---|---|---|
 | D-01 | Platform | Build | Done | L | Bug | G1 | **Windows install guard.** System folders are refused, with clone-from-home steps, in every launcher | PR 158, 163 |
-| D-02 | Product | Build | Done | M | Bug | G2 | **Clean uninstall.** `python run.py --uninstall` previews, asks, and always keeps `workspace/` | PR 158 |
+| D-02 | Product | Build | Done | M | Story | G2 | **Clean uninstall.** `python run.py --uninstall` previews, asks, and always keeps `workspace/` | PR 158 |
 | D-03 | Product | Build | Done | M | Bug | G3 | **Tool calls survive the bigger-context copy.** The base chat template carries over, and raw tool text gets a hint in bare, fenced and tagged forms | PR 158, 161 |
 | D-04 | Product | Build | Done | S | Bug | G4 | **Home Chat page says how to turn it on** instead of looking active | PR 158 |
 | D-05 | Debt | Build | Done | M | Task | G1 | **One path-under-root check** replaces four copies, and fixed two bugs (Program Files, drive roots) | PR 163 |
@@ -57,17 +57,17 @@ Each goal owns the cards tagged with its ID in the Goal column. The board shows 
 | R-01 | Docs | Operate | In review | M | Story | - | **This dashboard** on the live site: swim lanes, statuses and SDLC phases | this change |
 | N-01 | Quality | Test | Ready | L | Task | G6 | **Run the blackbox end-to-end prompt.** About 60 cases, roughly 3 hours of agent time, never run | `tests/prompts/blackbox-e2e.md` |
 | N-02 | Quality | Test | Ready | L | Task | G7 | **Run the usefulness evaluation.** 12 tasks, 4 traps and a chat rubric, roughly 6 hours | `tests/prompts/usefulness-eval.md` |
-| N-03 | Quality | Test | Ready | S | Task | G6 | **Try the model from the bug report**, `qwen2.5-coder:14b-ctx32k`. Never run | ledger |
-| N-04 | Product | Build | Ready | S | Bug | - | **Startup warning on fresh Windows clones.** "Homeport didn't come up in time" prints because startup waits only 10 seconds | ledger |
-| N-05 | Product | Build | Ready | S | Bug | - | **Setup demo needs about a 16k window** to write `index.html` | ledger |
+| N-03 | Quality | Test | Ready | S | Spike | G6 | **Try the model from the bug report**, `qwen2.5-coder:14b-ctx32k`. Never run | ledger |
+| N-04 | Product | Build | Ready | S | Bug | G6 | **Startup warning on fresh Windows clones.** "Homeport didn't come up in time" prints because startup waits only 10 seconds | ledger |
+| N-05 | Product | Build | Ready | S | Bug | G6 | **Setup demo needs about a 16k window** to write `index.html` | ledger |
 | B-01 | Quality | Test | Backlog | M | Task | G6 | **Smoke-test Linux and macOS.** Unit tests only today | none yet |
 | B-02 | Quality | Test | Backlog | M | Task | - | **Windows CI beyond a chosen set.** About 150 of roughly 2,050 tests run there | ledger |
-| B-03 | Product | Build | Backlog | M | Story | - | **G5 sweep.** Audit the remaining novice surfaces for raw tracebacks | none yet |
+| B-03 | Product | Build | Backlog | M | Spike | - | **Novice-surface sweep.** Audit the remaining novice surfaces for raw tracebacks | none yet |
 | B-04 | Product | Design | Backlog | M | Story | - | **General `doctor`.** Show the loaded model's live window | none yet |
 | B-05 | Platform | Release | Backlog | S | Task | - | **Tag the next release** so fresh clones match main (the owner's call) | none yet |
 | B-06 | Platform | Plan | Backlog | S | Task | - | **Real GitHub Projects board.** Needs `gh auth refresh -s project` | none yet |
 | B-07 | Debt | Design | Backlog | M | Spike | - | **One containment helper?** Five other path checks answer a different question | ledger |
-| B-08 | Debt | Build | Backlog | M | Task | - | **Agent output safety.** Terminal escape codes, `HANDOFF.md` contents, demo page origin (RC-24, 25, 26) | ledger |
+| B-08 | Debt | Build | Backlog | M | Bug | - | **Agent output safety.** Terminal escape codes, `HANDOFF.md` contents, demo page origin (RC-24, 25, 26) | ledger |
 | B-09 | Debt | Build | Backlog | M | Bug | - | **Model fit ignores the KV cache**, so a card can be told a model fits when it does not (RC-10, RC-31) | ledger |
 | B-10 | Debt | Build | Backlog | S | Bug | - | **Site gate fails on main** for the phone guide "On this page" check | ledger |
 
