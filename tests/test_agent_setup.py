@@ -433,7 +433,9 @@ class Workspace(Home):
         with self.assertRaises(ags.AgentSetupError) as cm:
             self.resolve(str(gone), self.mine)
         self.assertEqual(cm.exception.code, 1)
-        self.assertIn(str(gone), str(cm.exception))
+        # The program prints the resolved path (agent_install.resolve_workspace uses Path.resolve). On Windows a temp
+        # dir can come back as an 8.3 short path (C:\Users\RUNNER~1\...), so expect the same resolved form here.
+        self.assertIn(str(gone.resolve()), str(cm.exception))
         self.assertIn("not found", str(cm.exception))  # says what is wrong, not "is a file"
         self.assertFalse(gone.exists())  # we never create the user's folder for them
 
