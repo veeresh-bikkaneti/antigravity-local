@@ -16,6 +16,54 @@ from agl.core.verification_prompts import MAIN_SYSTEM_PROMPT
 
 MAX_SHELL_FAILURES = 3  # consecutive per-turn shell errors before the session stops; ports read this knob
 
+# Tool names the shell offers. A reply that is only a JSON object naming one of these is the model
+# writing a tool call out as plain text: the call never ran, so saying so beats a silent no-op.
+_KNOWN_TOOLS = frozenset({"write_to_file", "edit_file", "read_file", "list_dir",
+                          "send_message", "verify_claims"})
+
+_HOME_CHAT_WORDS = frozenset({"home chat", "home", "tool home"})
+
+
+def raw_tool_call_name(text):
+    """The tool name when a whole reply is one raw JSON tool call, else None."""
+    import json
+
+    stripped = (text or "").strip()
+    if not stripped.startswith("{"):
+        return None
+    try:
+        parsed = json.loads(stripped)
+    except ValueError:
+        return None
+    if isinstance(parsed, dict) and parsed.get("name") in _KNOWN_TOOLS:
+        return parsed["name"]
+    return None
+
+
+def tool_call_hint(name, model):
+    """One actionable line for a raw-JSON tool call: check the model, or switch to its base tag."""
+    base = (model or "").split("-ctx")[0]
+    hint = (f"That reply was a plain-text {name} call, so nothing ran. "
+            f"Check this model with: python run.py --probe {model}")
+    if base and base != model:
+        hint += f" Or switch back to the base model {base}, which keeps its tool-calling template."
+    return hint
+
+
+def is_home_chat_request(text):
+    """True for the exact Home Chat words typed at the You > prompt (not for sentences about homes)."""
+    return " ".join((text or "").strip().lower().split()) in _HOME_CHAT_WORDS
+
+
+def print_home_chat_hint(*, out):
+    """Where Home Chat actually lives, and the exact restart that turns it on."""
+    out("Home Chat lives on the Homeport page, not in this terminal chat.")
+    out("  Open the Homeport page printed at startup (http://127.0.0.1:11436 is the usual address).")
+    out("  Home Chat is off by default. To turn it on, restart Homeport:")
+    out("    python homeport.py stop")
+    out("    python homeport.py --home-chat")
+    out("  Or set AGL_HOME_CHAT=1 before starting. Nothing was sent to the model.")
+
 
 def _is_harness_error(exc):
     """True for the SDK's execution error. Matched by class name, so an SDK module move cannot break the CLI."""
@@ -109,16 +157,15 @@ async def _run_shell(model, agent_config, leave, *, ports, out, input_fn=None, w
                     leave["left"] = True
                     break
 
+                if is_home_chat_request(user_input):
+                    print_home_chat_hint(out=out)
+                    continue
                 if step_shell.is_steps(user_input):
                     await step_shell.handle(user_input, **steps_kw)
                     continue
                 if not await _big_prompt_sent(user_input, window, steps_kw):
                     continue
-                out("\nAgent > ", end="", flush=True)
-                response = await agent.chat(user_input)
-                async for chunk in response:
-                    out(chunk, end="", flush=True)
-                out("\n")
+                await _stream_reply(agent, user_input, model, out=out)
                 failures = 0
             except (KeyboardInterrupt, EOFError):
                 out("\n\n👋 Goodbye!\n")
@@ -130,6 +177,20 @@ async def _run_shell(model, agent_config, leave, *, ports, out, input_fn=None, w
                 if failures >= ports.MAX_SHELL_FAILURES:
                     out(f"Stopping after {failures} errors in a row. Check that Ollama is running.\n")
                     break
+
+
+async def _stream_reply(agent, user_input, model, *, out):
+    """Stream one reply. A reply that is only a raw JSON tool call never ran, so name the fix."""
+    out("\nAgent > ", end="", flush=True)
+    chunks = []
+    response = await agent.chat(user_input)
+    async for chunk in response:
+        chunks.append(chunk)
+        out(chunk, end="", flush=True)
+    out("\n")
+    raw_name = raw_tool_call_name("".join(str(c) for c in chunks))
+    if raw_name:
+        out(f"  {tool_call_hint(raw_name, model)}\n")
 
 
 async def _open_shell_session(stack, Agent, agent_config, *, ports, out):
