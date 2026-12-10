@@ -23,6 +23,15 @@ class DocsHub(unittest.TestCase):
         for page in ("docs/index.html", "docs/zero-to-coding.html", "docs/coding-apps.html"):
             self.assertIn(page, vite)
 
+    def test_board_and_tech_debt_ledger_are_published_on_the_live_site(self):
+        script = (SITE / "scripts" / "build-docs.mjs").read_text(encoding="utf-8")
+        vite = (SITE / "vite.config.js").read_text(encoding="utf-8")
+        for src, page in (("docs/KANBAN.md", "board.html"), ("docs/TECH_DEBT.md", "tech-debt.html")):
+            self.assertTrue((ROOT / src).is_file(), src)
+            self.assertIn(f'src: "{src}", out: "{page}"', script)  # rendered at build time
+            self.assertIn(f'["{src}", "{page}"]', script)  # links to the markdown stay on the site
+            self.assertIn(f"docs/{page}", vite)  # and it is a build input, so a missing page fails the build
+
     def test_pages_workflow_redeploys_when_a_guide_changes(self):
         wf = (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
         paths = re.findall(r"paths: \[(.*?)\]", wf)
