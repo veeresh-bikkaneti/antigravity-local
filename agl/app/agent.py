@@ -6,7 +6,9 @@ Collaborators are injected through `ports`.
 """
 import asyncio
 import contextlib
+import json
 import logging
+import re
 
 from agl.app import big_prompt, step_shell
 from agl.app.verifier import bind_verify_claims
@@ -24,20 +26,30 @@ _KNOWN_TOOLS = frozenset({"write_to_file", "edit_file", "read_file", "list_dir",
 _HOME_CHAT_WORDS = frozenset({"home chat", "home", "tool home"})
 
 
-def raw_tool_call_name(text):
-    """The tool name when a whole reply is one raw JSON tool call, else None."""
-    import json
+# A ``` or ```json fence, or a <tool_call> tag, around the whole reply. fullmatch() anchors both ends,
+# so prose outside the wrapper, or a second wrapper, makes the match fail.
+_FENCED_CALL = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL)
+_TAGGED_CALL = re.compile(r"<tool_call>\s*(.*?)\s*</tool_call>", re.DOTALL)
 
-    stripped = (text or "").strip()
-    if not stripped.startswith("{"):
-        return None
+
+def _tool_name(body):
+    """The tool name when `body` is one JSON object naming a known tool, else None."""
     try:
-        parsed = json.loads(stripped)
+        parsed = json.loads(body)
     except ValueError:
         return None
-    if isinstance(parsed, dict) and parsed.get("name") in _KNOWN_TOOLS:
-        return parsed["name"]
-    return None
+    name = parsed.get("name") if isinstance(parsed, dict) else None
+    return name if isinstance(name, str) and name in _KNOWN_TOOLS else None
+
+
+def raw_tool_call_name(text):
+    """The tool name when a whole reply is exactly one raw tool call, else None. The call may be bare JSON,
+    a ``` or ```json fenced block, or JSON inside <tool_call> tags; nothing else may sit outside it."""
+    stripped = (text or "").strip()
+    if stripped.startswith("{"):
+        return _tool_name(stripped)
+    match = _FENCED_CALL.fullmatch(stripped) or _TAGGED_CALL.fullmatch(stripped)
+    return _tool_name(match.group(1)) if match else None
 
 
 def tool_call_hint(name, model):
@@ -100,7 +112,7 @@ def _setup_only_path(model, base_url, *, ports, out):
     ports.level_clear(model, "built-in shell", ready=f"Ready: {model} at {base_url}. Run python run.py in a terminal to chat.", window=checked)
 
 
-async def _run_demo(agent, workspace_dir, *, ports, out):
+async def _run_demo(agent, workspace_dir, *, ports, out, model):
     """Autonomous Demonstration creating workspace/index.html, in the session that just opened."""
     target_demo = ports.path_join(workspace_dir, "index.html")
     out("▶ Running quick autonomous demonstration (Agent creating 'workspace/index.html')...")
@@ -112,7 +124,9 @@ async def _run_demo(agent, workspace_dir, *, ports, out):
     ports.task_report.set_aside(target_demo)
     before = ports.task_report.snapshot(workspace_dir)
     response = await agent.chat(demo_prompt)
+    chunks = []
     async for chunk in response:
+        chunks.append(chunk)
         out(chunk, end="", flush=True)
     created, changed = ports.task_report.summarize(before, ports.task_report.snapshot(workspace_dir))
     if "index.html" in created + changed and ports.task_report.demo_page_ok(target_demo):
@@ -120,6 +134,9 @@ async def _run_demo(agent, workspace_dir, *, ports, out):
     else:
         out("\n\n⚠️ The agent finished, but it did not write a dark-mode page to workspace/index.html.")
         out("Small local models sometimes answer without writing anything. Try the same prompt below.\n")
+        raw_name = raw_tool_call_name("".join(str(c) for c in chunks))
+        if raw_name:
+            out(f"  {tool_call_hint(raw_name, model)}\n")
 
 
 async def _run_shell(model, agent_config, leave, *, ports, out, input_fn=None, workspace=None, window=None):
@@ -384,7 +401,7 @@ async def _run_agent_session(model, base_url, leave, *, ports, out, input_fn=Non
         async with stack:  # closes the session even if the next print or the demo fails
             ports.level_clear(model, "built-in shell", window=checked)
             _print_ready(model, base_url, workspace_dir, out=out)
-            await _run_demo(agent, workspace_dir, ports=ports, out=out)
+            await _run_demo(agent, workspace_dir, ports=ports, out=out, model=model)
     except Exception as exc:
         logging.getLogger("agl.session").exception("Demo did not finish")
         out(f"\n⚠️ Demo notice: {_short_cause(exc)}\n")
