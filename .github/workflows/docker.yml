@@ -37,6 +37,9 @@ jobs:
         run: python scripts/check_root_imports.py
       - name: Runtime deps (the tool contract test runs the real SDK converter)
         run: pip install -r requirements.txt
+      - name: Site deps (the board render test runs the real builder under Node)
+        run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: site
       - name: Unit tests
         run: python -m unittest discover -s tests
       - name: Real E2E (docker path)
