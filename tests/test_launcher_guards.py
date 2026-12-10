@@ -1,12 +1,14 @@
 """Blackbox launcher-guard tests: the real entry points, started as real processes.
 
-The film pass of December 2026 proved the .bat guards' findstr comparison silently misses
-paths containing a backslash followed by a dot (findstr regex-interprets the needle even
-with /L), so a clone inside this repo's own .ai-context path sailed through setup into a
-system folder. findstr is gone from the guards; these tests now run the actual launchers
-from a fake system folder whose name starts with a dot, so the guard's behavior - not its
-text - is what passes or fails. The Python guard moved to run.py's entry so it also fires
-when the venv already exists (the film pass saw a full server run from a system folder).
+One guard now: run.py's entry (check_safe_install_dir in agl/app/bootstrap.py, path test in
+agl/core/paths.py). run.bat and run.ps1 reach run.py, and setup.bat calls
+`python run.py --check-install-dir` before it creates anything. So each launcher is run from a
+fake system folder whose name starts with a dot (the backslash-dot shape findstr once misread)
+and must print the one guard text and exit 1.
+
+The fake folder holds run.py, its top-level imports and the agl/ package, but no
+requirements.txt and no .env: if a guard ever failed open, the setup would fail on the missing
+requirements file instead of downloading anything.
 
 Every test here starts real processes; AGL_SKIP_REAL_TOOLS=1 skips the module.
 """
@@ -22,16 +24,22 @@ from real_tool import real_tool  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 WIN = sys.platform == "win32"
-BAT_GUARD_TEXT = "Homeport is inside a Windows system folder"
 PY_GUARD_TEXT = "Homeport cannot set up there"
-PS_GUARD_TEXT = "Homeport is inside a Windows system folder"
+LAUNCHERS = ("run.bat", "setup.bat", "run.ps1")
+# run.py's top-level imports, walked from run.py with ast (imports inside functions are lazy and skipped)
+RUNTIME_MODULES = ("run", "agent_setup", "app_roots", "coding_apps", "download_size", "handoff",
+                   "hf_search", "ledger", "model_wizard", "ollama_library", "ollama_models", "probe",
+                   "pull_gate", "quant_pick", "runlog", "task_report", "userdata")
 
 
 def _run(args, cwd, env_extra, timeout=90):
     env = dict(os.environ)
+    # pip must never reach PyPI from a test: a guard that failed open would otherwise hang on the network
+    env.update({"PIP_NO_INDEX": "1", "PIP_NO_INPUT": "1"})
     env.update(env_extra)
-    return subprocess.run(args, cwd=str(cwd), capture_output=True, text=True,
-                          timeout=timeout, env=env)
+    # the launchers print UTF-8 (chcp 65001, PYTHONUTF8); decode it that way, never by locale
+    return subprocess.run(args, cwd=str(cwd), capture_output=True, text=True, encoding="utf-8",
+                          errors="replace", timeout=timeout, env=env)
 
 
 def _flat(text):
@@ -39,15 +47,25 @@ def _flat(text):
     return " ".join(text.split())
 
 
+def _copy_runtime(dest):
+    """The minimal real tree run.py needs to start: its modules plus agl/, nothing else."""
+    dest = Path(dest)
+    dest.mkdir(parents=True, exist_ok=True)
+    for name in RUNTIME_MODULES:
+        shutil.copy(ROOT / f"{name}.py", dest / f"{name}.py")
+    shutil.copytree(ROOT / "agl", dest / "agl", ignore=shutil.ignore_patterns("__pycache__"),
+                    dirs_exist_ok=True)
+
+
 def _fake_system_home(tmp, env_var="WINDIR"):
-    """A fake system root named with a leading dot, launchers inside System32.
+    """A fake system root named with a leading dot, the tree and launchers inside System32.
 
     The path then holds a backslash-dot, the exact sequence findstr regex-misread.
     """
-    fake_root = Path(tmp) / ".sys.root"
+    fake_root = Path(tmp).resolve() / ".sys.root"  # resolved: the runner temp dir is an 8.3 short path
     blocked = fake_root / "System32" / "homeport"
-    blocked.mkdir(parents=True)
-    for name in ("run.bat", "setup.bat", "run.ps1"):
+    _copy_runtime(blocked)
+    for name in LAUNCHERS:
         shutil.copy(ROOT / name, blocked / name)
     return fake_root, blocked
 
@@ -60,7 +78,7 @@ class BatGuards(unittest.TestCase):
             fake_root, blocked = _fake_system_home(tmp)
             proc = _run(["cmd", "/c", r".\run.bat"], blocked, {"WINDIR": str(fake_root)})
             out = proc.stdout + proc.stderr
-            self.assertIn(BAT_GUARD_TEXT, out)
+            self.assertIn(PY_GUARD_TEXT, out)
             self.assertEqual(proc.returncode, 1)
 
     def test_setup_bat_blocks_a_system_folder(self):
@@ -68,7 +86,7 @@ class BatGuards(unittest.TestCase):
             fake_root, blocked = _fake_system_home(tmp)
             proc = _run(["cmd", "/c", r".\setup.bat"], blocked, {"WINDIR": str(fake_root)})
             out = proc.stdout + proc.stderr
-            self.assertIn(BAT_GUARD_TEXT, out)
+            self.assertIn(PY_GUARD_TEXT, out)
             self.assertEqual(proc.returncode, 1)
 
     def test_run_bat_blocks_under_program_files_x86(self):
@@ -76,26 +94,26 @@ class BatGuards(unittest.TestCase):
             fake_root, blocked = _fake_system_home(tmp)
             proc = _run(["cmd", "/c", r".\run.bat"], blocked, {"WINDIR": os.environ.get("WINDIR", r"C:\Windows"),
                                                             "ProgramFiles(x86)": str(fake_root)})
-            self.assertIn(BAT_GUARD_TEXT, proc.stdout + proc.stderr)
+            self.assertIn(PY_GUARD_TEXT, proc.stdout + proc.stderr)
 
     def test_run_bat_blocks_a_case_variant_of_the_root(self):
         with tempfile.TemporaryDirectory() as tmp:
             fake_root, blocked = _fake_system_home(tmp)
             proc = _run(["cmd", "/c", r".\run.bat"], blocked, {"WINDIR": str(fake_root).swapcase()})
-            self.assertIn(BAT_GUARD_TEXT, proc.stdout + proc.stderr)
+            self.assertIn(PY_GUARD_TEXT, proc.stdout + proc.stderr)
 
     def test_a_windows_old_style_folder_is_not_blocked(self):
+        # Not run through run.bat or setup.bat: an unblocked launcher would start a real setup.
+        # The check itself is the proof: the same run.py flag exits 0 and prints no guard text.
         with tempfile.TemporaryDirectory() as tmp:
             fake_root, _ = _fake_system_home(tmp)
-            sibling = Path(tmp) / ".sys.root.old" / "System32" / "homeport"
-            sibling.mkdir(parents=True)
-            for name in ("run.bat", "setup.bat", "run.ps1"):
-                shutil.copy(ROOT / name, sibling / name)
-            proc = _run(["cmd", "/c", r".\run.bat"], sibling, {"WINDIR": str(fake_root)})
+            sibling = Path(tmp).resolve() / ".sys.root.old" / "System32" / "homeport"
+            _copy_runtime(sibling)
+            proc = _run([sys.executable, "run.py", "--check-install-dir"], sibling,
+                        {"WINDIR": str(fake_root)})
             out = proc.stdout + proc.stderr
-            self.assertNotIn(BAT_GUARD_TEXT, out)
-            # past the guard, run.bat falls through to python and fails on the missing run.py
-            self.assertIn("run.py", out)
+            self.assertNotIn(PY_GUARD_TEXT, out)
+            self.assertEqual(proc.returncode, 0)
 
 
 @unittest.skipUnless(WIN, "the launchers and the guard are Windows-only")
@@ -106,7 +124,8 @@ class PsGuard(unittest.TestCase):
             fake_root, blocked = _fake_system_home(tmp)
             proc = _run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "run.ps1"],
                         blocked, {"WINDIR": str(fake_root)})
-            self.assertIn(PS_GUARD_TEXT, _flat(proc.stdout + proc.stderr))
+            self.assertIn(PY_GUARD_TEXT, _flat(proc.stdout + proc.stderr))
+            self.assertEqual(proc.returncode, 1)
 
 
 @unittest.skipUnless(WIN, "the launchers and the guard are Windows-only")

@@ -121,6 +121,14 @@ class Uninstall(unittest.TestCase):
             variant = str(root).swapcase()
             self.assertNotIn(variant, [str(p) for p in uninstall.uninstall_targets(root, data_dir=variant)])
 
+    def test_a_drive_or_filesystem_root_as_data_dir_is_never_a_target(self):
+        # HOMEPORT_HOME=C:\ (or /) holds the whole project. Only the target list is read here, never run.
+        with tempfile.TemporaryDirectory() as tmp:
+            root, _ = self._tree(tmp)
+            top = Path(tmp).resolve().anchor
+            self.assertTrue(top)
+            self.assertNotIn(top, [str(p) for p in uninstall.uninstall_targets(root, data_dir=top)])
+
     def test_leftover_files_are_reported_not_claimed_gone(self):
         with tempfile.TemporaryDirectory() as tmp:
             root, data = self._tree(tmp)
@@ -242,12 +250,15 @@ class HomeChatOffPage(unittest.TestCase):
 
 
 class ShellGuards(unittest.TestCase):
-    def test_launchers_reject_windows_system_dirs(self):
+    def test_launchers_hand_off_to_the_one_python_guard(self):
+        # The native .bat and .ps1 guards are gone: every launcher reaches run.py, and setup.bat
+        # runs the same check first. The blocked-folder behavior itself is in test_launcher_guards.
         root = Path(__file__).resolve().parents[1]
-        for name in ("run.bat", "setup.bat", "run.ps1"):
+        for name in ("run.bat", "run.ps1"):
             text = (root / name).read_text(encoding="utf-8")
-            self.assertIn("System32", text, name)
-            self.assertIn("Program Files", text, name)
+            self.assertIn("run.py", text, name)
+        setup = (root / "setup.bat").read_text(encoding="utf-8")
+        self.assertIn("python run.py --check-install-dir", setup)
 
 
 if __name__ == "__main__":

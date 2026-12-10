@@ -4,6 +4,8 @@ The ui layer owns terminal text, so the parser in the shell stays thin: it wires
 options and their validation, the sentences a user reads live here.
 """
 
+import argparse
+
 HELP = {
     "model": "Ollama model to use (pulled if missing)",
     "model_flag": "same as the positional model",
@@ -98,4 +100,6 @@ FLAGS = (
     (("--monitor",), {**_TRUE, "help": HELP["monitor"]}),
     (("--no-monitor",), {**_TRUE, "help": HELP["no_monitor"]}),
     (("--uninstall",), {**_TRUE, "help": HELP["uninstall"]}),
+    # hidden: setup.bat calls it to refuse a Windows system folder before any setup step
+    (("--check-install-dir",), {**_TRUE, "help": argparse.SUPPRESS}),
 )
