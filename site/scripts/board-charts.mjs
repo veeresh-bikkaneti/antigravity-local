@@ -7,7 +7,7 @@ export const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace
 export const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const iso = (d) => d.toISOString().slice(0, 10);
+export const iso = (d) => d.toISOString().slice(0, 10);
 const pretty = (isoDay) => `${MONTHS[Number(isoDay.slice(5, 7)) - 1]} ${Number(isoDay.slice(8, 10))}`;
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -37,6 +37,11 @@ export function gitMerges(cwd) {
   } catch {
     return { dates: null, why: "git history is not available here" };
   }
+}
+
+// How many merged pull requests fall between two dates (inclusive), or null when history is missing.
+export function mergesBetween(merges, start, end) {
+  return merges && merges.dates ? merges.dates.filter((d) => d >= start && d <= end).length : null;
 }
 
 // Delivery: one bar per day for the last six weeks, merged pull requests only (real dates, nothing invented).

@@ -31,6 +31,8 @@ const PAGE_OF = new Map([
   ["coding-apps.md", "coding-apps.html"],
   ["docs/KANBAN.md", "../board.html"],
   ["KANBAN.md", "../board.html"],
+  ["docs/ROADMAP.md", "../product.html"],
+  ["ROADMAP.md", "../product.html"],
 ]);
 
 const escapeHtml = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -107,7 +109,7 @@ export function render(markdown) {
 function nav(current) {
   // The current page is a link too (aria-current marks it), so it takes the same size, box and baseline as its neighbours.
   const links = PAGES.map((p) => `<a href="${p.out}"${p.out === current ? ' aria-current="page"' : ""}>${p.title}</a>`).join("");
-  return `<a href="../index.html">Home</a>${links}<a href="../board.html">Board</a><a href="${REPO}">GitHub</a>`;
+  return `<a href="../index.html">Home</a>${links}<a href="../product.html">Product</a><a href="../board.html">Board</a><a href="${REPO}">GitHub</a>`;
 }
 
 function template(page, { html, toc }) {

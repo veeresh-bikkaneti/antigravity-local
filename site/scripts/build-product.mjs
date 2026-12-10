@@ -1,0 +1,175 @@
+// Renders the PRODUCT dashboard (site/product.html) from docs/ROADMAP.md plus the card table in docs/KANBAN.md:
+// the Product Goal, the value pillars and how well each is evidenced, the roadmap (Delivered, Now, Next, Later),
+// the ordered product backlog, delivery history from git, and the decision log. The iteration level (one sprint's
+// goal, swim lanes and review) is site/board.html, built by build-board.mjs.
+// Rules that fail the build: a missing section, an unknown pillar state, a goal marked Delivered while any of its
+// cards is not Done, or a Product Goal line left blank. A line may say OPEN, and the page then shows it as open.
+import { writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { esc, slug, iso, parseIteration, gitMerges, mergesBetween, tideTable, goalChannels } from "./board-charts.mjs";
+import {
+  ROOT, SITE_DIR, REPO, STATUSES, WHEN, PILLAR_STATE, inline, parseSections, requireSections, fields, keyValue,
+  parseGoals, parseCards, openDebtRows, goalChip, decisionLog, shell, readSources,
+} from "./board-data.mjs";
+import { typeIcon } from "./board-charts.mjs";
+
+const GOAL_LINES = [["measure", "Measure"], ["target date", "Target date"], ["kill criterion", "Kill criterion"]];
+
+export function parsePillars(section) {
+  return section.bullets.map((b) => {
+    const [name, rest] = keyValue(b);
+    const [state, evidence = ""] = rest.split("|").map((x) => x.trim());
+    if (!PILLAR_STATE.includes(state)) throw new Error(`pillar "${name}": state "${state}" must be one of ${PILLAR_STATE.join(", ")}`);
+    return { name, state, evidence };
+  });
+}
+
+export function render({ kanban, roadmap, ledger, merges = { dates: null, why: "no history was given" }, now = new Date() }) {
+  const road = parseSections(roadmap);
+  requireSections(road, "docs/ROADMAP.md", ["product goal", "pillars", "not measured yet", "goals", "decisions"]);
+  const sections = parseSections(kanban);
+  requireSections(sections, "docs/KANBAN.md", ["iteration", "cards"]);
+  const goals = parseGoals(road.get("goals"));
+  const cards = parseCards(sections.get("cards"), goals);
+  const goalText = fields(road.get("product goal"));
+  for (const need of ["goal", "vision", "mission", ...GOAL_LINES.map(([k]) => k)]) {
+    if (!goalText[need] || !goalText[need].replace(/\|.*$/, "").trim()) throw new Error(`the Product goal section needs a non-empty "${need}" line (write OPEN if it is not decided)`);
+  }
+  const pillars = parsePillars(road.get("pillars"));
+  const iter = fields(sections.get("iteration"));
+  const iteration = parseIteration(iter.dates);
+
+  for (const g of goals.filter((x) => x.when === "Delivered")) {
+    const mine = cards.filter((c) => c.goal === g.id);
+    const open = mine.filter((c) => c.status !== "Done");
+    if (!mine.length || open.length) throw new Error(`goal ${g.id} is marked Delivered but ${mine.length ? `${open.map((c) => c.id).join(", ")} is not Done` : "it owns no cards"}`);
+  }
+
+  const backlog = cards.filter((c) => c.iter === "-");
+  const here = cards.filter((c) => c.iter === iter.number);
+  const readyCount = backlog.filter((c) => c.status === "Ready").length;
+  const updated = (roadmap.match(/Last updated ([A-Za-z]+ \d{1,2}, \d{4})/) || [])[1] || "";
+  const since = iso(new Date(new Date(`${iso(now)}T00:00:00Z`).getTime() - 41 * 86400000));
+  const recent = mergesBetween(merges, since, iso(now));
+  const delivered = goals.filter((g) => g.when === "Delivered").length;
+
+  const tiles = [
+    { value: `${delivered}<small>/${goals.length}</small>`, label: "Goals delivered", note: "every card of the goal is Done" },
+    { value: String(backlog.length), label: "Product backlog", note: `${readyCount} Ready, ${backlog.length - readyCount} not yet` },
+    { value: String(openDebtRows(ledger)), label: "Open tech debt", note: `<a href="${REPO}/blob/main/docs/TECH_DEBT.md">rows in the ledger</a>` },
+    { value: recent === null ? "n/a" : String(recent), label: "Merged in six weeks", note: recent === null ? "needs the full git history" : "pull requests, measured from git" },
+  ].map((t) => `<li class="tile"><b>${t.value}</b><span>${t.label}</span><em>${t.note}</em></li>`).join("\n      ");
+
+  const goalRows = GOAL_LINES.map(([key, label]) => {
+    const [value, note = ""] = goalText[key].split("|").map((x) => x.trim());
+    const open = /^OPEN$/i.test(value);
+    return `<li data-open="${open}"><span class="gl">${label}</span>${open ? `<b class="openchip">OPEN</b>` : `<b>${inline(value)}</b>`}<em>${inline(note)}</em></li>`;
+  }).join("\n        ");
+
+  const pillarHtml = pillars.map((p) => `<li class="pillar" data-state="${slug(p.state)}"><div><b>${esc(p.name)}</b><span class="pstate">${p.state}</span></div><p>${inline(p.evidence)}</p></li>`).join("\n        ");
+
+  const columns = WHEN.map((when) => {
+    const mine = goals.filter((g) => g.when === when);
+    const body = mine.length
+      ? `<ul class="goals">\n      ${goalChannels({ goals: mine, cards, statuses: STATUSES, inline })}\n      </ul>`
+      : `<p class="none">nothing here</p>`;
+    return `<div class="rcol" data-when="${slug(when)}"><h3>${when}</h3>${body}</div>`;
+  }).join("\n      ");
+
+  const rows = backlog.map((c, i) => {
+    const goal = goals.find((g) => g.id === c.goal);
+    return `<tr data-type="${c.type}"><td class="rank">${i + 1}</td><td class="bid">${typeIcon(c.type)}<span class="cid">${esc(c.id)}</span></td><td>${inline(c.text)}</td><td>${goalChip(goal)}</td><td class="bsz">${c.size}</td><td><span class="stat" data-status="${slug(c.status)}">${c.status}</span></td></tr>`;
+  }).join("\n          ");
+
+  const hereDone = here.filter((c) => c.status === "Done").length;
+  const iterCard = `<div class="panel iterbrief" aria-labelledby="iter-h">
+      <h2 id="iter-h">Iteration ${esc(iter.number)} <small>${esc(iter.status)} · ${esc(iter.dates)}</small></h2>
+      <p>${inline(iter.goal)}</p>
+      <p class="figure"><b>${hereDone}<small>/${here.length}</small></b> cards done</p>
+      <a class="btn" href="board.html">Open the iteration board</a>
+    </div>`;
+
+  const main = `  <section class="bhero" aria-label="Introduction">
+    <div class="eyebrow"><span><b>●</b> Product level</span>${updated ? `<span>Updated ${esc(updated)}</span>` : ""}<span>Goal, roadmap, backlog</span></div>
+    <h1>Product <em>dashboard</em></h1>
+    <p class="lede"><b>Goal:</b> ${inline(goalText.goal.split("|")[0].trim())}<br><span class="next">One iteration at a time lives on the <a href="board.html">iteration board</a>.</span></p>
+  </section>
+
+  <section aria-label="Product dashboard" id="top">
+    <ul class="tiles">
+      ${tiles}
+    </ul>
+    <div class="insights">
+      <div class="panel" aria-labelledby="pg-h">
+        <h2 id="pg-h">Product goal <small>outcome, number, date, and when we would stop</small></h2>
+        <p class="vision"><b>Vision:</b> ${inline(goalText.vision.split("|")[0].trim())}<br><b>Mission:</b> ${inline(goalText.mission.split("|")[0].trim())}</p>
+        <ul class="goalspec">
+        ${goalRows}
+        </ul>
+      </div>
+      <div class="panel" aria-labelledby="pillars-h">
+        <h2 id="pillars-h">Value pillars <small>what we promise, and how well each is evidenced</small></h2>
+        <ul class="pillars">
+        ${pillarHtml}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="roadmap" id="roadmap" aria-labelledby="roadmap-h">
+    <h2 class="sech" id="roadmap-h">Roadmap <small>each goal is a bet; the bar is one segment per card, filling as cards reach Done</small></h2>
+    <div class="rcols">
+      ${columns}
+    </div>
+  </section>
+
+  <section class="insights below">
+    <div class="panel tide-panel" aria-labelledby="tide-h">
+      <h2 id="tide-h">Delivery <small>pull requests merged per day, last six weeks</small></h2>
+      ${tideTable({ merges, now, iteration })}
+    </div>
+    ${iterCard}
+  </section>
+
+  <section class="panel backlog-panel" id="backlog" aria-labelledby="backlog-h">
+    <h2 id="backlog-h">Ordered product backlog <small>top is next; the order is the owner's call and today is the order in docs/KANBAN.md</small></h2>
+    <div class="tablewrap"><table class="backlog">
+      <thead><tr><th scope="col">#</th><th scope="col">Card</th><th scope="col">What</th><th scope="col">Goal</th><th scope="col">Size</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+          ${rows}
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="notes">
+    <div class="panel" aria-labelledby="nm-h">
+      <h2 id="nm-h">Not measured yet <small>claims we cannot make today</small></h2>
+      <ul>
+        ${road.get("not measured yet").bullets.map((b) => `<li>${inline(b)}</li>`).join("\n        ")}
+      </ul>
+    </div>
+    <div class="panel" aria-labelledby="decisions-h">
+      <h2 id="decisions-h">Decision log</h2>
+      <ul class="decisions">
+        ${decisionLog(road.get("decisions"))}
+      </ul>
+    </div>
+  </section>
+
+  <p class="boardfoot">Edited as markdown: <a href="${REPO}/blob/main/docs/ROADMAP.md">docs/ROADMAP.md</a> (product goal, goals, decisions), <a href="${REPO}/blob/main/docs/KANBAN.md">docs/KANBAN.md</a> (cards) and <a href="${REPO}/blob/main/docs/TECH_DEBT.md">docs/TECH_DEBT.md</a> (the debt ledger). Rendered here at build time.</p>`;
+
+  return shell({
+    title: "Product dashboard",
+    description: "Homeport's product dashboard: the product goal, value pillars, roadmap, ordered backlog and delivery history, rendered from the repo's markdown.",
+    active: "product.html", skipTo: "top", main,
+  });
+}
+
+export function build() {
+  const text = readSources({ kanban: "docs/KANBAN.md", roadmap: "docs/ROADMAP.md", ledger: "docs/TECH_DEBT.md" });
+  writeFileSync(resolve(SITE_DIR, "product.html"), render({ ...text, merges: gitMerges(ROOT) }));
+  console.log("product: rendered site/product.html");
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) build();
