@@ -9,7 +9,7 @@ are listed as exact manual commands instead of being deleted here.
 import os
 import shutil
 
-from agl.app.bootstrap import _is_under
+from agl.core.paths import is_under
 
 STATE_NAMES = ("venv", ".env", "logs", ".claim_cache.sqlite", ".antigravity_upgrade_state.json")
 
@@ -32,7 +32,7 @@ def uninstall_targets(project_dir, data_dir=None):
         # The data dir must sit strictly outside the project. HOMEPORT_HOME can point at
         # any folder (a parent, even the repo itself in another casing); deleting one that
         # holds the project would take workspace/ with it, the one thing uninstall never does.
-        if not (_is_under(root, data) or _is_under(workspace, data)):
+        if not (is_under(root, data) or is_under(workspace, data)):
             targets.append(data)
     return targets
 

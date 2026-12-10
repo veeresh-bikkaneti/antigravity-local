@@ -8,6 +8,7 @@ import sys
 import shutil
 
 from agl.core.flags import HEADER_FLAG
+from agl.core.paths import is_under
 
 
 def is_in_venv():
@@ -21,28 +22,12 @@ def _check_mark(ports):
     return "[x]" if plain else "\u2713"
 
 
-def _norm_path(path):
-    """One comparable form for a path: forward slashes, no trailing slash, folded case."""
-    return os.path.normpath(str(path).replace("\\", "/")).replace("\\", "/").rstrip("/").casefold()
-
-
-def _is_under(child, root):
-    """True when child is root or inside it. Different drives share no common path, so they are never under."""
-    if not root:
-        return False
-    child_n, root_n = _norm_path(child), _norm_path(root)
-    try:
-        # commonpath speaks the OS separator (backslashes on Windows); normalize before comparing.
-        return _norm_path(os.path.commonpath([child_n, root_n])) == root_n
-    except ValueError:
-        return False
-
-
 def _blocked_roots(ports):
     """The Windows system roots a clone must never live in, from the environment the ports carry."""
-    env = ports.environ_copy()
-    roots = [env.get("WINDIR") or env.get("SystemRoot") or r"C:\Windows",
-             env.get("ProgramFiles"), env.get("ProgramFiles(x86)")]
+    # os.environ on Windows stores names upper-cased, so look the keys up in upper case
+    env = {key.upper(): value for key, value in ports.environ_copy().items()}
+    roots = [env.get("WINDIR") or env.get("SYSTEMROOT") or r"C:\Windows",
+             env.get("PROGRAMFILES"), env.get("PROGRAMFILES(X86)")]
     return [root for root in roots if root]
 
 
@@ -56,7 +41,7 @@ def check_safe_install_dir(project_dir, *, ports, out=print):
     if not ports.IS_WIN:
         return True
     for root in _blocked_roots(ports):
-        if _is_under(project_dir, root):
+        if is_under(project_dir, root):
             out(f"  This folder is inside a Windows system folder: {project_dir}")
             out("  Homeport cannot set up there (it needs Admin rights, and Windows protects those folders).")
             out("  Please clone it into your own folder instead, in a normal (non-Admin) terminal:")

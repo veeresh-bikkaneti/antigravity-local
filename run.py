@@ -74,6 +74,8 @@ def parse_args(argv=None):
     return args
 
 def _dispatch_simple(args, ports):
+    if args.check_install_dir:
+        return bootstrap.check_safe_install_dir(ports.PROJECT_DIR, ports=ports, out=banner.out)
     if getattr(args, "uninstall", False):
         sys.exit(uninstall.run_uninstall(
             project_dir=PROJECT_DIR, data_dir=userdata.data_dir(), yes=args.yes, input_fn=input,
@@ -84,9 +86,8 @@ def _dispatch_simple(args, ports):
 
         backend = "openai" if ports.environ_get("LOCAL_LLM_BACKEND") == "openai" else "ollama"
         model = args.model or ports.environ_get("LOCAL_LLM_MODEL") or "<your-model>"
-        banner.safe_print(
-            "\n".join(coding_apps.lines(model, config.llm_base_url(), backend)), out=banner.out
-        )
+        text = "\n".join(coding_apps.lines(model, config.llm_base_url(), backend))
+        banner.safe_print(text, out=banner.out)
         return True
     if args.doctor:
         import agent_setup
@@ -186,8 +187,7 @@ def _main(argv=None):
 
 def main(argv=None):
     state.load_env(os.path.join(PROJECT_DIR, ".env"))
-    # Raw scan on purpose: the log tee would recreate logs/, which --uninstall deletes,
-    # and the parser only runs later (inside _main, after the venv is confirmed usable).
+    # Raw scan: the log tee would recreate logs/ (uninstall deletes it); the parser runs later.
     if "--uninstall" in (sys.argv[1:] if argv is None else argv):
         return _main(argv)  # no log tee: uninstall deletes logs/, so it must not recreate it
     if os.environ.get("HOMEPORT_NO_RUN_LOG") or os.environ.get("ANTIGRAVITY_NO_RUN_LOG"):
