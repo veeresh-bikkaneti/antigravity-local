@@ -25,7 +25,8 @@ export const LANES = [
 ];
 export const PHASES = ["Plan", "Design", "Build", "Test", "Release", "Operate"];
 
-const marked = new Marked();
+// Raw HTML typed into the markdown is shown as text, never rendered.
+const marked = new Marked({ renderer: { html: (token) => esc(token.text) } });
 const inline = (text) => marked.parseInline(text);
 
 // "## Title" sections of the markdown, each with its bullets and its table rows.
@@ -53,6 +54,7 @@ export function parseSections(markdown) {
 // "Dates: Dec 9 to Dec 10" -> { dates: "Dec 9 to Dec 10" } ; "Label: value | note" -> { label, value, note }
 const keyValue = (bullet) => {
   const i = bullet.indexOf(":");
+  if (i < 0) throw new Error(`the bullet "${bullet.slice(0, 50)}" needs a "Label: value" colon`);
   return [bullet.slice(0, i).trim(), bullet.slice(i + 1).trim()];
 };
 
@@ -76,7 +78,7 @@ export function parseCards(section, goals = []) {
   const seen = new Set();
   return rows.map((r) => {
     const [id, lane, phase, status, size, type, goal, text, proof] = r;
-    if (r.length < 9) throw new Error(`board card ${id || "?"} has ${r.length} cells, expected 9`);
+    if (r.length !== 9) throw new Error(`board card ${id || "?"} has ${r.length} cells, expected 9 (a | inside the card text splits a cell: rephrase it)`);
     if (seen.has(id)) throw new Error(`board card id ${id} appears twice`);
     seen.add(id);
     if (!LANES.some((l) => l.name === lane)) throw new Error(`card ${id}: unknown lane "${lane}"`);
@@ -112,10 +114,14 @@ const NAV = [
 
 export function render({ kanban, ledger, merges = { dates: null, why: "no history was given" }, now = new Date() }) {
   const sections = parseSections(kanban);
-  for (const need of ["iteration", "metrics", "definition of done", "goals", "cards", "testing"]) {
+  for (const need of ["iteration", "metrics", "definition of done", "decisions", "goals", "cards", "testing"]) {
     if (!sections.has(need)) throw new Error(`docs/KANBAN.md is missing the "## ${need}" section`);
   }
   const goals = parseGoals(sections.get("goals"));
+  const decisions = sections.get("decisions").bullets.map(keyValue).map(([date, rest]) => {
+    const [what, why = "", revisit = ""] = rest.split("|").map((x) => x.trim());
+    return `<li><b>${esc(date)}</b> ${inline(what)}${why ? `<br><span>Why: ${inline(why)}</span>` : ""}${revisit ? `<br><span>Revisit: ${inline(revisit)}</span>` : ""}</li>`;
+  }).join("\n        ");
   const cards = parseCards(sections.get("cards"), goals);
   const open = openDebtRows(ledger);
   const iter = Object.fromEntries(sections.get("iteration").bullets.map(keyValue).map(([k, v]) => [k.toLowerCase(), v]));
@@ -206,7 +212,8 @@ export function render({ kanban, ledger, merges = { dates: null, why: "no histor
     </ol>
   </section>
 
-  <section class="boardwrap" id="board" aria-label="Swim lane board">
+  <section class="boardwrap" id="board" aria-labelledby="board-h">
+    <h2 class="sr" id="board-h">Swim lane board</h2>
     <div class="lanehead" aria-hidden="true"><span class="corner">Lane</span>${head}</div>
 ${lanes}
   </section>
@@ -216,6 +223,12 @@ ${lanes}
       <h2 id="dod-h">Definition of done</h2>
       <ul>
         ${sections.get("definition of done").bullets.map((b) => `<li>${inline(b)}</li>`).join("\n        ")}
+      </ul>
+    </div>
+    <div class="panel" aria-labelledby="decisions-h">
+      <h2 id="decisions-h">Decision log</h2>
+      <ul class="decisions">
+        ${decisions}
       </ul>
     </div>
     <div class="panel" aria-labelledby="testing-h">

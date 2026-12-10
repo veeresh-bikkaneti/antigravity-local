@@ -37,6 +37,15 @@ out.errors = [
   bad(() => parseCards({ rows: [["A-1", "Product", "Build", "Done", "S", "Epic", "-", "t", "p"]] }, goals)),
   bad(() => parseCards({ rows: [["A-1", "Product", "Build", "Done", "S", "Bug", "G9", "t", "p"]] }, goals)),
 ];
+const edit = (fn) => bad(() => render({ kanban: fn(kanban), ledger: "", merges: { dates }, now }));
+const row = (k) => k.split("\\n").find((l) => l.startsWith("| D-04 |"));
+out.hostile = {
+  pipe: edit((k) => k.replace(row(k), row(k).replace("Home Chat page says", "Home Chat | page says"))),
+  noColon: edit((k) => k.replace("- Unit tests: 2,000+", "- Unit tests 2,000+")),
+  noDecisions: edit((k) => k.replace("## Decisions", "## Notes")),
+};
+const evil = render({ kanban: kanban.replace("**Tester prompts**", "<img src=x onerror=alert(1)> **Tester prompts**"), ledger: "", merges: { dates }, now });
+out.escaped = { raw: evil.includes("<img src=x"), shown: evil.includes("&lt;img src=x") };
 const html = render({ kanban, ledger: "", merges: { dates }, now });
 out.page = { goalCount: (html.match(/class="goal"/g) || []).length, cardCount: (html.match(/class="cardlet"/g) || []).length, tide: html.includes('class="tide"'), types: html.includes('data-type="Bug"') };
 console.log(JSON.stringify(out));
@@ -97,6 +106,21 @@ class BoardRender(unittest.TestCase):
         self.assertEqual(page["cardCount"], text.count("\n| D-") + text.count("\n| R-") + text.count("\n| N-") + text.count("\n| B-"))
         self.assertTrue(page["tide"])
         self.assertTrue(page["types"])
+
+    def test_hand_edit_mistakes_fail_the_build_instead_of_rendering_wrong(self):
+        hostile = self.out["hostile"]
+        self.assertIn("expected 9", hostile["pipe"])  # a | in card text used to shift text into the Proof cell
+        self.assertIn('needs a "Label: value" colon', hostile["noColon"])
+        self.assertIn('missing the "## decisions" section', hostile["noDecisions"])
+
+    def test_raw_html_in_the_markdown_is_shown_as_text_never_rendered(self):
+        self.assertFalse(self.out["escaped"]["raw"])
+        self.assertTrue(self.out["escaped"]["shown"])
+
+    def test_the_decision_log_is_on_the_page(self):
+        text = (ROOT / "docs" / "KANBAN.md").read_text(encoding="utf-8")
+        section = text[text.index("## Decisions"):text.index("## Goals")]
+        self.assertGreaterEqual(len(re.findall(r"^- .+\|.+\|.+$", section, flags=re.M)), 3)  # decision | why | revisit
 
     def test_unit_job_installs_the_site_deps_so_this_test_can_import_marked(self):
         wf = (ROOT / ".github" / "workflows" / "docker.yml").read_text(encoding="utf-8")

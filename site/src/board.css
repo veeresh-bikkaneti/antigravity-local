@@ -50,7 +50,7 @@
 .cells { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; align-items: start; }
 .cell { min-height: 74px; padding: 8px; background: rgba(34, 50, 63, .5); border: 1px solid var(--edge); border-top: 3px solid var(--st); border-radius: 10px; }
 .cell h4 { display: none; margin: 0 0 8px; font: 800 15px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--st); }
-.cell .none { margin: 6px 4px; font: 500 11px var(--mono); color: var(--flag); letter-spacing: .06em; opacity: .7; }
+.cell .none { margin: 6px 4px; font: 500 11px var(--mono); color: var(--muted); letter-spacing: .06em; }
 .cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .cardlet { padding: 9px 11px 10px; background: var(--panel-2); border: 1px solid var(--edge); border-radius: 8px; box-shadow: var(--depth); font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
 .cardlet p { margin: 6px 0 0; }
@@ -84,7 +84,7 @@
 .gid { font: 700 11px var(--mono); padding: 1px 6px; border-radius: 4px; background: hsl(var(--gh) 55% 24%); color: hsl(var(--gh) 90% 84%); }
 .gtop b { font-weight: 700; }
 .gwhen { margin-left: auto; font: 500 11px var(--mono); color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
-.goal[data-when="next"] .gwhen { color: var(--flag); }
+.goal[data-when="next"] .gwhen { color: var(--muted); opacity: .85; }
 .gbar { display: flex; align-items: center; gap: 8px; margin: 6px 0 4px; }
 .channel { flex: 1; display: flex; gap: 3px; list-style: none; margin: 0; padding: 0; min-width: 0; }
 .channel li { flex: 1; min-width: 0; height: 16px; border-radius: 3px; background: var(--st); display: grid; place-items: center; overflow: hidden; }
@@ -117,6 +117,12 @@
 .panel h2 { margin: 0 0 10px; font: 800 22px var(--display); letter-spacing: .06em; text-transform: uppercase; }
 .panel ul { margin: 0; padding-left: 1.1em; display: grid; gap: 8px; font-size: 15.5px; }
 .boardfoot { margin: 26px 0 40px; font: 500 13px/1.6 var(--mono); color: var(--muted); }
+
+/* decision log */
+.panel .decisions { list-style: none; padding: 0; }
+.decisions li { padding-left: 0; }
+.decisions b { font: 700 12px var(--mono); color: var(--holo); margin-right: 6px; }
+.decisions span { font-size: 13.5px; color: var(--muted); }
 
 /* narrow screens: one lane at a time, statuses stacked, empty statuses hidden */
 @media (max-width: 1180px) {

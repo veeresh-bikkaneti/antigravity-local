@@ -17,10 +17,10 @@ Move a card by changing its Status cell.
 
 ## Metrics
 
-- Unit tests: 2,000+ | the whole suite, on every pull request
-- Windows CI tests: ~150 | launcher and path guards run for real on a Windows runner
-- Open pull requests: 1 | #167, this board, is waiting on review
-- Merged this iteration: 8 | pull requests 158 to 165
+- Unit tests: 2,000+ | asserted floor; the whole suite runs on every pull request
+- Windows CI tests: ~150 | asserted; launcher and path guards run for real on a Windows runner
+- Open pull requests: 1 | measured with `gh pr list`; #167, this board, is waiting on review
+- Merged this iteration: 8 | measured from git, pull requests 158 to 165 (the tide table counts the same)
 
 ## Definition of done
 
@@ -28,6 +28,14 @@ Move a card by changing its Status cell.
 - Features and refactors get an independent review of the diff before they are marked ready.
 - The owner merges. Agents never merge.
 - Docs and the tech debt ledger are updated where behavior or debt changed.
+
+## Decisions
+
+Newest last. Format: `Date: what we decided | why | revisit when`.
+
+- Dec 10, 2026: The board's charts are goal channels and a tide table; no burnup or velocity chart | Cards carry no closed dates and the iteration is two days, so either chart would be invented | when cards get a closed date, or after three iterations
+- Dec 10, 2026: A card belongs to at most one goal, set in the Goal column | Goal progress stays countable from the card table, with no second source to keep in sync | if a card truly serves two goals
+- Dec 10, 2026: Cards are typed Story, Bug, Task or Spike, like Jira | The owner asked for a Jira or Azure DevOps look, and the type changes how a card is read | if no one uses the type to decide anything
 
 ## Goals
 
