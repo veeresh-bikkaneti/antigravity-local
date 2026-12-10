@@ -54,3 +54,25 @@ jobs:
           IMG=ghcr.io/${GITHUB_REPOSITORY,,}
           docker build -t "$IMG:latest" -t "$IMG:${GITHUB_SHA::7}" .
           docker push --all-tags "$IMG"
+
+  windows-guards:
+    # The launcher and path-guard code is Windows code. The ubuntu job skips its tests
+    # (unittest reports "skipped"), so without this job a green CI says nothing about it.
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Runtime deps
+        run: pip install -r requirements.txt
+      - name: Windows launcher and path-guard tests (real run.bat, setup.bat, run.ps1, run.py)
+        shell: bash
+        run: |
+          python -m unittest discover -s tests -p "test_*guards.py"
+          for t in test_agent_setup.py test_project_memory.py test_v122_shell.py; do
+            python -m unittest discover -s tests -p "$t"
+          done
