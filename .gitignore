@@ -99,6 +99,7 @@ workspace/*
 /site/dist/
 /site/gate-shots/
 /site/docs/
+/site/board.html
 /.gstack/
 /site/.claude-flow/
 /site/.ai-context/

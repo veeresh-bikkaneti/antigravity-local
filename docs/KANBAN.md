@@ -1,63 +1,84 @@
-# Kanban (fallback board)
+# Scrum board
 
-GitHub Projects is not set up yet: the `gh` login works for pull requests, but it lacks the
-project scope (`gh auth refresh -s project` adds it), so no Project board could be created
-or read. This file is the board until then, and the live site shows it as the Board page.
-Last updated Dec 10, 2026, after PR 163 and PR 164 merged.
+The project board, kept as a markdown table so anyone can edit it on GitHub. The live site renders it as the
+Board page: swim lanes (rows), statuses (columns) and the SDLC phase on every card. GitHub Projects is not set
+up yet: the `gh` login works for pull requests but lacks the project scope (`gh auth refresh -s project` adds it).
+Last updated Dec 10, 2026, after PR 165 merged.
 
-## Next up
+How to read it: a card lives in one lane, has one status, and sits in one phase of the delivery cycle
+(Plan, Design, Build, Test, Release, Operate). Size is relative effort for one focused PR (S, M or L).
+Move a card by changing its Status cell.
 
-- Run the blackbox end-to-end prompt (`tests/prompts/blackbox-e2e.md`). About 60 cases, an agent needs roughly 3 hours. It has never been run.
-- Run the usefulness evaluation (`tests/prompts/usefulness-eval.md`). 12 coding tasks, 4 traps and a chat rubric, with pass bars set before the run. About 6 hours. This is what turns "it works" into "it is worth using".
-- Try the model from the original bug report, `qwen2.5-coder:14b-ctx32k`. The template fix was proven on `qwen2.5:14b`; this exact model has not been run.
-- Smoke-test Linux and macOS. Both have unit-test coverage only today.
+## Iteration
 
-## Done this round (Dec 9 to 10, 2026)
+- Dates: Dec 9 to Dec 10, 2026
+- Goal: Fix the four reported install and chat problems, and make the fixes provable on Windows CI.
+- Next goal: Prove it works end to end, then prove it is worth using.
 
-- PR #158: the Windows install guard, `python run.py --uninstall`, bigger-context copies that keep the base chat template, and a Home Chat page that says how to turn it on.
-- PR #159: the `test_agent_setup` short-path fix, with that test back in the Windows CI job.
-- PR #161: raw tool calls are noticed in fenced and tagged forms too, and the demo prints the `--probe` hint.
-- PR #163: one path-under-root check (`agl/core/paths.py`) instead of four, which also fixed two bugs: Program Files was never seen on real Windows, and a drive root was not treated as an ancestor.
-- PR #164: the two tester prompts above.
-- CI: a `windows-guards` job on a Windows runner, so Windows-only tests are no longer skipped.
-- Film pass: 17 narrated films of every capability, two re-shot after the guard fix.
+## Metrics
 
-## Tech debt
+- Unit tests: 2,000+ | the whole suite, on every pull request
+- Windows CI tests: ~150 | launcher and path guards run for real on a Windows runner
+- Open pull requests: 0 | nothing is waiting on review
+- Merged this iteration: 8 | pull requests 158 to 165
 
-The full ledger is the Tech debt page (`docs/TECH_DEBT.md`). About 37 rows are open. The ones worth knowing first:
+## Definition of done
 
-- "Homeport didn't come up in time" prints on every fresh Windows clone, because startup waits only 10 seconds (tested, 5 of 5 runs).
-- The setup demo only writes `index.html` when the model has about a 16k window (tested).
-- Agent output safety: raw terminal escape codes are printed (RC-25), command output lands in `HANDOFF.md` (RC-26) and the demo page has no origin check (RC-24). All inferred from the audit, not yet reproduced.
-- Model fit ignores the KV cache, so an 8 GB card can be told a 14B model fits (RC-10, RC-31).
-- The site's `npm run gate` fails on main for the phone guide "On this page" check (tested, older than this round).
+- Tests are added or updated in the same pull request, and green on CI (ubuntu, docker and Windows).
+- Features and refactors get an independent review of the diff before they are marked ready.
+- The owner merges. Agents never merge.
+- Docs and the tech debt ledger are updated where behavior or debt changed.
+
+## Cards
+
+| ID | Lane | Phase | Status | Size | Card | Proof |
+|---|---|---|---|---|---|---|
+| D-01 | Platform | Build | Done | L | **Windows install guard.** System folders are refused, with clone-from-home steps, in every launcher | PR 158, 163 |
+| D-02 | Product | Build | Done | M | **Clean uninstall.** `python run.py --uninstall` previews, asks, and always keeps `workspace/` | PR 158 |
+| D-03 | Product | Build | Done | M | **Tool calls survive the bigger-context copy.** The base chat template carries over, and raw tool text gets a hint in bare, fenced and tagged forms | PR 158, 161 |
+| D-04 | Product | Build | Done | S | **Home Chat page says how to turn it on** instead of looking active | PR 158 |
+| D-05 | Debt | Build | Done | M | **One path-under-root check** replaces four copies, and fixed two bugs (Program Files, drive roots) | PR 163 |
+| D-06 | Platform | Release | Done | M | **Windows CI job.** Windows-only tests now run for real instead of being skipped | PR 159, 163 |
+| D-07 | Quality | Test | Done | L | **Blackbox film pass.** 17 films of every capability, two re-shot after the guard fix | local films |
+| D-08 | Quality | Plan | Done | S | **Tester prompts** for the blackbox run and the usefulness evaluation | PR 164 |
+| D-09 | Docs | Operate | Done | S | **Tech debt ledger and board refreshed** | PR 165 |
+| R-01 | Docs | Operate | In review | M | **This dashboard** on the live site: swim lanes, statuses and SDLC phases | this change |
+| N-01 | Quality | Test | Ready | L | **Run the blackbox end-to-end prompt.** About 60 cases, roughly 3 hours of agent time, never run | `tests/prompts/blackbox-e2e.md` |
+| N-02 | Quality | Test | Ready | L | **Run the usefulness evaluation.** 12 tasks, 4 traps and a chat rubric, roughly 6 hours | `tests/prompts/usefulness-eval.md` |
+| N-03 | Quality | Test | Ready | S | **Try the model from the bug report**, `qwen2.5-coder:14b-ctx32k`. Never run | ledger |
+| N-04 | Product | Build | Ready | S | **Startup warning on fresh Windows clones.** "Homeport didn't come up in time" prints because startup waits only 10 seconds | ledger |
+| N-05 | Product | Build | Ready | S | **Setup demo needs about a 16k window** to write `index.html` | ledger |
+| B-01 | Quality | Test | Backlog | M | **Smoke-test Linux and macOS.** Unit tests only today | none yet |
+| B-02 | Quality | Test | Backlog | M | **Windows CI beyond a chosen set.** About 150 of roughly 2,050 tests run there | ledger |
+| B-03 | Product | Build | Backlog | M | **G5 sweep.** Audit the remaining novice surfaces for raw tracebacks | none yet |
+| B-04 | Product | Design | Backlog | M | **General `doctor`.** Show the loaded model's live window | none yet |
+| B-05 | Platform | Release | Backlog | S | **Tag the next release** so fresh clones match main (the owner's call) | none yet |
+| B-06 | Platform | Plan | Backlog | S | **Real GitHub Projects board.** Needs `gh auth refresh -s project` | none yet |
+| B-07 | Debt | Design | Backlog | M | **One containment helper?** Five other path checks answer a different question | ledger |
+| B-08 | Debt | Build | Backlog | M | **Agent output safety.** Terminal escape codes, `HANDOFF.md` contents, demo page origin (RC-24, 25, 26) | ledger |
+| B-09 | Debt | Build | Backlog | M | **Model fit ignores the KV cache**, so a card can be told a model fits when it does not (RC-10, RC-31) | ledger |
+| B-10 | Debt | Build | Backlog | S | **Site gate fails on main** for the phone guide "On this page" check | ledger |
 
 ## Testing
 
-- Unit suite: 2,055 tests when PR 163 merged. CI runs all of them on ubuntu, plus the docker end-to-end run.
-- Windows: the `windows-guards` job runs the launcher and path-guard tests, `test_paths.py`, `test_agent_setup.py`, `test_project_memory.py` and `test_v122_shell.py`, about 150 tests, for real.
-- Local end-to-end: `python tests/e2e.py local` (CI runs the docker one).
-- Not measured yet: how often it actually finishes real coding tasks, speed against a plain model, and Linux or macOS behavior beyond unit tests.
-- Known gaps: Windows CI covers a chosen set, not the whole suite; `check_test_moves` flags re-pointed assertion lines and needs a reviewer's judgment.
+- The unit suite (2,000+ tests) and the docker end-to-end run on every pull request, on ubuntu.
+- The Windows job runs the launcher and path-guard tests, `test_paths.py`, `test_agent_setup.py`, `test_project_memory.py` and `test_v122_shell.py` for real.
+- Local end-to-end: `python tests/e2e.py local`. CI runs the docker one.
+- Not measured yet: how often it finishes real coding tasks, speed against a plain model, and Linux or macOS behavior beyond unit tests.
+- Known gap: Windows CI covers a chosen set, not the whole suite. `check_test_moves` flags re-pointed assertion lines and needs a reviewer's judgment.
 
-## Earlier rounds, done (landed after this board was written)
+## History: earlier rounds, done
 
 - Track A landed in PR #137: session-open fallback, both-converters test, 4,096 wording, untested auto-pick label, Windows shell detection, `--setup-doctor`.
 - Enter on the model menu says "Keeping your pick". A piped or `--yes` run still says most capable.
 - Two watch films. Setup: clone, .\run.bat, the model menu, the context line, one file at You >. Then a page walkthrough once the server is up: status, command, Home Chat, the Blender island, request path, timeline, details, budget, needs, and Harbor (create, chat, remember, forget, hard reset).
 - Track C Home Chat later landed as the Fridge UI (PR #148). The old card is stale.
 
-## Review
+## History: review notes
 
 - Track B docs consistency was on `docs/track-b-consistency` (PR #133, closed). Read that PR before reopening the card.
 
-## Backlog
-
-- Release parity: tag the next release so fresh clones match `main` (owner's call; tagging is a publication)
-- G5 sweep: audit every remaining novice surface for raw tracebacks (demo and wizard covered by tests today)
-- General `doctor`: extend `--setup-doctor` with the loaded model's live window once Ollama reports it
-
-## Done (already on main before this round)
+## History: done before that
 
 - Typed `verify_claims` + first-session retry without tools (PR #123)
 - LEVEL CLEAR / System Online only after the session opens (PR #123)
