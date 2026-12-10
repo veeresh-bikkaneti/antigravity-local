@@ -23,22 +23,29 @@ class DocsHub(unittest.TestCase):
         for page in ("docs/index.html", "docs/zero-to-coding.html", "docs/coding-apps.html"):
             self.assertIn(page, vite)
 
-    def test_scrum_board_is_a_page_in_the_main_nav_and_is_built_from_the_markdown(self):
-        script = (SITE / "scripts" / "build-board.mjs").read_text(encoding="utf-8")
-        for src in ("docs/KANBAN.md", "docs/TECH_DEBT.md"):
-            self.assertIn(src, script)
-            self.assertTrue((ROOT / src).is_file(), src)
-        self.assertIn("throw new Error", script)  # a bad card fails the build
+    def test_product_and_iteration_pages_are_in_the_main_nav_and_built_from_the_markdown(self):
+        for script_name, sources in (("build-board.mjs", ("docs/KANBAN.md", "docs/ROADMAP.md")),
+                                     ("build-product.mjs", ("docs/KANBAN.md", "docs/ROADMAP.md", "docs/TECH_DEBT.md"))):
+            script = (SITE / "scripts" / script_name).read_text(encoding="utf-8")
+            for src in sources:
+                self.assertIn(src, script, script_name)
+                self.assertTrue((ROOT / src).is_file(), src)
+        shared = (SITE / "scripts" / "board-data.mjs").read_text(encoding="utf-8")
+        self.assertIn("throw new Error", shared)  # a bad card fails the build
         pkg = (SITE / "package.json").read_text(encoding="utf-8")
-        self.assertLess(pkg.index("build-board.mjs", pkg.index('"build"')), pkg.index("vite build"))
-        self.assertIn('board: resolve(here, "board.html")', (SITE / "vite.config.js").read_text(encoding="utf-8"))
-        self.assertEqual(HOME.count('<a href="board.html">Board</a>'), 2)  # header nav and mobile menu
-        self.assertIn("/site/board.html", (ROOT / ".gitignore").read_text(encoding="utf-8"))
+        for builder in ("build-board.mjs", "build-product.mjs"):
+            self.assertLess(pkg.index(builder, pkg.index('"build"')), pkg.index("vite build"))
+        vite = (SITE / "vite.config.js").read_text(encoding="utf-8")
+        gitignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
         docs = (SITE / "scripts" / "build-docs.mjs").read_text(encoding="utf-8")
-        self.assertIn('<a href="../board.html">Board</a>', docs)  # the guide pages link to it too
+        for page, label in (("board", "Board"), ("product", "Product")):
+            self.assertIn(f'{page}: resolve(here, "{page}.html")', vite)
+            self.assertEqual(HOME.count(f'<a href="{page}.html">{label}</a>'), 2)  # header nav and mobile menu
+            self.assertIn(f"/site/{page}.html", gitignore)
+            self.assertIn(f'<a href="../{page}.html">{label}</a>', docs)  # the guide pages link to it too
 
     def test_board_cards_use_known_lanes_statuses_phases_and_unique_ids(self):
-        script = (SITE / "scripts" / "build-board.mjs").read_text(encoding="utf-8")
+        script = (SITE / "scripts" / "board-data.mjs").read_text(encoding="utf-8")
         statuses = re.search(r"STATUSES = \[(.*?)\]", script).group(1)
         phases = re.search(r"PHASES = \[(.*?)\]", script).group(1)
         lanes = re.findall(r'name: "(\w+)"', script)
@@ -51,17 +58,19 @@ class DocsHub(unittest.TestCase):
         self.assertGreaterEqual(len(rows), 10)
         ids = [r[0] for r in rows]
         self.assertEqual(len(ids), len(set(ids)), "card ids must be unique")
-        goals = set(re.findall(r"^- (G\d+):", text, flags=re.M))
+        roadmap = (ROOT / "docs" / "ROADMAP.md").read_text(encoding="utf-8")
+        goals = set(re.findall(r"^- (G\d+):", roadmap, flags=re.M))
         self.assertGreaterEqual(len(goals), 4)
-        for card_id, lane, phase, status, size, kind, goal, *_ in rows:
+        for card_id, iteration, lane, phase, status, size, kind, goal, *_ in rows:
             self.assertEqual(len(_), 2, card_id)  # card text and proof
+            self.assertTrue(iteration == "-" or iteration.isdigit(), card_id)
             self.assertIn(kind, ("Story", "Bug", "Task", "Spike"), card_id)
             self.assertIn(goal, goals | {"-"}, card_id)
             self.assertIn(lane, lanes, card_id)
             self.assertIn(phase, allowed(phases), card_id)
             self.assertIn(status, allowed(statuses), card_id)
             self.assertIn(size, ("S", "M", "L"), card_id)
-        self.assertIn("Done", {r[3] for r in rows})
+        self.assertIn("Done", {r[4] for r in rows})
 
     def test_pages_workflow_redeploys_when_a_guide_changes(self):
         wf = (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
