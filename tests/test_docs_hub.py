@@ -23,14 +23,41 @@ class DocsHub(unittest.TestCase):
         for page in ("docs/index.html", "docs/zero-to-coding.html", "docs/coding-apps.html"):
             self.assertIn(page, vite)
 
-    def test_board_and_tech_debt_ledger_are_published_on_the_live_site(self):
-        script = (SITE / "scripts" / "build-docs.mjs").read_text(encoding="utf-8")
-        vite = (SITE / "vite.config.js").read_text(encoding="utf-8")
-        for src, page in (("docs/KANBAN.md", "board.html"), ("docs/TECH_DEBT.md", "tech-debt.html")):
+    def test_scrum_board_is_a_page_in_the_main_nav_and_is_built_from_the_markdown(self):
+        script = (SITE / "scripts" / "build-board.mjs").read_text(encoding="utf-8")
+        for src in ("docs/KANBAN.md", "docs/TECH_DEBT.md"):
+            self.assertIn(src, script)
             self.assertTrue((ROOT / src).is_file(), src)
-            self.assertIn(f'src: "{src}", out: "{page}"', script)  # rendered at build time
-            self.assertIn(f'["{src}", "{page}"]', script)  # links to the markdown stay on the site
-            self.assertIn(f"docs/{page}", vite)  # and it is a build input, so a missing page fails the build
+        self.assertIn("throw new Error", script)  # a bad card fails the build
+        pkg = (SITE / "package.json").read_text(encoding="utf-8")
+        self.assertLess(pkg.index("build-board.mjs", pkg.index('"build"')), pkg.index("vite build"))
+        self.assertIn('board: resolve(here, "board.html")', (SITE / "vite.config.js").read_text(encoding="utf-8"))
+        self.assertEqual(HOME.count('<a href="board.html">Board</a>'), 2)  # header nav and mobile menu
+        self.assertIn("/site/board.html", (ROOT / ".gitignore").read_text(encoding="utf-8"))
+        docs = (SITE / "scripts" / "build-docs.mjs").read_text(encoding="utf-8")
+        self.assertIn('<a href="../board.html">Board</a>', docs)  # the guide pages link to it too
+
+    def test_board_cards_use_known_lanes_statuses_phases_and_unique_ids(self):
+        script = (SITE / "scripts" / "build-board.mjs").read_text(encoding="utf-8")
+        statuses = re.search(r"STATUSES = \[(.*?)\]", script).group(1)
+        phases = re.search(r"PHASES = \[(.*?)\]", script).group(1)
+        lanes = re.findall(r'name: "(\w+)"', script)
+        allowed = lambda raw: set(re.findall(r'"([^"]+)"', raw))  # noqa: E731
+        text = (ROOT / "docs" / "KANBAN.md").read_text(encoding="utf-8")
+        cards = text[text.index("## Cards"):]
+        cards = cards[:cards.index("\n## ", 5)]
+        rows = [[c.strip() for c in line.split("|")[1:-1]] for line in cards.splitlines() if line.startswith("| ")]
+        rows = [r for r in rows if r[0] not in ("ID",) and not set(r[0]) <= {"-"}]
+        self.assertGreaterEqual(len(rows), 10)
+        ids = [r[0] for r in rows]
+        self.assertEqual(len(ids), len(set(ids)), "card ids must be unique")
+        for card_id, lane, phase, status, size, *_ in rows:
+            self.assertEqual(len(_), 2, card_id)  # card text and proof
+            self.assertIn(lane, lanes, card_id)
+            self.assertIn(phase, allowed(phases), card_id)
+            self.assertIn(status, allowed(statuses), card_id)
+            self.assertIn(size, ("S", "M", "L"), card_id)
+        self.assertIn("Done", {r[3] for r in rows})
 
     def test_pages_workflow_redeploys_when_a_guide_changes(self):
         wf = (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
