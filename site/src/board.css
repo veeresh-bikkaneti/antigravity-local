@@ -75,10 +75,8 @@
 .cardfoot .proof { margin: 0; }
 .gchip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 8px; border-radius: 4px; font: 700 11px var(--mono); letter-spacing: .02em;
   background: hsl(var(--gh) 55% 24%); color: hsl(var(--gh) 90% 84%); }
-.cell.spot .cardlet { outline: 2px solid var(--holo); outline-offset: 1px; }
-.spotting .cell:not(.spot) { opacity: .32; transition: opacity .15s; }
 
-/* goals, cargo manifest, tide table */
+/* goals and the tide table */
 .insights { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
 .panel h2 small { display: block; margin-top: 2px; font: 500 12px var(--mono); letter-spacing: .04em; text-transform: none; color: var(--muted); }
 .goals { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; font-size: 14px; }
@@ -94,36 +92,24 @@
 .channel li[data-status="backlog"], .channel li[data-status="ready"] { background: transparent; border: 1px dashed var(--st); }
 .channel li[data-status="backlog"] span, .channel li[data-status="ready"] span { color: var(--muted); }
 .channel li.none { border: 1px dashed var(--edge); } .channel li.none span { color: var(--muted); }
-.buoy { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--edge); flex: none; }
+.buoy { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--flag); flex: none; }
 .goal[data-state="under-way"] .buoy { border-color: var(--st-in-progress); }
 .goal[data-state="docked"] .buoy { border-color: var(--st-done); background: var(--st-done); box-shadow: 0 0 10px var(--st-done); }
 .gnote { margin: 0; color: var(--muted); font-size: 13px; }
 .gnote em { font: 700 11px var(--mono); font-style: normal; letter-spacing: .08em; text-transform: uppercase; color: var(--text); margin-right: 4px; }
 .goal[data-state="docked"] .gnote em { color: var(--st-done); }
 
-.manifest, .legend { list-style: none; margin: 0; padding: 0; }
-.manifest { display: grid; gap: 10px; }
-.manifest li { display: grid; grid-template-columns: 76px minmax(0, 1fr) 26px; align-items: center; gap: 10px; }
-.mname { font: 500 12px var(--mono); color: var(--muted); }
-.mtotal { font: 500 12px var(--mono); color: var(--muted); text-align: right; }
-.mbar { display: flex; gap: 2px; height: 26px; }
-.seg { min-width: 14px; border: 0; border-radius: 3px; background: var(--st); color: #0d1620; font: 700 12px var(--mono); cursor: pointer; padding: 0; }
-.seg:hover, .seg:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 14px; font: 500 11px var(--mono); color: var(--muted); }
-.legend li::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 2px; background: var(--st); }
 
-.tide-panel { margin-bottom: 18px; }
 .tide { margin: 8px 0 0; }
-.tide-plot { position: relative; padding-bottom: 20px; }
-.tide-plot ol { list-style: none; margin: 0; padding: 0; height: 120px; display: flex; align-items: flex-end; gap: 3px; border-bottom: 1px solid var(--edge); }
+.tide-plot { --plot: 230px; position: relative; padding-bottom: 20px; }
+.tide-plot ol { list-style: none; margin: 0; padding: 0; height: var(--plot); display: flex; align-items: flex-end; gap: 3px; border-bottom: 1px solid var(--edge); }
 .day { position: relative; flex: 1; min-width: 0; height: calc(var(--h) * 100%); min-height: 2px; border-radius: 2px 2px 0 0; background: linear-gradient(to top, rgba(95, 227, 214, .55), rgba(95, 227, 214, .9)); }
 .day[data-n="0"] { background: var(--edge); height: 2px; }
 .day[data-iter] { outline: 1px solid var(--ember); outline-offset: 1px; }
 .day b { position: absolute; top: calc(100% + 6px); left: 0; font: 500 10px var(--mono); color: var(--muted); white-space: nowrap; }
-.mean { position: absolute; left: 0; right: 0; bottom: calc(20px + var(--avg) * 120px); border-top: 1px dashed var(--flag); font: 500 10px var(--mono); color: var(--muted); text-align: left; pointer-events: none; }
+.mean { position: absolute; left: 0; right: 0; bottom: calc(20px + var(--avg) * var(--plot)); border-top: 1px dashed var(--flag); font: 500 10px var(--mono); color: var(--muted); text-align: left; pointer-events: none; }
 .tide figcaption, .tide-none { margin-top: 6px; font-size: 13px; color: var(--muted); }
 @media (max-width: 1180px) { .insights { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { .spotting .cell:not(.spot) { transition: none; } }
 
 /* notes */
 .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin: 38px 0 6px; }

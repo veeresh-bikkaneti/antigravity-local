@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Marked } from "marked";
-import { esc, slug, parseIteration, gitMerges, tideTable, goalChannels, manifest, typeIcon, TYPES } from "./board-charts.mjs";
+import { esc, slug, parseIteration, gitMerges, tideTable, goalChannels, typeIcon, TYPES } from "./board-charts.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../..");
@@ -149,7 +149,7 @@ export function render({ kanban, ledger, merges = { dates: null, why: "no histor
     const wip = mine.filter((c) => c.status === "In progress").length;
     const cells = STATUSES.map((status) => {
       const here = mine.filter((c) => c.status === status);
-      return `<div class="cell${here.length ? "" : " empty"}" data-status="${slug(status)}" data-lane="${slug(lane.name)}"><h4>${status}</h4>${here.length ? `<ul class="cards">\n          ${here.map(cardHtml(goals)).join("\n          ")}\n        </ul>` : `<p class="none">nothing here</p>`}</div>`;
+      return `<div class="cell${here.length ? "" : " empty"}" data-status="${slug(status)}"><h4>${status}</h4>${here.length ? `<ul class="cards">\n          ${here.map(cardHtml(goals)).join("\n          ")}\n        </ul>` : `<p class="none">nothing here</p>`}</div>`;
     }).join("\n        ");
     return `    <section class="lane" data-lane="${slug(lane.name)}" aria-labelledby="lane-${slug(lane.name)}">
       <div class="lanelabel"><h3 id="lane-${slug(lane.name)}">${lane.name}</h3><p>${lane.blurb}</p><span class="wip">${mine.length} cards · ${wip} in progress</span></div>
@@ -196,14 +196,10 @@ export function render({ kanban, ledger, merges = { dates: null, why: "no histor
       ${goalChannels({ goals, cards, statuses: STATUSES, inline })}
         </ul>
       </div>
-      <div class="panel" aria-labelledby="manifest-h">
-        <h2 id="manifest-h">Cargo manifest <small>cards by lane and status, hover to find them</small></h2>
-      ${manifest({ lanes: LANES, statuses: STATUSES, cards })}
-      </div>
-    </div>
-    <div class="panel tide-panel" aria-labelledby="tide-h">
-      <h2 id="tide-h">Tide table <small>pull requests merged per day, last six weeks</small></h2>
+      <div class="panel tide-panel" aria-labelledby="tide-h">
+        <h2 id="tide-h">Tide table <small>pull requests merged per day, last six weeks</small></h2>
       ${tideTable({ merges, now, iteration })}
+      </div>
     </div>
     <ol class="phases" aria-label="Delivery phases, cards done of cards in the phase">
       ${phases}

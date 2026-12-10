@@ -12,8 +12,8 @@ SCRIPTS = (ROOT / "site" / "scripts").as_uri()  # a file:// URL, which Node need
 NODE = shutil.which("node")
 
 PROBE = """
-import { parseIteration, tideTable, goalChannels, manifest } from "%(s)s/board-charts.mjs";
-import { parseCards, parseGoals, parseSections, render, STATUSES, LANES } from "%(s)s/build-board.mjs";
+import { parseIteration, tideTable, goalChannels } from "%(s)s/board-charts.mjs";
+import { parseCards, parseGoals, parseSections, render, STATUSES } from "%(s)s/build-board.mjs";
 import { readFileSync } from "node:fs";
 const out = {};
 const inline = (x) => x;
@@ -28,7 +28,6 @@ const goals = [{ id: "G1", name: "One", when: "Next", note: "n", hue: 10 }, { id
 const card = (id, goal, status, lane = "Product") => ({ id, goal, status, lane });
 const cards = [card("A-1", "G1", "Done"), card("A-2", "G1", "Done"), card("A-3", "G2", "Done"), card("A-4", "G2", "Backlog"), card("A-5", "G3", "Backlog")];
 out.goals = goalChannels({ goals, cards, statuses: STATUSES, inline });
-out.manifest = manifest({ lanes: LANES, statuses: STATUSES, cards });
 const kanban = readFileSync("%(r)s/docs/KANBAN.md", "utf8");
 const bad = (fn) => { try { fn(); return null; } catch (e) { return e.message; } };
 const sections = parseSections(kanban);
@@ -83,13 +82,6 @@ class BoardRender(unittest.TestCase):
         self.assertIn('data-state="moored"', goals)  # G3: nothing started
         self.assertIn("G1 One: 2 of 2 cards done", goals)
         self.assertIn("G2 Two: 1 of 2 cards done", goals)
-
-    def test_manifest_has_a_segment_per_lane_and_status_with_the_card_count(self):
-        manifest = self.out["manifest"]
-        self.assertIn('aria-label="All lanes: 3 Done"', manifest)
-        self.assertIn('aria-label="All lanes: 2 Backlog"', manifest)
-        self.assertIn('data-lane="product"', manifest)
-        self.assertNotIn(": 0 ", manifest)  # empty statuses draw no segment
 
     def test_bad_iteration_goal_type_or_goal_reference_fails_the_build(self):
         iteration, goal, kind, ref = self.out["errors"]

@@ -1,5 +1,5 @@
 // The dashboard pieces of the scrum board page, kept apart from the markdown parsing in build-board.mjs:
-// goal channels (progress), the lane manifest (distribution) and the tide table (delivery, from git history).
+// goal channels (progress) and the tide table (delivery, from git history).
 // Every function takes plain data and returns an HTML string, so tests can feed it fixtures.
 import { execFileSync } from "node:child_process";
 
@@ -86,24 +86,6 @@ export function goalChannels({ goals, cards, statuses, inline }) {
         <p class="gnote"><em>${label}</em> ${done}/${mine.length} · ${inline(g.note)}</p>
       </li>`;
   }).join("\n      ");
-}
-
-// Distribution: a stacked bar per lane (plus all lanes), one segment per status. Each segment is a button;
-// board.js spotlights the matching board cells on hover or focus.
-export function manifest({ lanes, statuses, cards }) {
-  const rows = [{ name: "All lanes", key: "", mine: cards }, ...lanes.map((l) => ({ name: l.name, key: slug(l.name), mine: cards.filter((c) => c.lane === l.name) }))];
-  const body = rows.map((r) => {
-    const segs = statuses.map((s) => {
-      const n = r.mine.filter((c) => c.status === s).length;
-      return n ? `<button type="button" class="seg" data-status="${slug(s)}" data-lane="${r.key}" style="flex:${n}" aria-label="${esc(r.name)}: ${n} ${s}">${n}</button>` : "";
-    }).join("");
-    return `<li><span class="mname">${esc(r.name)}</span><div class="mbar">${segs}</div><span class="mtotal">${r.mine.length}</span></li>`;
-  }).join("\n        ");
-  const legend = statuses.map((s) => `<li data-status="${slug(s)}">${s}</li>`).join("");
-  return `<ul class="manifest">
-        ${body}
-      </ul>
-      <ul class="legend" aria-hidden="true">${legend}</ul>`;
 }
 
 const TYPE_ICON = {
