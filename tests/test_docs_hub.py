@@ -51,8 +51,12 @@ class DocsHub(unittest.TestCase):
         self.assertGreaterEqual(len(rows), 10)
         ids = [r[0] for r in rows]
         self.assertEqual(len(ids), len(set(ids)), "card ids must be unique")
-        for card_id, lane, phase, status, size, *_ in rows:
+        goals = set(re.findall(r"^- (G\d+):", text, flags=re.M))
+        self.assertGreaterEqual(len(goals), 4)
+        for card_id, lane, phase, status, size, kind, goal, *_ in rows:
             self.assertEqual(len(_), 2, card_id)  # card text and proof
+            self.assertIn(kind, ("Story", "Bug", "Task", "Spike"), card_id)
+            self.assertIn(goal, goals | {"-"}, card_id)
             self.assertIn(lane, lanes, card_id)
             self.assertIn(phase, allowed(phases), card_id)
             self.assertIn(status, allowed(statuses), card_id)

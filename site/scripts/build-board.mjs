@@ -7,6 +7,7 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Marked } from "marked";
+import { esc, slug, parseIteration, gitMerges, tideTable, goalChannels, manifest, typeIcon, TYPES } from "./board-charts.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../..");
@@ -24,8 +25,6 @@ export const LANES = [
 ];
 export const PHASES = ["Plan", "Design", "Build", "Test", "Release", "Operate"];
 
-const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const marked = new Marked();
 const inline = (text) => marked.parseInline(text);
 
@@ -57,19 +56,36 @@ const keyValue = (bullet) => {
   return [bullet.slice(0, i).trim(), bullet.slice(i + 1).trim()];
 };
 
-export function parseCards(section) {
+export const WHEN = ["This iteration", "Next"];
+
+// "- G1: Name | This iteration | what done looks like" -> { id, name, when, note, hue }
+export function parseGoals(section) {
+  const goals = section.bullets.map((b, i) => {
+    const [id, rest] = keyValue(b);
+    const [name, when, note = ""] = rest.split("|").map((x) => x.trim());
+    if (!/^G\d+$/.test(id)) throw new Error(`goal "${id}" must be named G1, G2, ...`);
+    if (!WHEN.includes(when)) throw new Error(`goal ${id}: "${when}" must be one of ${WHEN.join(", ")}`);
+    return { id, name, when, note, hue: (i * 53 + 170) % 360 };
+  });
+  if (new Set(goals.map((g) => g.id)).size !== goals.length) throw new Error("a goal id appears twice");
+  return goals;
+}
+
+export function parseCards(section, goals = []) {
   const rows = section.rows.filter((r) => !/^-+$/.test(r[0].replace(/:/g, "")) && r[0] !== "ID");
   const seen = new Set();
   return rows.map((r) => {
-    const [id, lane, phase, status, size, text, proof] = r;
-    if (r.length < 7) throw new Error(`board card ${id || "?"} has ${r.length} cells, expected 7`);
+    const [id, lane, phase, status, size, type, goal, text, proof] = r;
+    if (r.length < 9) throw new Error(`board card ${id || "?"} has ${r.length} cells, expected 9`);
     if (seen.has(id)) throw new Error(`board card id ${id} appears twice`);
     seen.add(id);
     if (!LANES.some((l) => l.name === lane)) throw new Error(`card ${id}: unknown lane "${lane}"`);
     if (!PHASES.includes(phase)) throw new Error(`card ${id}: unknown phase "${phase}"`);
     if (!STATUSES.includes(status)) throw new Error(`card ${id}: unknown status "${status}"`);
     if (!["S", "M", "L"].includes(size)) throw new Error(`card ${id}: size must be S, M or L, got "${size}"`);
-    return { id, lane, phase, status, size, text, proof };
+    if (!TYPES.includes(type)) throw new Error(`card ${id}: type must be one of ${TYPES.join(", ")}, got "${type}"`);
+    if (goal !== "-" && !goals.some((g) => g.id === goal)) throw new Error(`card ${id}: unknown goal "${goal}"`);
+    return { id, lane, phase, status, size, type, goal, text, proof };
   });
 }
 
@@ -80,24 +96,30 @@ export function openDebtRows(ledger) {
     .filter((line) => /^\s*open/i.test(line.split("|").slice(1, -1)[3] || "")).length;
 }
 
-const cardHtml = (c) => `<li class="cardlet" data-size="${c.size}" id="card-${slug(c.id)}">
-            <div class="cardtop"><span class="cid">${esc(c.id)}</span><span class="phase" data-phase="${c.phase}">${c.phase}</span><span class="sz" title="Relative effort for one focused pull request">${c.size}</span></div>
-            <p>${inline(c.text)}</p>${c.proof && c.proof !== "none yet" ? `<small class="proof">${inline(c.proof)}</small>` : ""}
+const cardHtml = (goals) => (c) => {
+  const goal = goals.find((g) => g.id === c.goal);
+  return `<li class="cardlet" data-size="${c.size}" data-type="${c.type}" id="card-${slug(c.id)}">
+            <div class="cardtop">${typeIcon(c.type)}<span class="cid">${esc(c.id)}</span><span class="phase" data-phase="${c.phase}">${c.phase}</span><span class="sz" title="Relative effort for one focused pull request">${c.size}</span></div>
+            <p>${inline(c.text)}</p>
+            <div class="cardfoot">${goal ? `<span class="gchip" style="--gh:${goal.hue}" title="Goal ${esc(goal.id)}: ${esc(goal.name)}">${esc(goal.name)}</span>` : ""}${c.proof && c.proof !== "none yet" ? `<small class="proof">${inline(c.proof)}</small>` : ""}</div>
           </li>`;
+};
 
 const NAV = [
   ["index.html#guide", "Guide"], ["index.html#coding-apps", "Coding apps"], ["index.html#watch", "Watch"],
   ["game/", "Game"], ["docs/", "Docs"], ["board.html", "Board"], ["index.html#limits", "Limits"],
 ];
 
-export function render({ kanban, ledger }) {
+export function render({ kanban, ledger, merges = { dates: null, why: "no history was given" }, now = new Date() }) {
   const sections = parseSections(kanban);
-  for (const need of ["iteration", "metrics", "definition of done", "cards", "testing"]) {
+  for (const need of ["iteration", "metrics", "definition of done", "goals", "cards", "testing"]) {
     if (!sections.has(need)) throw new Error(`docs/KANBAN.md is missing the "## ${need}" section`);
   }
-  const cards = parseCards(sections.get("cards"));
+  const goals = parseGoals(sections.get("goals"));
+  const cards = parseCards(sections.get("cards"), goals);
   const open = openDebtRows(ledger);
   const iter = Object.fromEntries(sections.get("iteration").bullets.map(keyValue).map(([k, v]) => [k.toLowerCase(), v]));
+  const iteration = parseIteration(iter.dates);
   const updated = (kanban.match(/Last updated ([A-Za-z]+ \d{1,2}, \d{4})/) || [])[1] || "";
   const count = (status) => cards.filter((c) => c.status === status).length;
   const done = count("Done");
@@ -127,7 +149,7 @@ export function render({ kanban, ledger }) {
     const wip = mine.filter((c) => c.status === "In progress").length;
     const cells = STATUSES.map((status) => {
       const here = mine.filter((c) => c.status === status);
-      return `<div class="cell${here.length ? "" : " empty"}" data-status="${slug(status)}"><h4>${status}</h4>${here.length ? `<ul class="cards">\n          ${here.map(cardHtml).join("\n          ")}\n        </ul>` : `<p class="none">nothing here</p>`}</div>`;
+      return `<div class="cell${here.length ? "" : " empty"}" data-status="${slug(status)}" data-lane="${slug(lane.name)}"><h4>${status}</h4>${here.length ? `<ul class="cards">\n          ${here.map(cardHtml(goals)).join("\n          ")}\n        </ul>` : `<p class="none">nothing here</p>`}</div>`;
     }).join("\n        ");
     return `    <section class="lane" data-lane="${slug(lane.name)}" aria-labelledby="lane-${slug(lane.name)}">
       <div class="lanelabel"><h3 id="lane-${slug(lane.name)}">${lane.name}</h3><p>${lane.blurb}</p><span class="wip">${mine.length} cards · ${wip} in progress</span></div>
@@ -167,6 +189,22 @@ export function render({ kanban, ledger }) {
     <ul class="tiles">
       ${tiles}
     </ul>
+    <div class="insights">
+      <div class="panel" aria-labelledby="goals-h">
+        <h2 id="goals-h">Goals <small>progress, one segment per card</small></h2>
+        <ul class="goals">
+      ${goalChannels({ goals, cards, statuses: STATUSES, inline })}
+        </ul>
+      </div>
+      <div class="panel" aria-labelledby="manifest-h">
+        <h2 id="manifest-h">Cargo manifest <small>cards by lane and status, hover to find them</small></h2>
+      ${manifest({ lanes: LANES, statuses: STATUSES, cards })}
+      </div>
+    </div>
+    <div class="panel tide-panel" aria-labelledby="tide-h">
+      <h2 id="tide-h">Tide table <small>pull requests merged per day, last six weeks</small></h2>
+      ${tideTable({ merges, now, iteration })}
+    </div>
     <ol class="phases" aria-label="Delivery phases, cards done of cards in the phase">
       ${phases}
     </ol>
@@ -208,7 +246,7 @@ export function build() {
     if (!existsSync(file)) throw new Error(`${rel} not found; run the build from the repo checkout`);
     text[key] = readFileSync(file, "utf8");
   }
-  writeFileSync(resolve(here, "../board.html"), render(text));
+  writeFileSync(resolve(here, "../board.html"), render({ ...text, merges: gitMerges(root) }));
   console.log("board: rendered site/board.html");
 }
 
